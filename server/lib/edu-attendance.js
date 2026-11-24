@@ -438,6 +438,30 @@ async function tsEduAttSend(body) {
     }
     return { ok: sent.every((x) => x === '성공'), meetingId: id, title: m.title, date: m.date, sent };
   }
+  // 11/24(사용자): 특전대 출석을 화전단에 합친 뒤 부녀회 전체 방에 오전 마감 수정본 다시 — { roomResend:['부녀회','부녀회#총합:전체'], meetingId, phase, note?, dry? }
+  //   교사 재적 방 서머리(room-attendance)에서 그 방 글만 골라 같은 순서로. 기록(한 번만)은 남기지 않는다.
+  if (body.roomResend) {
+    const { findMeeting } = await import('../actions/attendance.js');
+    const m = await findMeeting(String(body.meetingId || ''), { fresh: true });
+    if (!m) return { error: '모임 없음' };
+    const keys = [].concat(body.roomResend).map(String);
+    const phase = String(body.phase || '최종');
+    const list = (await (await import('./room-attendance.js')).buildRoomAttendance(m, phase)).filter((p) => keys.includes(p.room.dept));
+    const pre = body.note ? String(body.note) + String.fromCharCode(10) : '';
+    if (body.dry) return { ok: true, count: list.length, rooms: list.map((p) => p.room.dept), texts: list.map((p) => (p.kyo ? p.kyo.texts[0] : p.caption || p.text)) };
+    const sent = [];
+    for (const [i, p] of list.entries()) {
+      const head = i === 0 ? pre : '';
+      try {
+        if (p.kyo) { await sendRoomCardText(p.room, p.kyo.png, head + p.kyo.texts[0]); for (const t of p.kyo.texts.slice(1)) await sendRoomText(p.room.chat_id, t); }
+        else if (p.caption) await sendRoomBoard(p.room, p.png, head + p.caption, head + p.text);
+        else await sendRoomText(p.room.chat_id, head + p.text);
+        sent.push('성공 ' + p.room.dept);
+      } catch (e) { sent.push('실패 ' + p.room.dept + ' ' + e.message); }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    return { ok: sent.every((x) => x.startsWith('성공')), sent };
+  }
   if (body.alertCard) {   // 11/19(사용자): 목사교 총합 카드 + 표 아래 빨간 대책회의 문구 — 시험 방(나만의 교사광장)에만
     const { findMeeting } = await import('../actions/attendance.js');
     const m = await findMeeting(String(body.meetingId || ''));
