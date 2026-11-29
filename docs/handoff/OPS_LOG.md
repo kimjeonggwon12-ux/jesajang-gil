@@ -38,3 +38,14 @@
 - 공무 결석 보고 공무 항목 고르기 화면 수정, app.html만 변경.
 - 상세: CHANGE_20261127_EXS_REASON_UI.md
 - 복귀: dpl_6TVJ…
+
+## 2026-11-29 (Claude, 운영자 요청)
+
+| # | 시각(KST) | 표·설정 | 내용 | 이유 | 되돌리기 |
+|---|---|---|---|---|---|
+| 12 | 14:4x | `cron.job` jobid 1 `ts-daily-summary`(매일 07:00 KST → `tsDailySummary`) | `cron.alter_job(1, active => false)` | 운영자: 아침 7시 '교사 활동 현황'(휴·활·정·우 막대) 카드 중단 | `select cron.alter_job(1, active => true)` |
+| 13 | 14:4x | Vercel 배포 `dpl_31h23xPRqkcHvizd4DGTgmwkRFkM` | `dpl_33Mn…`(11/27 19:03) 운영 소스 + `server/lib/edu-attendance.js`·`room-attendance.js` 변경. 원문 `patches/20261129-att-no-attendee-names.patch` | 운영자: 화전단·목사교 출석 글에서 **참석자 이름은 지역 방 글에만**, 그 밖의 방(부서 전체·청년회#교육·#교육 방·교역자 방·#중진/#24부서)은 지각·공무·불참만 | `dpl_33Mn…` promote |
+
+- 13 세부: `sectionLines(..., withCame=true)`(지역 방 = 그대로, `kyoTexts`만 false) · `deptListTexts` 참석자 줄 삭제 · `buildJungjinReport` 참석자 줄은 월요모임만 · `kyoRoomText` 참석자 줄 삭제 · 화전단 `regionTexts`(부서 전체 방에 모아 보내는 지역 글)는 정상 출석자 이름 없이(지각자 이름은 남김). 지역 방 글은 화전단·목사교 모두 출석자 이름 그대로.
+- 13 검증: 11/24 화전단·11/26 목사교 최종을 발송 없이 생성. 지역 방 외 참석자 명단 0, 지역 방 참석자 명단 유지(화전단 41·목사교 56 블록).
+- **W-001(Codex) 파일과 겹침.** Codex가 3일간 배포·푸시가 없고 12/1(화) 화전단 전에 운영자가 직접 지시해서 운영 최신본 위에 최소 변경으로 반영했다. **Codex 다음 후보에 위 patch와 #10(장로회 2줄)을 포함해 주세요.**

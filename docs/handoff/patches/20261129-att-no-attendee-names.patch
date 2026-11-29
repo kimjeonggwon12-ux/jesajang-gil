@@ -1,0 +1,90 @@
+diff --git a/server/lib/edu-attendance.js b/server/lib/edu-attendance.js
+index 189e962..21b5365 100644
+--- a/server/lib/edu-attendance.js
++++ b/server/lib/edu-attendance.js
+@@ -174,7 +174,7 @@ const nameRows = (names, per = 5) => {
+ const headLine = (phase, sessions) => (phase === '최종' ? (sessions.length > 1 ? `${sessions.map((s) => ICON[s] + ' ' + s).join(' · ')} 교육 마감 · 하루 통합` : '교육 마감') : `${ICON[phase] || '🙋'} ${phase} 교육 마감`);
+ 
+ /** 한 묶음(지역·교회 교역자·신학부)의 숫자 + 명단 줄 */
+-function sectionLines(label, list, outside, phase, sessions) {
++function sectionLines(label, list, outside, phase, sessions, withCame = true) {
+   const st = statOf(list, sessions);
+   const L = [`📍 <b>${esc(label)}</b> · 사명자 재적 ${st.n}명`, LINE];
+   if (phase === '최종' && sessions.length > 1) {
+@@ -184,7 +184,8 @@ function sectionLines(label, list, outside, phase, sessions) {
+     L.push(`${ICON[sessions[0]] || '👥'} ${sessions[0]} 참석 <b>${st.came}명</b> / ${st.n}명 (${pct(st.came, st.n)})`);
+   }
+   L.push(`⏰ 지각 ${st.late}명${excusedCountText(st)} · ❌ ${phase === '최종' ? '불참' : '미참석'} ${st.absent}명`, LINE);
+-  for (const s of sessions) {
++  // 11/29(사용자): 화전단·목사교 출석 글은 지역 방 글에만 출석자 이름 — 그 밖의 방은 지각·공무·불참만
++  if (withCame) for (const s of sessions) {
+     const came = list.filter((p) => p.att[s]);
+     L.push(`${ICON[s] || '🙋'} <b>${s} 참석자 ${came.length}명</b>`);
+     if (came.length) L.push(...nameRows(came.map((p) => esc(p.name))));
+@@ -396,7 +397,7 @@ function kyoTexts(m, phase, P) {
+   const church = P.people.filter((p) => p.dept === '교회교역' || p.dept === '협력교회').map((p) => (p.dept === '협력교회' ? { ...p, name: p.name + '(협력 교회)' } : p));
+   return [['교회 교역자', church, outside], ['신학부 교역자 (센터 강사·센터 전도사 등)', P.people.filter((p) => p.dept === '신학교역'), []]]
+     .filter(([, list]) => list.length)
+-    .map(([label, list, out]) => [...top(m, phase, P.sessions), ...sectionLines(label, list, out, phase, P.sessions)].join(String.fromCharCode(10)));
++    .map(([label, list, out]) => [...top(m, phase, P.sessions), ...sectionLines(label, list, out, phase, P.sessions, false)].join(String.fromCharCode(10)));
+ }
+ 
+ // 11/12(사용자): 부서 대표 방(지역 없이 연결한 부서 전체 방) = 지역별 출석현황 카드 + 지역마다 참석자·지각자·불참자 글. 먼저 청년회.
+@@ -439,7 +440,7 @@ function deptListTexts(m, phase, P, label, list, groupOf) {
+   L.push(`⏰ 지각 ${st.late}명${excusedCountText(st)} · ❌ ${phase === '최종' ? '불참' : '미참석'} ${st.absent}명`, LINE);
+   const groups = [...new Set(list.map(groupOf))];
+   const byGroup = (arr, fmt) => groups.map((g) => [g, arr.filter((p) => groupOf(p) === g)]).filter(([, a]) => a.length).map(([g, a]) => ` ▸ ${esc(g)}(${a.length}): ${a.map(fmt).join(', ')}`);
+-  for (const s of P.sessions) { const c = list.filter((p) => p.att[s]); L.push(`${ICON[s] || '🙋'} <b>${s} 참석자 ${c.length}명</b>`, ...(c.length ? byGroup(c, (p) => esc(p.name)) : ['   없음'])); }
++  // 11/29(사용자): 참석자 이름은 지역 방 글에만 — 부서 전체 명단은 지각·공무·불참만
+   const late = list.filter((p) => P.sessions.some((s) => isLate(p.att[s])));
+   if (late.length) L.push(`⏰ <b>지각자 ${late.length}명</b>`, ...byGroup(late, (p) => esc(p.name) + '(' + P.sessions.filter((s) => isLate(p.att[s])).map((s) => (P.sessions.length > 1 ? s : '') + lateMin(p.att[s]) + '분').join('·') + ')'));
+   const missing = missingPeople(list, P.sessions);
+@@ -735,7 +736,8 @@ export function buildJungjinReport(m,phase,kind,P,ex){
+   if (P.sessions.length > 1) L.push(P.sessions.map((x) => `${ICON[x] || '🙋'} ${x} ${total.by[x]}명`).join(' · '), `👥 합계 <b>${total.came}명</b> / ${total.n}명 (${total.rate})`);
+   else L.push(`${ICON[P.sessions[0]] || '👥'} ${P.sessions[0]} 참석 <b>${total.came}명</b> / ${total.n}명 (${total.rate})`);
+   L.push(`⏰ 지각 ${total.late}명 · 📋 공무 ${total.excused}명 · ❌ ${absentWord} ${total.absent}명`, LINE);
+-  for (const x of P.sessions) { const c = all.filter((p) => p.att[x]); L.push(`${ICON[x] || '🙋'} <b>${x} 참석자 ${c.length}명</b>`, ...(c.length ? byGroup(c, (p) => esc(p.name)) : ['   없음'])); }
++  // 11/29(사용자): 화전단·목사교는 참석자 이름 없이(지각·공무·불참만). 월요모임은 그대로
++  if (monday) for (const x of P.sessions) { const c = all.filter((p) => p.att[x]); L.push(`${ICON[x] || '🙋'} <b>${x} 참석자 ${c.length}명</b>`, ...(c.length ? byGroup(c, (p) => esc(p.name)) : ['   없음'])); }
+   const late = all.filter((p) => P.sessions.some((x) => isLate(p.att[x])));
+   if (late.length) L.push(`⏰ <b>지각자 ${late.length}명</b>`, ...byGroup(late, (p) => esc(p.name) + '(' + P.sessions.filter((x) => isLate(p.att[x])).map((x) => (P.sessions.length > 1 ? x : '') + lateMin(p.att[x]) + '분').join('·') + ')'));
+   const exs = all.filter(isEx);
+diff --git a/server/lib/room-attendance.js b/server/lib/room-attendance.js
+index aeb3764..68c7044 100644
+--- a/server/lib/room-attendance.js
++++ b/server/lib/room-attendance.js
+@@ -91,7 +91,7 @@ const nameRows = (list) => {
+ };
+ 
+ /** 지역 방(또는 교역자 방) 한 곳의 글. phase = 타임 이름('오전'…) 또는 '최종'. */
+-function roomText(m, key, sess, total, phase, order) {
++function roomText(m, key, sess, total, phase, order, withCame = true) {
+   const who = key === '교역자' ? '교역자회' : `${key.split('/')[0]} ${orgLabel(key.split('/')[0], regionShow(key.split('/')[1]))}`;
+   const used = phase === '최종' ? order.filter((s) => sess[s]?.length) : [phase];
+   const st = statOf(sess, phase, order);
+@@ -101,7 +101,7 @@ function roomText(m, key, sess, total, phase, order) {
+     if (!list.length) continue;
+     const ok = list.filter((r) => !isLate(r)), late = list.filter(isLate);
+     lines.push(`${SESSION_ICON[s] || '🙋'} <b>${s} ${list.length}명</b>`);
+-    if (ok.length) lines.push(`✅ 정상 ${ok.length}`, ...nameRows(ok));
++    if (ok.length) lines.push(`✅ 정상 ${ok.length}`, ...(withCame ? nameRows(ok) : []));
+     if (late.length) lines.push(`⏰ 지각 ${late.length}`, ...nameRows(late));
+     lines.push('');
+   }
+@@ -173,7 +173,7 @@ function regionTexts(m, dept, by, counts, phase, order) {
+   const parts = [];
+   let part = '';
+   for (const key of keys) {
+-    const text = roomText(m, key, by.get(key), counts.get(key) || 0, phase, order);
++    const text = roomText(m, key, by.get(key), counts.get(key) || 0, phase, order, false);   // 11/29(사용자): 부서 전체 방엔 출석자 이름 없이(지역 방 글엔 넣음)
+     if (part && part.length + text.length + 2 > 3900) { parts.push(part); part = ''; }
+     part += (part ? '\n\n' : '') + text;
+   }
+@@ -393,7 +393,6 @@ export async function kyoRoomText(m, phase, sess, order) {
+     const c = list.filter(came), lt = list.filter((p) => late(p).length), e = list.filter(isEx), a = list.filter((p) => !came(p) && !isEx(p));
+     return [HEAVY, `${icon} <b>【 ${title} 】</b>${noRoster ? '' : ` 재적 ${list.length}명`}`, HEAVY,
+       `👥 참석 <b>${c.length}명</b>${noRoster ? '' : ` (${pct(c.length, list.length)}%)`} · ⏰ 지각 ${lt.length} · 📋 공무 ${e.length} · ❌ ${word} ${a.length}`, '',
+-      `✅ <b>참석자 ${c.length}명</b>`, ...byAff(c, (p) => esc(p.name), ordered), '',
+       `⏰ <b>지각자 ${lt.length}명</b>`, ...(lt.length ? byAff(lt, fmtLate, ordered) : ['   없음']), '',
+       `📋 <b>공무(사전보고자) ${e.length}명</b>`, ...(e.length ? byAff(e, (p) => esc(p.name), ordered) : ['   없음']), '',
+       `❌ <b>${word}자 ${a.length}명</b>`, ...(a.length ? byAff(a, (p) => esc(p.name), ordered) : ['   없음 🎉']), ''];
