@@ -1,5 +1,7 @@
 # 교사광장 공동 개발 지침
 
+새 작업을 시작하거나 중단한 작업을 재개하기 전에 GitHub의 `codex/ab-education-baseline-20261116` 최신 커밋에서 `AGENTS.md`와 `CLAUDE.md`를 확인한다. 변경된 지침과 이번 작업에 해당하는 인계 문서를 읽고 적용한다. 기존 작업이 있으면 원격 내용을 가져와 비교하면서 로컬 변경을 보존한다.
+
 작업 전 `docs/handoff/START_HERE.md`, 교육 개발 시 `docs/handoff/EDUCATION.md`, 권한 변경 시 `docs/handoff/BOUNDARIES.md`를 먼저 읽는다. Next.js 파일은 `next-app/AGENTS.md`도 따른다.
 
 업무를 맡거나 운영에 반영할 때는 [공동 배포 절차와 작업 현황](docs/handoff/OPERATIONS.md)을 확인한다. Claude와 Codex는 작업마다 담당자를 정하고 운영 배포는 한 번에 하나씩 진행한다.
