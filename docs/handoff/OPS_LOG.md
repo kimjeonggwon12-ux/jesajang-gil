@@ -76,3 +76,6 @@
 | 28 | 11/30 | Vercel 배포 `dpl_A8F8yJMD25mABTyeQ4HS6Va7sVN7` | **사고 수정**: #26(`dpl_HWQX…`)에서 달력 장식 CSS 한 줄의 닫는 `}` 누락 → 그 뒤 스타일(광장·피드백방·섭외자 칸 등) 깨짐. 규칙 닫고 옛 전구 규칙 정리, style 4개 괄호 균형 확인 | 운영자 신고 "디자인 깨짐" | — |
 | 29 | 11/30 | Vercel 배포 `dpl_8DKzGE1zTVxExUPtqRiMp2S2ass8` | `app.html` 폰 일정 탭 좌우 흔들림: `html, body`·`#appSections` 가로 넘침 숨김, `#sec-calendar` overflow-x:clip, 입장 인사(.xm-hi) 화면 폭 안으로 | 운영자 신고 | `dpl_A8F8…` promote |
 | 30 | 11/30 | Vercel 배포 `dpl_4C6de8zmPE6VFhiNFwvy4Q1pJjMy` | `app.html` 피드백방 탭에서 HEARTS 뺌(코드·HEARTS 기능은 그대로, 열려던 경우 수업 계획표로) | 운영자 요청 | `dpl_8DKz…` promote |
+| 31 | 11/30 15:54~55 | Vercel 배포 `dpl_GpMoy…`·`dpl_4x9Za…` (**다른 Claude 세션 system32-8e**) | 로컬 vercel-supabase HEAD(7f1db20)로 "앱 이름 공모" 삭제 배포 → 운영 최신 소스(오늘 변경·server 전부)를 2~3분 덮음 | — | 15:57 `dpl_4C6d…`(이 세션 최신본)로 복구 |
+| 32 | 11/30 | Vercel 배포 `dpl_E5dsEF9EhfPcrL5MoaXkELwoiaDh` | 최신본에 "앱 이름 공모" 삭제 옮김(자리 2줄·이름 공모 탭·첫 불러오기 뺌, renderContest 자리 없으면 멈춤) | 운영자 요청(다른 세션 작업) | `dpl_4C6d…` promote |
+| 33 | 11/30 | Vercel 배포 `dpl_C1ABUq2XAxSGhzqF54XFEizdtFV1` | 피드백방 HEARTS 탭 되살림(#30 되돌림), 대신 아래 탭·PC 메뉴의 AI상담 숨김(기능 그대로) | 운영자 정정 | `dpl_E5ds…` promote |
