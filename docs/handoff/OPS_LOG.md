@@ -63,10 +63,7 @@
 | 20 | 11/30 | Vercel 배포 `dpl_kHutHzRTiwnRZb7fJpvCPJCc8wXc` | `app.html` 달력 크리스마스(`html.xm`, 12/26까지): 초록 테두리+빨간 바깥 줄, 위 전구 줄, 제목 🎄·❄, 24·25일 칸 분홍·25일 🎁 | 운영자 요청 | `dpl_3DBa…` promote(12/27부터 저절로 꺼짐) |
 | 21 | 11/30 | Vercel 배포 `dpl_6spMGQePFpqoSpcYAzGKYhQEVLuW` | `app.html` 피드백방 탭: 아이콘 뺌(AI 표시는 둠), 순서 초대·수업 계획표·대화·피드백 기록·AI 5개, 여러 줄로 한 화면에, 활동 이력 탭 없애고 수업 계획표 아래에 이어서 | 운영자 요청 | `dpl_kHut…` promote |
 | 22 | 11/30 | Vercel 배포 `dpl_7VZqnG1qmo4JxdxgZQmZHcFf1aKQ` | `app.html` 광장 광고·공지 칸 숨김(`#pzAdTitle, #calAds`), 새 글 숫자에서 광고 뺌 | 운영자 요청 | `dpl_6spM…` promote |
-| 23 | 11/30 | Vercel 배포 `dpl_Fj7H8e6QD5JzgCxaPtEe7cBM5U77` | `app.html` 달력 위 🗓️
-달력 접기 머리 숨김(달력 늘 펼침), 행사 줄 위 신청
-받는
-행사 제목 뺌 | 운영자 요청 | `dpl_7VZq…` promote |
+| 23 | 11/30 | Vercel 배포 `dpl_Fj7H8e6QD5JzgCxaPtEe7cBM5U77` | `app.html` 달력 위 "🗓️ 달력" 접기 머리 숨김(달력 늘 펼침), 행사 줄 위 "신청 받는 행사" 제목 뺌 | 운영자 요청 | `dpl_7VZq…` promote |
 
 - 참고: 15:28 다른 Claude 세션(user-3e)이 크리스마스 장식 배포 `dpl_B8kK…`(별도 script: 고정 전구·캔버스 눈·트리)를 했으나 15:29 `dpl_kHut…`부터 이 세션 소스로 덮임. 그 세션이 손 뗌, 이 세션의 `html.xm` 장식만 유지.
 | 24 | 11/30 | Vercel 배포 `dpl_62SwDMrFZNF7JrvjgeNZcbB9EEec` | `app.html` 광장 달력 옆 '⭐ 이번 주 일정' 칸(`.pz-week`) 숨김 → 달력 전체 폭 | 운영자 요청 | `dpl_Fj7H…` promote |

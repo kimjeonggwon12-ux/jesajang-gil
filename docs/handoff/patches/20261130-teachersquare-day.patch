@@ -1,0 +1,1638 @@
+diff -ruN --strip-trailing-cr -x node_modules -x .vercel -x next-app -x assets -x '*.jpg' -x '*.png' a/app.html b/app.html
+--- a/app.html	2026-11-30 19:16:11.651712300 +0900
++++ b/app.html	2026-11-30 19:16:13.110017400 +0900
+@@ -1181,6 +1181,8 @@
+     .er-lessons { list-style:decimal; margin:0; padding:10px 14px 10px 32px; border-radius:12px; background:#F7FAF9; font-size:13.5px; line-height:1.7; color:#1F2937; }
+     .er-table { border:1px solid #E5E7EB; border-radius:14px; overflow:hidden; background:#fff; }
+     .er-tr { display:grid; grid-template-columns:38px 46px 74px 1fr auto; gap:6px; align-items:center; width:100%; padding:10px 10px; border:none; border-top:1px solid #F1F5F9; background:#fff; text-align:left; font-size:12.5px; color:#374151; cursor:pointer; font-family:inherit; }
++    .tr-fn .er-tr { grid-template-columns:38px 46px 74px 1fr; }   /* 11/30: 방 안 교육 이력은 보고 칸 없음 */
++    @media (max-width: 360px) { .tr-fn .er-tr { grid-template-columns:30px 40px 64px 1fr; } }
+     .er-tr.er-th { border-top:none; background:#F8FAFC; font-size:11.5px; font-weight:800; color:#6B7280; cursor:default; }
+     .er-tr.open { background:#F0FBF7; }
+     .er-tr em { display:inline-block; margin:0 3px 2px 0; padding:0 6px; border-radius:6px; background:#EEF2F7; font-style:normal; font-size:11px; font-weight:700; color:#374151; }
+@@ -2105,6 +2107,65 @@
+     /* ===== 2026-10-04 교사광장 정리: 말씀광장(wordsquare.org) 느낌 =====
+        흰 바탕 · 강조색 한 가지(--ws-g) · 큰 검은 제목 · 그림자/색띠/무지개 주제색 제거 · 상단 알약 → 동그라미 아이콘 바로가기.
+        위쪽 원래 규칙은 그대로 두고 여기서 덮어쓴다(되돌리려면 이 <style> 블록만 지우면 됨). 강조색을 바꾸려면 --ws-g/--ws-gb만 고치면 된다. */
++    /* 11/30(사용자): 달력이 어디서 어디까지인지 보이게 — 굵은 테두리 */
++    #calFull { border:2.5px solid #00AE82; border-radius:16px; padding:10px 8px 8px; background:#fff; box-shadow:0 3px 10px rgba(0,120,90,.14); margin-bottom:8px; }
++    #pzAdTitle, #calAds { display:none !important; }
++    /* 11/30(사용자): 폰에서 화면이 좌우로 흔들림 — 가로로 밀리지 않게 고정(넘치는 것은 잘라 냄) */
++    html, body { overflow-x:hidden; max-width:100%; }
++    #appSections { overflow-x:hidden; overscroll-behavior-x:none; }
++    #sec-calendar { overflow-x:clip; max-width:100%; }
++    .xm-hi { max-width:calc(100vw - 32px); white-space:normal !important; }
++    #sec-calendar .pz-week { display:none !important; }
++    .cc-form { margin:10px 0 4px; } .cc-form label { display:block; margin:12px 2px 6px; font-size:13.5px; font-weight:900; color:#0B4D3A; } .cc-form label small { font-weight:700; color:#6B7280; margin-left:4px; } .cc-roles button { min-width:64px; }   /* 11/30: 컨셉 짜기 입력 */
++    .sc-mbti-guess { margin-top:4px; } .sc-mbti-guess button { width:100%; min-height:42px; border-radius:12px; border:1.5px dashed #8B5CF6; background:#F5F3FF; color:#6D28D9; font-size:13.5px; font-weight:900; font-family:inherit; cursor:pointer; } .sc-mbti-guess p { margin:6px 2px 0; font-size:12px; line-height:1.5; color:#5B21B6; }   /* 11/30: MBTI 추정 */
++    #bottomTabBar .tab[data-tab="ai"] { display:none !important; }   /* 11/30(사용자): AI상담(HEARTS)은 아래 탭·PC 메뉴에서 뺌 — 기능은 그대로(피드백방 HEARTS 탭·나의 교실에서 연결) */
++    /* 11/30(2차, 사용자): 오늘 단추 뺌 · 요일 크게 · 일정 칩 강조 · 부서 탭 PC는 이름 전부+두껍게, 폰은 한 글자 */
++    #calFull > div:has(> #calTodayBtn) { display:none !important; }
++    #calFull .cal-dow { font-size:14px; font-weight:900; color:#374151; padding:8px 0; }
++    #calFull .cal-dow.sun { color:#D94040; } #calFull .cal-dow.sat { color:#2F6FDE; }
++    #calFull .cal-chip { font-size:11px; line-height:16px; font-weight:700; border-radius:4px; box-shadow:0 1px 0 rgba(0,0,0,.12); }
++    .cal-dtabs .cdt-l { display:none; }
++    @media (min-width: 1024px) {
++      #calFull .cal-head b, #calTitle { font-size:30px !important; font-weight:900; letter-spacing:-.03em; }
++      #calFull .cal-head { margin:4px 0 12px; }
++      #calFull .cal-dow { font-size:17px; padding:10px 0; }
++      #calFull .cal-chip { font-size:13px !important; line-height:20px !important; padding:0 5px; margin-top:3px; }
++      #calFull .cal-num { font-size:15px; font-weight:800; }
++      .cal-dtabs { gap:10px; margin-bottom:14px; }
++      .cal-dtabs button { height:50px; font-size:17px; font-weight:900; border-width:2px; border-radius:14px; box-shadow:0 2px 6px rgba(0,0,0,.06); }
++      .cal-dtabs button.main { flex:1.3 1 0; }
++      .cal-dtabs .cdt-l { display:inline; } .cal-dtabs .cdt-s { display:none; }
++      .cal-dtab-note { font-size:14.5px; }
++    }   /* 11/30(사용자): '이번 주 일정' 옆 칸 뺌 — 달력과 겹침, 달력을 넓게 */
++    [data-pz-fold="cal"] { display:none !important; } #calFull { display:block !important; }   /* 11/30(사용자): 달력 위 '🗓️ 달력' 접기 머리 뺌(달력은 늘 펼침) */   /* 11/30(사용자): 광고·공지 칸 뺌 */
++    #calFull #calDow { border-bottom:1.5px solid #00AE82; padding-bottom:4px; }
++    #calFull #calDays { border-bottom:1.5px solid #B8E6D6; }
++    /* 11/30(사용자): 입장하면 크리스마스 느낌 — 12/26까지 눈 내림(처음 한 번) + 머리줄 전구 */
++    .xm-snow { position:fixed; inset:0; z-index:10040; pointer-events:none; overflow:hidden; transition:opacity 1.2s; }
++    .xm-snow i { position:absolute; top:-30px; color:#fff; text-shadow:0 0 4px rgba(0,80,60,.45); font-style:normal; animation:xmFall linear forwards; }
++    @keyframes xmFall { to { transform:translate(var(--dx), 110vh) rotate(260deg); } }
++    .xm-hi { position:fixed; left:50%; top:22%; z-index:10041; transform:translateX(-50%); pointer-events:none; padding:12px 22px; border-radius:18px; background:rgba(255,255,255,.96); box-shadow:0 8px 28px rgba(0,0,0,.18); border:2px solid #C62828; text-align:center; white-space:nowrap; animation:xmHi 4.2s ease forwards; }
++    .xm-hi b { display:block; font-size:22px; font-weight:900; color:#C62828; letter-spacing:-.02em; }
++    .xm-hi span { font-size:14px; font-weight:700; color:#0B4D3A; }
++    @keyframes xmHi { 0% { opacity:0; transform:translate(-50%, 12px) scale(.94); } 12%, 78% { opacity:1; transform:translate(-50%, 0) scale(1); } 100% { opacity:0; transform:translate(-50%, -8px); } }
++    html.xm #appHeader, html.xm .dk-nav { position:relative; }
++    html.xm #appHeader::after, html.xm.pz-dk #sec-calendar .pz-appbar::after, html.xm.pz-dk .dk-nav::after { content:''; position:absolute; left:0; right:0; bottom:-5px; height:9px; z-index:5; pointer-events:none;
++      background:radial-gradient(circle at 9px 4px, #E53935 3.2px, transparent 3.6px) 0 0/72px 9px, radial-gradient(circle at 27px 4px, #FFD54F 3.2px, transparent 3.6px) 0 0/72px 9px, radial-gradient(circle at 45px 4px, #43A047 3.2px, transparent 3.6px) 0 0/72px 9px, radial-gradient(circle at 63px 4px, #42A5F5 3.2px, transparent 3.6px) 0 0/72px 9px; animation:xmBlink 1.6s steps(2) infinite; }
++    @keyframes xmBlink { 50% { filter:brightness(1.5) saturate(1.3); } }
++    /* 11/30(사용자): 달력도 크리스마스(12/26까지) — 테두리 초록·빨강, 위에 전구 줄, 제목 트리·눈, 성탄절 칸 강조 */
++    html.xm #calFull { position:relative; border-color:#1F7A4D; border-width:3px; padding-top:18px; overflow:hidden;
++      background:radial-gradient(circle at 12% 30%, rgba(31,122,77,.05) 0 2px, transparent 3px) 0 0/46px 46px, radial-gradient(circle at 70% 75%, rgba(198,40,40,.05) 0 2px, transparent 3px) 0 0/58px 58px, #fff;
++      box-shadow:0 0 0 3px #fff, 0 0 0 5px #C62828, 0 4px 14px rgba(31,122,77,.18); }
++    html.xm #calFull::before { content:''; position:absolute; left:0; right:0; top:0; height:8px; pointer-events:none; background:repeating-linear-gradient(-45deg, #C62828 0 9px, #fff 9px 18px); border-bottom:1.5px solid #1F7A4D; }   /* 11/30(2차): 달력은 전구 대신 캔디케인 리본(머리줄 전구와 안 겹치게) */
++    html.xm #calTitle::before { content:'🎄 '; }
++    html.xm #calTitle::after { content:' ❄'; color:#5BA4D9; }
++    html.xm #calFull #calDow { border-bottom-color:#C62828; }
++    html.xm .cal-day[data-date$="-12-24"], html.xm .cal-day[data-date$="-12-25"] { background:#FFF1F1; }
++    html.xm .cal-day[data-date$="-12-25"]:not(.today) .cal-num::after { content:' 🎁'; }
++    html.xm .cal-day[data-date$="-12-25"] .cal-num { color:#C62828; font-weight:900; }
++    @media (prefers-reduced-motion: reduce) { html.xm #calFull::before { animation:none; } }
++    html.xm.pz-dk #sec-calendar .pz-appbar::after, html.xm.pz-dk .dk-nav::after { bottom:-6px; height:11px; background-size:88px 11px; }   /* 11/30: PC에도 전구 */
++    @media (prefers-reduced-motion: reduce) { html.xm #appHeader::after, html.xm .pz-appbar::after, html.xm .dk-nav::after { animation:none; } }
+     #sec-calendar, .pz-ov { --ws-g:#00AE82; --ws-gb:#E8F7F2; --ws-t:#111; --ws-s:#767676; --ws-l:#EDEDED; }
+     #sec-calendar { background:#fff; }
+     #sec-calendar .c-succ, #sec-calendar .c-fail, #sec-calendar .c-thx, #sec-calendar .c-q, #sec-calendar .c-case, #sec-calendar .c-bug,
+@@ -2210,6 +2271,7 @@
+     #sec-calendar #calAddBtn:active { transform:scale(.97); }
+     #sec-calendar #pzCalTitle { flex-wrap:wrap; row-gap:8px; }
+     #sec-calendar #pzCalTitle .pz-sec-txt { white-space:nowrap; flex:1 0 auto; }
++    #sec-calendar #pzCalTitle #calAddBtn { margin-left:auto; }
+     html:not(.pz-dk) #sec-calendar #pzCalCtc { order:3; flex-basis:100%; }   /* 폰: 1줄 = 제목 + [일정 추가], 2줄 = 문의 */
+     /* 모둠 제목: 아이콘 타일 없이 크고 굵은 검은 글씨 + 오른쪽 회색 글자 버튼 */
+     #sec-calendar .pz-wrap { padding:0 16px 110px; }
+@@ -2908,6 +2970,28 @@
+     .pz-ev-btns { display:flex; gap:8px; margin-top:12px; }
+     .pz-ev-btns button { flex:1; height:40px; border-radius:11px; font-size:14px; font-weight:800; cursor:pointer; border:1.5px solid #00AE82; background:#fff; color:#00936E; }
+     .pz-ev-btns button:first-child { background:#00AE82; color:#fff; }
++    /* 11/30(사용자): 신청 받는 행사 = 1열, 한 줄 광고 + 작은 신청 단추 */
++    .pz-evs { display:flex !important; flex-direction:column; gap:6px; }
++    .pz-ev1-cap { display:flex; align-items:center; gap:6px; margin:0 2px -1px; font-size:12.5px; font-weight:900; color:#0B4D3A; letter-spacing:-.02em; }
++    .pz-ev1-cap i { font-style:normal; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#0B4D3A; color:#fff; font-size:11px; line-height:18px; text-align:center; }
++    .pz-ev.pz-ev1 { position:relative; flex-direction:row; align-items:center; gap:12px; padding:9px 10px 9px 9px; border:1px solid #DCEFE7; border-radius:14px; background:linear-gradient(100deg, #FFFFFF 55%, #F1FBF6); box-shadow:0 2px 8px rgba(11,77,58,.07); max-width:none !important; transition:transform .15s, box-shadow .15s; overflow:hidden; }
++    .pz-ev.pz-ev1::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:linear-gradient(#00C896, #00936E); }
++    .pz-ev.pz-ev1:hover { transform:translateY(-1px); box-shadow:0 6px 16px rgba(11,77,58,.13); }
++    .pz-ev1-cal { flex-shrink:0; width:46px; margin-left:4px; border-radius:10px; overflow:hidden; background:#fff; border:1px solid #E5E7EB; text-align:center; line-height:1; box-shadow:0 1px 2px rgba(0,0,0,.06); }
++    .pz-ev1-cal i { display:block; padding:3px 0; background:#E53935; color:#fff; font-size:10.5px; font-weight:800; font-style:normal; }
++    .pz-ev1-cal b { display:block; padding-top:4px; font-size:19px; font-weight:900; color:#111; letter-spacing:-.04em; }
++    .pz-ev1-cal small { display:block; padding:2px 0 4px; font-size:10px; font-weight:700; color:#6B7280; }
++    .pz-ev1-mid { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
++    .pz-ev1-t { font-size:15.5px; font-weight:800; color:#111; letter-spacing:-.03em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
++    .pz-ev1-sub { display:flex; align-items:center; gap:6px; min-width:0; font-size:12px; color:#6B7280; white-space:nowrap; overflow:hidden; }
++    .pz-ev1-sub em { flex-shrink:0; font-style:normal; font-weight:900; color:#00936E; background:#E6F7F0; border-radius:6px; padding:1px 6px; }
++    .pz-ev1-sub em.soon { color:#fff; background:#E53935; }
++    .pz-ev1-sub .pz-new { margin:0; flex-shrink:0; }
++    .pz-ev1-sub span { overflow:hidden; text-overflow:ellipsis; }
++    .pz-ev1-btns { flex-shrink:0; display:flex; gap:5px; }
++    .pz-ev1-btns button { height:30px; padding:0 10px; border-radius:999px; font-size:12px; font-weight:800; cursor:pointer; border:1.5px solid #00AE82; background:#fff; color:#00936E; white-space:nowrap; }
++    .pz-ev1-btns button:first-child { background:#00AE82; color:#fff; }
++    @media (max-width: 420px) { .pz-ev1-btns { flex-direction:column; gap:4px; } .pz-ev1-btns button { height:25px; padding:0 8px; font-size:11.5px; } }
+     /* 2026-10-27(사용자): 신청 받는 행사 오른쪽에 '앱 설치 QR' 카드(부서 모임 때 화면에 띄워 찍게) — 크기는 행사 카드와 같게, 누르면 크게 */
+     .pz-qr-row { display:flex; align-items:center; gap:16px; margin-top:10px; flex:1; }
+     .pz-qr-img { flex-shrink:0; width:150px; height:150px; padding:8px; border-radius:12px; background:#fff; border:1px solid #CDEFE2; display:flex; align-items:center; justify-content:center; }
+@@ -3157,7 +3241,7 @@
+           <div class="pz-evs" id="pzHero"></div>
+           <!-- 2026-10-01(3차) 모둠 구조: 위 알약 = 각 모둠으로 이동. 모둠마다 3개씩 보이고 [더보기]로 펼친다.
+                글쓰기는 오른쪽 아래 버튼 하나(사례·질문·불편신고 중 골라 쓰기). -->
+-          <div class="pz-sec-title c-cal" id="pzCalTitle"><span class="pz-sec-ic">📅</span><span class="pz-sec-txt">전도 일정</span><span id="pzCalCtc"></span><button type="button" class="pz-sec-act" id="calAddBtn">＋ 일정 추가</button></div>
++          <div class="pz-sec-title c-cal" id="pzCalTitle"><!-- 11/30(사용자): '전도 일정' 제목 지움(문의·일정 추가 단추만) --><span id="pzCalCtc"></span><button type="button" class="pz-sec-act" id="calAddBtn">＋ 일정 추가</button></div>
+           <!-- 2026-10-04: 달력은 항상 보이게(예전엔 [더보기·달력 보기]를 눌러야 열림). 옆(PC)/아래(폰)에 '이번 주 일정' 칸,
+                달력 아래에 '다가오는 전도 일정' 목록(처음엔 접힘). 세 칸 모두 머리를 누르면 접고 펼친다(상태는 이 기기에 기억). -->
+           <div class="pz-box c-cal pz-cal-box" id="pzCalBox">
+@@ -3201,8 +3285,7 @@
+             <button type="button" onclick="pzWriteFeedback()">✍️ 남기기</button>
+           </div>
+           <div id="pzTom"></div>
+-          <div class="pz-sec-title c-tom" id="pzContestTitle"><span class="pz-sec-ic">🏷️</span><span class="pz-sec-txt">앱 이름 공모</span><span id="pzContestCtc"></span></div>
+-          <div id="pzContest"></div>
++          <!-- 11/30(사용자): '앱 이름 공모' 기능 삭제 — 자리·불러오기 모두 뺌(다른 세션 변경을 이 소스에 옮김). 옛 제안 글은 광장 글로 남음 -->
+           <!-- 2026-10-20(사용자): "사례는 이 어플의 가장 큰 정체성이고 지속적인 온보딩의 의미 — 배너에 강조, 사례를 쓰는 것은 성공 사례" -->
+           <div class="pz-case-banner" id="pzCaseBanner">
+             <div class="pz-cb-main">
+@@ -3804,11 +3887,12 @@
+     function attLeaveQrOnly() {
+       if (!App.qrOnly) return;
+       if (App.guest) {   // 11/6: 명단에 없는 분은 출석까지만
+-        try { sessionStorage.setItem('pd_err', '출석이 끝났어요. 교사광장은 교사명단에 등록된 분만 들어올 수 있어요.'); sessionStorage.removeItem('pd_in'); } catch (e) {}
++        try { sessionStorage.setItem('pd_err', App.attNoPin ? '출석이 끝났어요. 교사광장을 쓰려면 입장해 주세요.' : '출석이 끝났어요. 교사광장은 교사명단에 등록된 분만 들어올 수 있어요.'); sessionStorage.removeItem('pd_in'); } catch (e) {}
+         location.replace(location.pathname); return;
+       }
+       App.qrOnly = false;
+       history.replaceState(history.state, '', location.pathname + location.search);
++      pinGuard(App.memberId, App.name);   // 11/30: 출석 뒤 교사광장으로 넘어갈 때 PIN 확인
+       loadMyRosterRow();
+       switchTab('activity');
+       showInstallToastIfNeeded();
+@@ -3817,7 +3901,7 @@
+     // 11/6: 저장된 입장(표 없음)으로 들어오는 사람 — 서버에서 명단 확인. 명단에 없으면 출석 QR만 허용, 아니면 입장 화면으로.
+     async function pdGate(id, nm, keepCover) {
+       const sv = pdSavedRaw();
+-      if (pdRememberedAccount() && pdNid(sv.memberId) === pdNid(id)) {
++      if (pdRememberedAccount() && pdNid(sv.memberId) === pdNid(id) && !/^#attend=/.test(location.hash || '')) {   // 11/30: 출석 QR은 PIN 없이
+         return pdToLogin('다시 입장하려면 PIN을 입력해 주세요.', null, true);
+       }
+       if (!sv.guest && !sv.dept && !/^#attend=/.test(location.hash || '')) {   // 11/6: 부서를 아직 안 고른 저장 입장 → 한 번만 다시(번호·이름은 채워 둠)
+@@ -3827,7 +3911,7 @@
+       try { r = sv.guest ? await callApiOnce({ action: 'guestLogin', memberId: id, name: nm, dept: sv.dept }) : await callApiOnce({ action: 'verifyLogin', memberId: id, name: nm, dept: sv.dept }); }
+       catch (e) { r = { error: '서버에 연결하지 못했어요. 잠시 후 다시 열어 주세요.', net: true }; }
+       if (r && r.ok) { pdSetToken(r.token); if (r.guest) App.guest = true; pdEnter(id, nm, keepCover); return; }
+-      if (/^#attend=/.test(location.hash || '') && !(r && r.net)) { App.guest = true; pdEnter(id, nm, keepCover); return; }   // 명단에 없는 분: 출석만
++      if (/^#attend=/.test(location.hash || '') && !(r && r.net)) { App.guest = true; App.attNoPin = !!(r && (r.needPin || r.needsRegistration || r.needsRecovery)); pdEnter(id, nm, keepCover); return; }   // 명단에 없는 분·PIN 안 넣은 분: 출석만
+       if (r && r.net) return pdToLogin(r.error, { id, nm, dept: sv.dept }, true);   // 연결 실패: 저장은 남기고 입장 화면으로(표지에 멈추지 않게)
+       return pdToLogin(r && r.error || '고유번호와 이름을 확인해 주세요.', { id, nm, dept: sv.dept, pin: !!(r && r.needPin) });
+     }
+@@ -3884,7 +3968,7 @@
+       const fixed = pdFixId(id), deptEl = document.getElementById('pdDept'), dept = deptEl ? deptEl.value : '';
+       const roomCode = ((location.hash || '').match(/^#room=([A-Za-z0-9-]+)/) || [])[1] || '';
+       const pinEl = document.getElementById('pdPin'), pin = pdAuthMode === 'login' ? (pinEl && pinEl.offsetParent ? pinEl.value.trim() : '') : document.getElementById('pdNewPin').value.trim();
+-      if (!document.getElementById('pdPinOnly').hidden && !/^\d{4,6}$/.test(pin)) {
++      if (!document.getElementById('pdPinOnly').hidden && !/^\d{4,6}$/.test(pin) && !/^#attend=/.test(location.hash || '')) {   // 11/30(사용자): 출석 QR은 PIN을 묻지 않음
+         idEl.disabled = false; nmEl.disabled = false;
+         if (eb) eb.style.display = ''; if (la) la.classList.remove('on');
+         pdLoginMsg('PIN을 입력해 주세요.');
+@@ -3905,8 +3989,8 @@
+           pdEnterWithSpinner(fixed, nm, '입장 중...');
+           return;
+         }
+-        if (/^#attend=/.test(location.hash || '') && !(r && r.net)) {   // 명단에 없는 분 — 출석 QR이면 출석만
+-          App.guest = true;
++        if (/^#attend=/.test(location.hash || '') && !(r && r.net)) {   // 명단에 없는 분 — 출석 QR이면 출석만. 11/30: PIN을 정한 분도 출석은 PIN 없이
++          App.guest = true; App.attNoPin = !!(r && (r.needPin || r.needsRegistration || r.needsRecovery));
+           pdEnterWithSpinner(fixed, nm, '출석 화면으로...');
+           return;
+         }
+@@ -4357,7 +4441,7 @@
+     }
+     const pinUncover = () => { const ov = document.getElementById('pinCover'); if (ov) ov.remove(); };
+     async function pinGuard(id, nm) {
+-      if (App.guest && App.qrOnly) { pinUncover(); return; } // 공개 QR 출석은 로그인 화면 잠금을 사용하지 않는다.
++      if (App.qrOnly) { pinUncover(); return; } // 공개 QR 출석은 로그인 화면 잠금을 사용하지 않는다. 11/30: 출석 화면 동안은 누구도 PIN을 묻지 않음(나갈 때 확인)
+       const local = pinLocal();
+       const known = local && local.id === pinNid(id);
+       // 이 기기에서 처음 보는 번호면 확인 끝날 때까지 화면을 가린다(남의 화면이 잠깐이라도 보이지 않게)
+@@ -4944,8 +5028,31 @@
+       }
+       renderTab(tab);
+     }
++    // 11/30(사용자): 입장하면 크리스마스 느낌(12/26까지). 눈·인사는 접속마다 한 번
++    function xmasEnter() {
++      const ymd = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
++      if (ymd > '2026-12-26') return;
++      document.documentElement.classList.add('xm');
++      if (window.xmDone || App.guest) return; window.xmDone = true;
++      try { if (sessionStorage.getItem('xm_snow')) return; sessionStorage.setItem('xm_snow', '1'); } catch (e) {}
++      const hi = document.createElement('div'); hi.className = 'xm-hi';
++      hi.innerHTML = '<b>🎄 Merry Christmas 🎁</b><span>' + (App.name ? esc(App.name) + ' 교사님, ' : '교사님, ') + '기쁜 성탄을 준비해요</span>';
++      document.body.appendChild(hi); setTimeout(() => hi.remove(), 4400);
++      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
++      const sn = document.createElement('div'); sn.className = 'xm-snow';
++      const F = ['❄', '❅', '❆', '✦'];
++      for (let i = 0; i < 46; i++) {
++        const s = document.createElement('i'); s.textContent = F[i % 4];
++        const dur = 4 + Math.random() * 3.5;
++        s.style.cssText = 'left:' + (Math.random() * 100) + 'vw;font-size:' + (10 + Math.random() * 16) + 'px;opacity:' + (.6 + Math.random() * .4) + ';animation-duration:' + dur + 's;animation-delay:' + (Math.random() * 2.2) + 's;--dx:' + (Math.random() * 80 - 40) + 'px';
++        sn.appendChild(s);
++      }
++      document.body.appendChild(sn);
++      setTimeout(() => { sn.style.opacity = '0'; }, 7600); setTimeout(() => sn.remove(), 9000);
++    }
+     function renderTab(tab) {
+       App.currentTab = tab;
++      if (MEMBER_ID || App.memberId) { try { xmasEnter(); } catch (e) {} }
+       if (tab !== 'admin') clearOwnerBackup();
+       const joinDot = document.getElementById('joinDot');
+       if (joinDot) {
+@@ -5189,7 +5296,7 @@
+       }
+       function board() {
+         const s = load(), evSeen = new Set(s.ev || []);
+-        const ads = (calSt.ads || []).filter(a => isNew('board', a.updatedAt)).length;
++        const ads = 0;   // 11/30(사용자): 광고·공지 기능 뺌 — 새 글 숫자에도 안 셈
+         const offi = (calSt.events || []).filter(e => e.category === '공식' && e.eventId && !evSeen.has(e.eventId));
+         if (!s.ev || !s.ev.length) { s.ev = (calSt.events || []).filter(e => e.category === '공식' && e.eventId).map(e => e.eventId); save(); cnt.board = ads; }   // 처음엔 지금 있는 일정은 본 것으로
+         else cnt.board = ads + offi.length;
+@@ -5274,7 +5381,7 @@
+       const tabs = document.getElementById('calDeptTabs'); if (!tabs) return;
+       // 10/28(사용자): 탭마다 최근 3일 안에 새로 올라온 일정이 있으면 NEW — 열어 봐도 3일 동안은 그대로 둠
+       const hasNew = v => (calSt.events || []).some(e => calIsNew(e) && (v ? e.category === '부서' && calDeptOf(e) === v : e.category === '공식'));
+-      tabs.innerHTML = CAL_VIEWS.map(([v, l]) => `<button type="button" class="${v ? '' : 'main'}${v === calSt.view ? ' on' : ''}" data-cv="${v}" title="${l}">${v || l}${hasNew(v) ? '<i class="cal-dt-new">NEW</i>' : ''}</button>`).join('');
++      tabs.innerHTML = CAL_VIEWS.map(([v, l]) => `<button type="button" class="${v ? '' : 'main'}${v === calSt.view ? ' on' : ''}" data-cv="${v}" title="${l}"><span class="cdt-l">${l}</span><span class="cdt-s">${v || l}</span>${hasNew(v) ? '<i class="cal-dt-new">NEW</i>' : ''}</button>`).join('');
+       tabs.querySelectorAll('[data-cv]').forEach(b => { b.onclick = () => { calSt.view = b.dataset.cv; calRenderViews(); calDrawCalendar(); calRenderUpcoming(); }; });
+       const v = calSt.view, nm = calViewName(v);
+       document.getElementById('calDeptNote').innerHTML = v
+@@ -5730,6 +5837,9 @@
+         .sort((a, b) => String(a.startDate).localeCompare(String(b.startDate))).slice(0, 3);
+       box.innerHTML = list.map((e, i) => {
+         const dd = Math.round((new Date(e.startDate) - new Date(today)) / 864e5);
++        // 11/30(사용자): 한 줄에 광고만 — D-day·제목, 스탭·참석 신청은 작게. 앱 설치 QR 카드 없앰
++        const sd = String(e.startDate || ''), mo = Number(sd.slice(5, 7)), dy = Number(sd.slice(8, 10)), wd = sd ? '일월화수목금토'[new Date(sd + 'T00:00:00').getDay()] : '';
++        return `<div class="pz-ev pz-ev1" data-ev="${i}"><span class="pz-ev1-cal"><i>${mo}월</i><b>${dy}</b><small>${wd}</small></span><span class="pz-ev1-mid"><b class="pz-ev1-t">${esc(e.title)}</b><span class="pz-ev1-sub"><em class="${dd <= 3 ? 'soon' : ''}">${dd > 0 ? 'D-' + dd : '오늘'}</em>${calNewTag(e)}${e.place ? '<span>📍 ' + esc(e.place) + '</span>' : ''}</span></span><span class="pz-ev1-btns"><button type="button" data-ev-go="staff">스탭 신청</button><button type="button" data-ev-go="att">참석 신청</button></span></div>`;
+         return `<div class="pz-ev" data-ev="${i}">
+           <div class="pz-ev-top"><span class="pz-ev-tag">🙋 신청 받는 행사${calNewTag(e)}</span><span class="pz-ev-dd">${dd > 0 ? 'D-' + dd : '오늘'}</span></div>
+           <b class="pz-ev-t">${esc(e.title)}</b>
+@@ -5737,13 +5847,15 @@
+           ${calPlanView(e, 'pz-ev-p')}
+           <div class="pz-ev-btns"><button type="button" data-ev-go="staff">스탭·기능자 신청</button><button type="button" data-ev-go="att">참석자 신청</button></div>
+         </div>`;
+-      }).join('') + `<div class="pz-ev pz-qr" id="pzInstallQr" title="누르면 크게 보기">
++      }).join('');
++      // 11/30(사용자): '신청 받는 행사' 제목 뺌
++      if (0) box.innerHTML += `<div class="pz-ev pz-qr" id="pzInstallQr" title="누르면 크게 보기">
+           <div class="pz-ev-top"><span class="pz-ev-tag">📲 교사광장 앱 설치 QR</span><span class="pz-ev-dd">부서 모임용</span></div>
+           <div class="pz-qr-row"><div class="pz-qr-img">${PZ_QR.src ? `<img src="${PZ_QR.src}" alt="교사광장 앱 설치 QR">` : '<span class="loading loading-spinner"></span>'}</div>
+             <div class="pz-qr-txt"><b>휴대폰 카메라로 찍어 주세요</b>교사광장이 열리면 오른쪽 위 <b style="display:inline;font-size:inherit;color:#E8590C">앱 설치</b>를 눌러 홈 화면에 설치해요.<br><span class="pz-qr-zoom">🔍 누르면 크게 보기</span></div></div>
+         </div>`;
+       const qc = document.getElementById('pzInstallQr'); if (qc) qc.onclick = pzQrZoom;
+-      if (!PZ_QR.src) pzQrMake().then(() => { const im = document.querySelector('#pzInstallQr .pz-qr-img'); if (im && PZ_QR.src) im.innerHTML = `<img src="${PZ_QR.src}" alt="교사광장 앱 설치 QR">`; });
++      if (qc && !PZ_QR.src) pzQrMake().then(() => { const im = document.querySelector('#pzInstallQr .pz-qr-img'); if (im && PZ_QR.src) im.innerHTML = `<img src="${PZ_QR.src}" alt="교사광장 앱 설치 QR">`; });
+       box.querySelectorAll('[data-ev]').forEach(c => {
+         const e = list[Number(c.dataset.ev)];
+         c.onclick = ev => { const k = ev.target.closest('[data-ev-go]'); if (k) pzEvGo(e, k.dataset.evGo); else calOpenEvent(e); };
+@@ -6267,7 +6379,7 @@
+       const etcIsFeed = () => pzEtc !== 'contest';
+       function renderEtcTabs() {
+         const el = $('pzEtcTabs'); if (!el) return;
+-        const tabs = ['질문', '불편신고', 'contest'].includes(pzEtc) ? [['질문', '질문하기'], ['불편신고', '불편신고'], ['contest', '이름 공모']] : ETC_TABS;
++        const tabs = ['질문', '불편신고'].includes(pzEtc) ? [['질문', '질문하기'], ['불편신고', '불편신고']] : ETC_TABS;
+         el.innerHTML = (pzEtc === 'search' ? tabs.concat([['search', '검색 결과']]) : tabs).map(([k, l]) => `<button type="button" class="${k === pzEtc ? 'on' : ''}" data-pz-etc="${esc(k)}">${esc(l)}</button>`).join('');
+       }
+       window.pzOnPage = function (page) {
+@@ -6942,6 +7054,7 @@
+         renderContest();
+       }
+       function renderContest() {
++        if (!$('pzContest')) return;   // 11/30: 공모 자리 삭제됨
+         C.rows.sort((a, b) => b.likeCount - a.likeCount || b.commentCount - a.commentCount || (a.createdAt < b.createdAt ? 1 : -1));
+         $('pzContest').innerHTML = `<div class="pz-contest">
+           <div class="pzc-eyebrow">NAMING CONTEST · 시범 사용단 특전</div>
+@@ -7073,7 +7186,7 @@
+         s.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); s.blur(); run(); } };
+         s.onsearch = run;
+         load(true, true);
+-        renderContest(); loadContest(true); loadMonthly(monthKey(0), false, true);
++        loadMonthly(monthKey(0), false, true);   // 11/30: 앱 이름 공모 삭제(renderContest·loadContest 안 부름)
+         // 2026-10-13: 글을 보던 중에 새로 고침했으면 그 글을 다시 연다(기록 칸은 남아 있으므로 새로 만들지 않음)
+         try {
+           const pid = sessionStorage.getItem('pz_open');
+@@ -8997,6 +9110,50 @@
+       exsState.at = Date.now();
+       callApi({ action: 'getMyExcused', memberId }).then(r => { if (actor !== memberId) return; const had = JSON.stringify(exsState.v); exsState.v = r && !r.error ? r : null; exsState.loaded = true; if (had !== JSON.stringify(exsState.v) || !had) renderHome(); }).catch(() => { exsState.loaded = true; renderHome(); });
+     }
++    // 11/30(사용자·서무님): 줌·단회 모임 '버튼 출석' — 관리자가 모임에 「앱 버튼 출석」을 켜면 그날 모임 시간에 여기 버튼이 뜬다.
++    //   출석 번호가 있으면 사회자가 줌에서 알려 준 번호를 넣어야 출석된다. 기록은 교육QR 출석 명단(엑셀)에 그대로 쌓인다.
++    const scState = { at: 0, list: [], member: '', busy: '', codes: {} };
++    function scLoad(force) {
++      if (scState.member !== memberId) Object.assign(scState, { at: 0, list: [], member: memberId, busy: '', codes: {} });
++      if (!memberId || (!force && scState.at && Date.now() - scState.at < 60000)) return;
++      scState.at = Date.now(); const actor = memberId;
++      callApi({ action: 'getSelfCheckMeetings', memberId }).then(r => { if (actor !== memberId) return; const had = JSON.stringify(scState.list); scState.list = r && !r.error ? (r.meetings || []) : []; if (had !== JSON.stringify(scState.list)) renderHome(); }).catch(() => {});
++    }
++    function scTime(m) { return m.start ? m.start + (m.end ? '~' + m.end : '') : '하루 종일'; }
++    function scBannerHtml() {
++      scLoad(false);
++      const open = scState.list.filter(m => m.open && !m.doneAt);
++      if (!open.length) return '';
++      return open.map(m => '<div class="ex-self-card" style="margin:12px 14px 0;border:2px solid #00AE82"><div class="ex-self-t">📣 지금 출석 받는 모임</div>'
++        + '<div class="ex-self-sub"><b>' + esc(m.title) + '</b> · ' + esc(scTime(m)) + '</div>'
++        + '<button type="button" class="ex-self-btn" style="margin-top:8px;width:100%" onclick="actSetPage(\'attend\')">출석하러 가기</button></div>').join('');
++    }
++    function scCardsHtml() {
++      scLoad(false);
++      const list = scState.list.filter(m => !m.ended || m.doneAt);
++      if (!list.length) return '';
++      return list.map(m => {
++        const id = esc(m.meetingId), busy = scState.busy === m.meetingId;
++        const body = m.doneAt ? '<div class="ex-self-sub" style="color:#0B5E44;font-weight:800">✅ 출석했어요 · ' + esc(m.doneAt.slice(11, 16)) + '</div>'
++          : !m.open ? '<div class="ex-self-sub">' + esc(m.reason || '지금은 출석 시간이 아니에요.') + '</div>'
++          : (m.needCode ? '<label class="ex-self-sub" style="display:block;margin-top:6px">사회자가 알려 준 출석 번호<input id="scCode' + id + '" inputmode="numeric" maxlength="6" autocomplete="off" value="' + esc(scState.codes[m.meetingId] || '') + '" oninput="scState.codes[\'' + id + '\']=this.value" style="display:block;width:100%;margin-top:4px;height:44px;border:1px solid #cbd5e1;border-radius:10px;padding:0 12px;font-size:20px;letter-spacing:4px"></label>' : '')
++            + '<button type="button" class="ex-self-btn" style="margin-top:8px;width:100%" ' + (scState.busy ? 'disabled' : '') + ' onclick="scSubmit(\'' + id + '\')">' + (busy ? '출석하는 중…' : '출석하기') + '</button>';
++        return '<div class="ex-self-card" style="border:2px solid #00AE82"><div class="ex-self-t">🙋 ' + esc(m.title) + '</div><div class="ex-self-sub">' + esc(m.date.slice(5).replace('-', '/')) + ' · ' + esc(scTime(m)) + (m.place ? ' · ' + esc(m.place) : '') + '</div>' + body + '</div>';
++      }).join('');
++    }
++    window.scState = scState;
++    window.scSubmit = async function (meetingId) {
++      if (scState.busy) return;
++      const m = scState.list.find(x => x.meetingId === meetingId); if (!m) return;
++      const code = String(scState.codes[meetingId] || '').replace(/\D/g, '');
++      if (m.needCode && !code) { toast('사회자가 알려 준 출석 번호를 넣어 주세요.', true); return; }
++      scState.busy = meetingId; renderHome();
++      try {
++        const r = await callApi({ action: 'submitAttendance', meetingId, memberId, name: App.name, answers: {}, method: 'self', code, pickOrg: '', pickDistrict: '', dept24: '' });
++        if (!r || r.error) toast((r && r.error) || '출석하지 못했어요', true); else { toast(r.already ? '이미 출석했어요' : '출석했어요'); scState.codes[meetingId] = ''; }
++      } catch (e) { toast('출석하지 못했어요', true); }
++      scState.busy = ''; scLoad(true);
++    };
+     function excusedSelfPageHtml() {
+       exsLoad(false);
+       const d = exsState.v;
+@@ -9181,6 +9338,8 @@
+     }
+     // 11/18(7차, 사용자): 알림판 — 노란 쪽지 제목 + 압정 꽂은 쪽지 3장(만드는 방법 한 줄 / 교관·인교섬이 함께 보는 것 / 수업 계획표 한 마디). 단추·숫자·이름표 없음
+     function actAdHtml() {
++      // 11/30(사용자): '교사님! 지금 어서 피드백방을 만드세요' 알림판 없앰(정리)
++      return '';
+       if (App.guest) return '';
+       actAdCss();
+       return `<div class="fbp">
+@@ -9214,8 +9373,9 @@
+       return `
+         <div class="pb-6 act-pages" data-act-page="${actPage}">
+           <div data-ap="rooms" id="actRoomsBody" style="padding:12px 14px">${window.trListHtml ? trListHtml() : ''}</div>
+-          <div data-ap="attend">${excusedSelfPageHtml()}</div>
++          <div data-ap="attend">${scCardsHtml()}${excusedSelfPageHtml()}</div>
+           <div data-ap="targets">
++            ${scBannerHtml()}
+             ${actAdHtml()}
+             ${tierProgressBannerHtml()}
+             ${encouragementBannerHtml()}
+@@ -9224,7 +9384,7 @@
+           </div>
+           <div data-ap="edu"><div id="lcEduCard"></div><div class="act-edu-prep">🚧 <b>아래 교육 이수 내용은 준비 중이에요.</b><br>교육 과정과 이수 기록을 정리해서 곧 보여 드릴게요.</div><div id="actEduBody" class="p-4"></div></div>
+         </div>
+-        <button type="button" id="act-fab" class="act-fab" title="새 보고 쓰기" aria-label="새 보고 쓰기">✍️ 새 보고 쓰기</button>
++        <button type="button" id="act-fab" class="act-fab" title="새 등록" aria-label="새 등록">✍️ 새 등록</button>
+       `;
+     }
+     // 당근마켓 스타일: 작성 폼은 화면에 항상 펼쳐두지 않고 FAB→바텀시트로. openSheet()가 항상
+@@ -9376,7 +9536,7 @@
+     window.glToAi = function (id) {
+       const t = glTarget(id); if (!t) return;
+       requestAiCoaching({
+-        targetId: t.targetId,   // 11/5: 이 사람을 HEARTS에 바로 지정(누적 기록 전부 불러와 자동 실행)
++        targetId: t.targetId, autoRun: false,   // 11/30(사용자): 바로 돌리지 않고 드롭다운 화면(기본 정보·MBTI 반영)부터
+         heartsStage: HEARTS_STAGE_MAP[t.stage] || '',
+         situation: `대상자: ${maskName(t.targetName)} / 단계: ${t.stage || '섭외'} / 목표: ${glLabel(t.goalCohort)} 센터 인도`,
+         targetGroup: ageGenderToOrg(t.ageGroup, t.gender) || ''
+@@ -9458,7 +9618,7 @@
+           </div>
+           ${!people.length ? `<div class="gl-empty">아직 기록한 섭외자가 없어요.<br>오른쪽 아래 <b>＋</b> 버튼으로 첫 기록을 남기면 여기에 칸이 생겨요.</div>` : `
+           <div class="er-grid">${people.map(p => { const st = stageTemp(p.stage); return `
+-            <div role="button" tabindex="0" class="er-tile${erSent(p.stage) ? ' sent' : ''}" onclick="erOpen('${esc(p.name)}')">
++            <div role="button" tabindex="0" class="er-tile${erSent(p.stage) ? ' sent' : ''}" data-name="${esc(p.name)}" onclick="erTile(this.dataset.name)">
+               <button type="button" class="er-del" title="이 섭외자 삭제" aria-label="이 섭외자 삭제" onclick="event.stopPropagation();erDelAsk('${esc(p.name)}')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+               <span class="er-ava">${esc(p.name.charAt(0))}</span>
+               <span class="er-nm">${esc(maskName(p.name))}</span>
+@@ -9480,7 +9640,7 @@
+       const deep = /^(상담|복음방)/.test(p.stage || '');   // 11/18(사용자): 상담~복음방만(센터 수강 중이면 안 띄움)
+       const out = [];
+       if (!room) out.push(`<button type="button" class="er-todo" onclick="event.stopPropagation();trOpen('${esc(t.targetId)}')">피드백방을 만드세요</button>`);
+-      if (deep && !lesson) out.push(`<button type="button" class="er-todo" data-name="${esc(p.name)}" onclick="event.stopPropagation();erOpen(this.dataset.name,'lesson')">수업 계획표를 작성하세요</button>`);
++      if (deep && !lesson) out.push(`<button type="button" class="er-todo" data-name="${esc(p.name)}" onclick="event.stopPropagation();erTile(this.dataset.name,'lesson')">수업 계획표를 작성하세요</button>`);
+       return out.length ? '<span class="er-todos">' + out.join('') + '</span>' : '';
+     }
+     function erDetailHtml(p) {
+@@ -9556,6 +9716,7 @@
+     }
+     // 10/30(사용자): '보고 완료'는 칸 줄에서 빼 이름 옆 [수정·재보고하기] 위에 작게 — 누르면 보고 이력이 칸 아래에 펼쳐진다
+     function erReportChip(p) {
++      return '';   // 11/30(사용자): '보고 완료' 필요 없음
+       const a = p.latest; if (!a) return '';
+       const post = (a.tgPosts || []).find(y => y.kind === 'post');
+       return `<button type="button" class="er-rep${post ? '' : ' warn'}${erCell === 'report' ? ' open' : ''}" onclick="erCellOpen('report')">${post ? `📤 보고 완료 ${pfMD(post.at)}` : '⚠️ 미보고'}</button>`;
+@@ -9569,7 +9730,7 @@
+       const cells = [
+         // 10/30(사용자): '보고 완료' 칸은 빼서 이름 옆 [수정·재보고하기] 앞으로(erReportChip) — 칸이 한 화면에 다 보이게
+         // 10/30(사용자): 파악한 정보 — 무제한 기록, 모아서 AI 피드백
+-        t && (inf => ['info', inf.items && inf.items.length ? 'done' : 'ready', '🗂', '정보 기록',
++        t && (inf => ['info', inf.items && inf.items.length ? 'done' : 'ready', '🗂', '피드백 기록',
+           inf.loading && !inf.items ? '확인 중…' : inf.items && inf.items.length ? `${inf.items.length}건${inf.feedback ? ' · AI 받음' : ''}` : '기록하기'])(erInfo[t.targetId] || {}),
+         ['fb', fbNow.loading ? 'busy' : feedbackCount ? 'done' : 'ready', fbNow.loading ? spin : pfSvg('up'), '단계향상',
+           fbNow.loading ? '읽는 중…' : feedbackCount ? `${feedbackCount}회 · ${pfMD(p.lastFeedbackAt) || '받음'}` : '받기'],
+@@ -9619,6 +9780,26 @@
+       }
+       if (!t) return '';
+       if (k === 'info') return erInfoBodyHtml(t);
++      if (k === 'concept') {
++        // 11/30(2차, 사용자): 컨셉이 필요한 사람의 역할(인도자·교사·섬김이·협력자)·기능·전도 멤버 안에서의 역할을 적으면, 이 섭외자의 모든 기록과 합쳐 맞춤 컨셉
++        const id = esc(t.targetId), s = erInfo[t.targetId] || (erInfo[t.targetId] = {}), list = s.concept || [];
++        const role = s.ccRole || '';
++        return `<div class="er-o-note" style="margin-top:0">컨셉이 필요한 분의 <b>역할·기능·전도 멤버 안에서의 역할</b>을 적으면, 이 섭외자에 대해 지금까지 쌓인 모든 기록(피드백 기록·활동·수업 반응·HEARTS·교관 답)과 합쳐 <b>섭외자에게 딱 맞는 맞춤 컨셉</b>을 짜 드려요.</div>
++          <div class="cc-form">
++            <label>컨셉이 필요한 분의 역할</label>
++            <div class="gl-chips cc-roles">${['인도자', '교사', '섬김이', '협력자'].map(r => `<button type="button" class="${role === r ? 'on' : ''}" onclick="erCcSet('${id}','ccRole','${r}')">${r}</button>`).join('')}</div>
++            ${role === '협력자' ? `<label for="cc-coop">협력자의 구체적인 역할 <small>필수</small></label>
++            <textarea id="cc-coop" class="ei-text" rows="2" maxlength="200" placeholder="예: 건강 상담해 주는 간호사 언니, 진로 고민 들어 주는 회사 선배, 성경 질문에 답해 주는 신학생" oninput="erCcSet('${id}','ccCoop',this.value,1)">${esc(s.ccCoop || '')}</textarea>` : ''}
++            <label for="cc-skill">그분의 기능·특기 <small>직업·전공·재능·경험</small></label>
++            <textarea id="cc-skill" class="ei-text" rows="2" maxlength="300" placeholder="예: 간호사 10년, 상담 공부, 피아노 반주" oninput="erCcSet('${id}','ccSkill',this.value,1)">${esc(s.ccSkill || '')}</textarea>
++            <label for="cc-part">전도 멤버 안에서의 역할 <small>섭외자에게 어떤 사람으로 보이는지</small></label>
++            <textarea id="cc-part" class="ei-text" rows="2" maxlength="300" placeholder="예: 인도자의 대학 선배, 고민 들어 주는 언니 역할" oninput="erCcSet('${id}','ccPart',this.value,1)">${esc(s.ccPart || '')}</textarea>
++            <label for="cc-ask">덧붙일 요청 <small>선택</small></label>
++            <textarea id="cc-ask" class="ei-text" rows="2" maxlength="500" placeholder="예: 다음 주 카페 만남에서 처음 소개될 예정" oninput="erCcSet('${id}','ccAsk',this.value,1)">${esc(s.ccAsk || '')}</textarea>
++          </div>
++          <button type="button" class="er-o-main" onclick="erConceptRun('${id}')" ${s.ccBusy ? 'disabled' : ''}>${s.ccBusy ? '<span class="loading loading-spinner loading-xs"></span> 모든 기록을 모아 맞춤 컨셉 짜는 중… (30초쯤)' : '🎨 ' + (role || '이분') + ' 맞춤 컨셉 짜기'}</button>
++          ${list.length ? `<div class="er-o-h">받은 컨셉 <span>${list.length}회 · 새것부터</span></div>` + list.map((x, i) => `<details class="er-o-card" ${i === 0 ? 'open' : ''}><summary>${esc(String(x.at || '').slice(5, 16).replace('-', '/'))}${x.basis ? ` <i>${esc(x.basis)}</i>` : ''}</summary>${glMd(x.text)}</details>`).join('') : ''}`;
++      }
+       if (k === 'moving') {
+         const s = erInfo[t.targetId] || {}, list = s.moving || [];
+         return `<button type="button" class="er-o-main" onclick="erMovingRun('${esc(t.targetId)}')" ${s.mvBusy ? 'disabled' : ''}>${s.mvBusy ? '<span class="loading loading-spinner loading-xs"></span> 기록 전부 모아 읽는 중… (30초쯤)' : list.length ? '🔄 지금까지 쌓인 기록으로 다시 받기' : '💝 감동주기 방법 받기'}</button>
+@@ -9669,6 +9850,7 @@
+     window.erPlan = async function (id) { await glPlan(id, true); erLoadFile(id); };
+     // 다른 화면(기록 저장·대상자 상세)에서 이 사람의 칸으로 바로
+     window.erGo = function (name, cell) {
++      { const p = erPeople().find(x => x.name === erKey(name)); if (p && p.t && p.t.targetId && window.trOpen) { home.view = 'dashboard'; actPage = 'targets'; erSel = ''; renderHome(); return trOpen(p.t.targetId, ER_TR_TAB[cell] || ''); } }
+       home.view = 'dashboard'; actPage = 'targets'; erSel = erKey(name); erCell = cell || '';
+       const t = home.targets.find(x => erKey(x.targetName) === erSel); if (t) { erLoadFile(t.targetId); erInfoLoad(t.targetId); }
+       renderHome(); document.getElementById('appSections').scrollTop = 0;
+@@ -9685,25 +9867,25 @@
+       try {
+         const res = await callApi({ action: 'getTargetInfo', memberId, targetId: tid });
+         if (res && res.error) throw new Error(res.error);
+-        Object.assign(erInfo[tid], { items: res.items || [], cats: res.cats || Object.keys(ER_INFO_IC), feedback: res.feedback, master: res.master || erInfo[tid].master, moving: res.moving || erInfo[tid].moving || [], error: '' });
++        Object.assign(erInfo[tid], { items: res.items || [], cats: res.cats || Object.keys(ER_INFO_IC), feedback: res.feedback, master: res.master || erInfo[tid].master, moving: res.moving || erInfo[tid].moving || [], concept: res.concept || erInfo[tid].concept || [], error: '' });
+       } catch (e) { erInfo[tid].error = e.message; }
+       erInfo[tid].loading = false;
+       renderHome();
+     }
+     function erInfoBodyHtml(t) {
+       const s = erInfo[t.targetId] || {};
+-      if (!s.items) return `<div class="er-o-h">정보 기록</div><div class="er-o-note">${s.error ? '⚠️ ' + esc(s.error) : '<span class="loading loading-spinner loading-xs"></span> 불러오는 중…'}</div>`;
++      if (!s.items) return `<div class="er-o-h">피드백 기록</div><div class="er-o-note">${s.error ? '⚠️ ' + esc(s.error) : '<span class="loading loading-spinner loading-xs"></span> 불러오는 중…'}</div>`;
+       const cats = s.cats || Object.keys(ER_INFO_IC), id = esc(t.targetId);
+       const catsOf = x => x.cats || String(x.cat || '기타').split(',').map(c => c.trim());
+       const count = c => s.items.filter(x => catsOf(x).includes(c)).length;
+       const shown = s.filter ? s.items.filter(x => catsOf(x).includes(s.filter)) : s.items;
+       const sel = s.sel && s.sel.length ? s.sel : ['기타'];
+-      return `<div class="er-o-h">정보 기록 <span>${s.items.length}건 · 많이 기록할수록 AI가 이 사람을 더 잘 알아요</span></div>
++      return `<div class="er-o-h">피드백 기록 <span>${s.items.length}건 · 많이 기록할수록 AI가 이 사람을 더 잘 알아요</span></div>
+         <div class="ei-new">
+           <div class="ei-cats-h">분류 <span>· 여러 개 함께 골라도 돼요</span></div>
+           <div class="ei-cats">${cats.map(c => `<button type="button" class="ei-cat${sel.includes(c) ? ' on' : ''}" onclick="erInfoCat('${id}','${esc(c)}')">${ER_INFO_IC[c] || '📝'} ${esc(c)}</button>`).join('')}</div>
+           <textarea id="ei-text" class="ei-text" rows="3" maxlength="2000" oninput="erInfoDraft('${id}', this.value)" placeholder="${esc(ER_INFO_PH[sel[sel.length - 1]] || '새로 알게 된 것을 적어 주세요')}">${esc(s.draft || '')}</textarea>
+-          <button type="button" class="er-o-main" onclick="erInfoAdd('${id}')" ${s.busy ? 'disabled' : ''}>${s.busy ? '저장 중…' : `＋ ${esc(sel.join('·'))} 정보 기록하기`}</button>
++          <button type="button" class="er-o-main" onclick="erInfoAdd('${id}')" ${s.busy ? 'disabled' : ''}>${s.busy ? '저장 중…' : `＋ ${esc(sel.join('·'))} 피드백 기록하기`}</button>
+         </div>
+         <button type="button" class="ei-ai" onclick="erInfoAi('${id}')" ${s.fbBusy || !s.items.length ? 'disabled' : ''}>${s.fbBusy ? '<span class="loading loading-spinner loading-xs"></span> 모은 정보 읽는 중…' : `🤖 모은 정보 ${s.items.length}건으로 AI 피드백 ${s.feedback ? '다시 ' : ''}받기`}</button>
+         ${s.feedback ? `<details class="er-o-card ei-fb" open><summary>🤖 AI 피드백 · ${esc(String(s.feedback.at || '').slice(5, 16).replace('-', '/'))}${s.feedback.basis ? ' · ' + esc(s.feedback.basis) : ''}</summary>${glMd(s.feedback.text)}</details>` : ''}
+@@ -9737,7 +9919,7 @@
+     //   서버 targetMasterFeedback 이 부를 때마다 그 사람에 대해 쌓인 것 전부를 다시 읽는다. 마지막 결과는 getTargetInfo.master.
+     function erMasterHtml(p) {
+       const t = p.t, s = erInfo[t.targetId] || {}, file = erFile[t.targetId] || {}, m = s.master;
+-      const src = [['🗂', '정보 기록', s.items ? s.items.length : '…'], ['📈', '단계향상', p.feedbackCount], ['❤️', 'HEARTS', file.hearts ? file.hearts.length : '…'], ['🧭', '개강 계획', file.plans ? file.plans.length : (t.goalPlan ? 1 : 0)], ['📝', '기록', p.total]];
++      const src = [['🗂', '피드백 기록', s.items ? s.items.length : '…'], ['📈', '단계향상', p.feedbackCount], ['❤️', 'HEARTS', file.hearts ? file.hearts.length : '…'], ['🧭', '개강 계획', file.plans ? file.plans.length : (t.goalPlan ? 1 : 0)], ['📝', '기록', p.total]];
+       return `<div class="ms-card">
+         <div class="ms-h">🧠 종합 피드백 <span>쌓인 기록·피드백을 전부 모아 하나로</span></div>
+         <div class="ms-src">${src.map(([i, l, n]) => `<span>${i} ${l} <b>${n}</b></span>`).join('')}</div>
+@@ -9747,6 +9929,21 @@
+     }
+     window.erMasterFold = function (tid, open) { if (erInfo[tid]) erInfo[tid].msOpen = open; };
+     // 11/17: 감동주기 방법 받기(서버 targetMovingFeedback — 쌓인 기록 전부)
++    // 11/30(사용자): 컨셉 짜기 AI — 감동주기와 같은 방식(쌓인 기록 전부 → 다음 만남·수업 컨셉)
++    window.erCcSet = function (tid, k, v, typing) { const s = erInfo[tid] || (erInfo[tid] = {}); s[k] = s[k] === v && !typing ? '' : v; if (!typing) renderHome(); };
++    window.erConceptRun = async function (tid) {
++      const s = erInfo[tid] || (erInfo[tid] = {}); if (s.ccBusy) return;
++      if (!s.ccRole) return toast('컨셉이 필요한 분의 역할(인도자·교사·섬김이·협력자)을 먼저 골라 주세요.', true);
++      if (s.ccRole === '협력자' && !String(s.ccCoop || '').trim()) return toast('협력자의 구체적인 역할을 적어 주세요.', true);
++      if (!String(s.ccPart || '').trim()) return toast('전도 멤버 안에서의 역할을 적어 주세요.', true);
++      s.ccBusy = true; renderHome();
++      try {
++        const res = await callApi({ action: 'targetConceptFeedback', memberId, targetId: tid, role: s.ccRole, roleDetail: s.ccRole === '협력자' ? (s.ccCoop || '') : '', skill: s.ccSkill || '', part: s.ccPart || '', ask: s.ccAsk || '' });
++        if (res && res.error) throw new Error(res.error);
++        s.concept = [{ text: res.text, at: res.at, basis: res.basis }].concat(s.concept || []);
++      } catch (e) { toast(e.message, true); }
++      s.ccBusy = false; renderHome();
++    };
+     window.erMovingRun = async function (tid) {
+       const s = erInfo[tid] || (erInfo[tid] = {}); if (s.mvBusy) return;
+       s.mvBusy = true; renderHome();
+@@ -9805,6 +10002,22 @@
+       const t = name && home.targets.find(x => erKey(x.targetName) === name); if (t) { erLoadFile(t.targetId); erInfoLoad(t.targetId); }
+       renderHome(); document.getElementById('appSections').scrollTop = 0;
+     };
++    // 11/30(사용자): 중간 화면 없이 섭외자 → 바로 피드백방. 그 안의 탭에서 기능 그대로(담당 교사). 섭외자 정보가 없는 이름만 예전 화면
++    const ER_TR_TAB = { info: 'info', fb: 'stagefb', moving: 'moving', hearts: 'hearts', plan: 'plan', lesson: 'lesson', report: 'lesson', case: 'lesson', room: 'chat' };
++    window.erTile = function (name, cell = '') {
++      const p = erPeople().find(x => x.name === name);
++      if (p && p.t && p.t.targetId && window.trOpen) { erSel = ''; erCell = ''; return trOpen(p.t.targetId, ER_TR_TAB[cell] || ''); }
++      erOpen(name, cell);
++    };
++    window.erInfoLoad = tid => erInfoLoad(tid); window.erLoadFile = tid => erLoadFile(tid);
++    window.erPrep = function (tid) { if (home.targets.some(x => x.targetId === tid)) { erLoadFile(tid); erInfoLoad(tid); } };
++    // 방 안 '활동 이력' 탭 = 예전 중간 화면의 단계 게이지 + 누적 교육 제목 + 교육 이력 표
++    window.erHistHtml = function (p) {
++      // 11/30(사용자): 누적 교육 제목은 수업 계획표 '누적 활동 내용'과 겹쳐서 빼고, 교육 이력 표의 '보고' 칸도 뺌(검색은 둠)
++      const h = erDetailHtml(p).replace(/<span>보고<\/span><\/div>/, '</div>').replace(/<i class="er-tg( ok)?">(보고|미보고)<\/i>/g, ''), i = h.search(/<div class="er-sec">🗂/), j = h.lastIndexOf('</div>');
++      const prof = (p.t && p.t.reportProfile) || {};
++      return '<div class="er-gauge" style="margin-bottom:12px">' + erFlowHtml(p.stage, prof, true) + '</div>' + (i >= 0 ? h.slice(i, j) : '');
++    };
+     window.erToggleRow = async function (id) { if (erOpenRows.has(id)) erOpenRows.delete(id); else { if (!await fullActivity(id)) return; erOpenRows.add(id); } renderHome(); };
+     // 2026-10-27(사용자): 그리드의 섭외자를 지우면 내 이력에서 완전히 사라진다 — 섭외자 정보·단계 이력·활동 기록·AI 피드백/개강 계획까지(되돌릴 수 없음).
+     //   서버 deleteTarget(targetId, 없으면 targetName). 이미 텔레그램 보고방에 올라간 글은 방에 그대로 남는다.
+@@ -9863,7 +10076,7 @@
+     // 10/27(사용자): '내가 이수한 교육' 탭 없앰, '내 활동 보고'가 맨 앞(메인 중 메인)·'내 교육 출석'은 그 오른쪽
+     // 11/6(사용자): 피드백방 = 나의교실, 내 활동 보고 오른쪽·내 교육 출석 왼쪽
+     // 11/10(사용자): '내 교육 출석' 탭 삭제 — 필요하면 나중에 다시(attCardHtml·attLoadMy 함수는 남겨 둠, QR 카메라 출석 #attend= 는 그대로)
+-    const ACT_PAGES = [['targets', '내 활동 보고'], ['rooms', '피드백방'], ['attend', '공무 결석 보고']];   // 11/16 공무 결석 보고 = 화요 전도단·목요 사명자 교육 공무로 인한 결석자 보고
++    const ACT_PAGES = [['targets', '내 활동 보고'], ['attend', '공무 결석 보고']];   // 11/30(사용자): 피드백방 탭 없앰 — 방은 섭외자 칸·초대 링크로 그대로 열림   // 11/16 공무 결석 보고 = 화요 전도단·목요 사명자 교육 공무로 인한 결석자 보고
+     // 이수 내역은 로그인 권한을 확인한 서버 응답으로 표시한다.
+     const actEduSt = { done: false, busy: false };
+     function actEduRender() {
+@@ -9886,13 +10099,13 @@
+     window.actSetPage = function (k) {
+       actPage = k;
+       if (k === 'rooms' && window.trListLoad) trListLoad();
+-      if (k === 'attend') exsLoad(true);
++      if (k === 'attend') { exsLoad(true); scLoad(true); }
+       if (home.view === 'targetDetail') home.view = 'dashboard';
+       renderHome();
+       document.getElementById('appSections').scrollTop = 0;
+     };
+-    function lessonPlanSlot(targetId, view) {
+-      return `<div data-lesson-plan-target="${esc(targetId)}" data-lesson-plan-view="${view}"><p role="status">수업 계획표 불러오는 중…</p></div>`;
++    function lessonPlanSlot(targetId, view, word) {
++      return `<div data-lesson-plan-target="${esc(targetId)}" data-lesson-plan-view="${view}" data-lesson-plan-word="${esc(word || '')}"><p role="status">${esc(word || '수업 계획')}표 불러오는 중…</p></div>`;
+     }
+     function restoreLessonPlan(previous, container) {
+       const slot = container.querySelector('[data-lesson-plan-target]');
+@@ -9904,11 +10117,11 @@
+       previous?.disposeLessonPlan?.();
+       if (!slot) return;
+       const token = slot.lessonPlanToken = pdTokenNow();
+-      const { lessonPlanTarget: targetId, lessonPlanView: view } = slot.dataset;
++      const { lessonPlanTarget: targetId, lessonPlanView: view, lessonPlanWord: word } = slot.dataset;
+       import('/shared/lesson-plan-ui.mjs').then(({ mountLessonPlan }) => {
+         if (!slot.isConnected || token !== pdTokenNow()) return;
+         slot.disposeLessonPlan = mountLessonPlan(slot, {
+-          targetId, view, request: async (action, body) => {
++          targetId, view, word, request: async (action, body) => {
+             if (token !== pdTokenNow()) throw Error('다시 로그인해 주세요.');
+             const result = await callApi({ action, ...body });
+             if (token !== pdTokenNow()) throw Error('다시 로그인해 주세요.');
+@@ -9924,6 +10137,7 @@
+       });
+     }
+     function renderHome() {
++      if (App.guest) { if (window.trSyncFromHome) setTimeout(trSyncFromHome, 0); return; }   // 11/30: 손님(비교사)은 방 안 기능만
+       const root = document.getElementById('homeContent');
+       const previousPlan = root.querySelector('[data-lesson-plan-target]');
+       renderActTabs();
+@@ -9949,6 +10163,7 @@
+       if (bannerEl) bannerEl.onclick = openEncourageBannerModal;
+       const fabEl = document.getElementById('act-fab');
+       if (fabEl) fabEl.onclick = () => { if (home.form.editId) rpResetForm(home.form); renderActivityFormSheet(); };   // 고치다 닫은 기록이 새 기록 칸에 남지 않게
++      if (window.trSyncFromHome) setTimeout(trSyncFromHome, 0);   // 11/30: 피드백방 안 기능 화면도 같이
+     }
+     window.Sections.activity = { mount() { loadHomeDashboard(); } };
+ 
+@@ -10232,7 +10447,10 @@
+       if (attSt.busy) return; attSt.busy = true;
+       const btn = document.getElementById('attSubmit'); if (btn) { btn.disabled = true; btn.textContent = '제출 중...'; }
+       // v3: 동시 접속 400명 대비 — 서버가 busy(lock 획득 실패)를 반환하면 최대 5회 재시도
+-      const attPayload = { action: 'submitAttendance', meetingId: m.meetingId, memberId: App.memberId, name: App.name, answers: a, method: attSt.method,
++      // 11/30: 출석 번호가 있는 모임이면 번호를 묻는다(나의교실 버튼 출석과 같은 번호)
++      let code = '';
++      if (m.needCode) { code = String(window.prompt('사회자가 알려 준 출석 번호를 넣어 주세요') || '').replace(/\D/g, ''); if (!code) return; }
++      const attPayload = { action: 'submitAttendance', meetingId: m.meetingId, memberId: App.memberId, name: App.name, answers: a, method: attSt.method, code,
+         pickOrg: '', pickDistrict: '', dept24: '',
+         ...(guest ? { guest: true, name: g.name, guestOrg: g.org, guestDistrict: g.district } : {}) };
+       try {
+@@ -10340,7 +10558,7 @@
+     function attAdmRender() {
+       const root = document.getElementById('attAdmRoot'); if (!root || !attAdm.data) return;
+       const tabs = `<div class="att-adm-top"><div class="att-seg">${[['meetings', '모임별'], ['people', '사람별']].map(([k, l]) => `<button type="button" class="${attAdm.view === k ? 'on' : ''}" data-att-view="${k}">${l}</button>`).join('')}</div>
+-        ${attAdm.data.canCreate ? `<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="att-new" onclick="educationStaff.open()">담당자 지정</button><button type="button" class="att-new" onclick="attAdmEdit(null, true)">🔁 정기 교육(매주)</button><button type="button" class="att-new" onclick="attAdmEdit()">+ 새 모임 만들기</button></div>` : ''}</div>`;
++        ${attAdm.data.canCreate ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${attAdm.data.canAssign !== false ? '<button type="button" class="att-new" onclick="educationStaff.open()">담당자 지정</button>' : ''}<button type="button" class="att-new" onclick="attAdmEdit(null, true)">🔁 정기 교육(매주)</button><button type="button" class="att-new" onclick="attAdmEdit()">+ 새 모임 만들기</button></div>` : ''}</div>`;
+       root.innerHTML = tabs + (attAdm.open && attAdm.view !== 'people' ? '' : attAdmFilterHtml()) + (attAdm.view === 'people' ? attAdmPeopleHtml() : attAdm.open ? attAdmDetailHtml() : attAdmListHtml());
+       const fo = document.getElementById('attFOrg'); if (fo) fo.onchange = () => { attAdm.fOrg = fo.value; attAdm.fDist = ''; attAdm.dept = ''; attAdmRender(); };
+       const fd = document.getElementById('attFDist'); if (fd) fd.onchange = () => { attAdm.fDist = fd.value; attAdmRender(); };
+@@ -10545,6 +10763,8 @@
+             : attFixedPickOrg(f) ? `${esc(attMeetLabel({ org: f.org }))} 1~${ATT_DIST_MAX[f.org] || 12}지역·${(ATT_DIST_EXTRA[f.org] || []).join('·')} 중 고름`
+             : '소속(교역자·자문·장년·부녀·청년) → 지역 고름(새신자 포함) · 부녀회는 유아모 · 교역자는 지역 없음'}</small></span></label>
+           <label class="att-toggle"><input type="checkbox" id="attFAskDept" ${f.askDept ? 'checked' : ''}><span><b>24개 부서 선택</b><small>행서·내무·기획·교육 등 부서 중 하나를 고름 · 기타는 직접 쓰기</small></span></label>
++          ${f.repeat ? '' : `<label class="att-toggle"><input type="checkbox" id="attFSelf" ${f.selfCheck ? 'checked' : ''}><span><b>앱 버튼 출석(줌·단회 모임)</b><small>모임 시간에 교사광장 나의교실에 출석 버튼이 떠요 · 로그인한 분 모두에게 보임</small></span></label>
++          ${f.selfCheck ? `<label class="cal-lbl">출석 번호 <span class="att-muted" style="font-weight:400">(숫자 4~6자리 · 사회자가 모임 중에 알려 줌 · 비우면 번호 없이 버튼만)</span></label><input class="cal-inp" id="attFCode" inputmode="numeric" maxlength="6" value="${esc(f.attendCode || '')}" placeholder="예) 4827">` : ''}`}
+           ${f.repeat ? `<label class="cal-lbl">반복 요일 <span class="cal-req">*</span></label><div class="att-org-chips">${ATT_WD.map((w, i) => `<button type="button" class="att-opt ${f.weekdays.includes(i) ? 'on' : ''}" data-att-wd="${i}">${w}</button>`).join('')}</div>` : ''}
+           <div style="display:flex;gap:8px">${f.repeat ? '' : `<div style="flex:1"><label class="cal-lbl">날짜 <span class="cal-req">*</span></label><input type="date" class="cal-inp" id="attFDate" value="${esc(f.date)}"></div>`}
+             <div style="flex:1"><label class="cal-lbl">장소</label><input class="cal-inp" id="attFPlace" maxlength="80" value="${esc(f.place)}"></div></div>
+@@ -10576,6 +10796,8 @@
+           f.openBefore = Number(document.getElementById('attFBefore').value);
+           f.org = document.getElementById('attFOrgSel').value;
+           f.askDistrict = document.getElementById('attFAskDist').checked; f.askDept = document.getElementById('attFAskDept').checked;
++          const selfEl = document.getElementById('attFSelf'), codeEl = document.getElementById('attFCode');
++          if (selfEl) f.selfCheck = selfEl.checked; if (codeEl) f.attendCode = codeEl.value.replace(/\D/g, '');
+           if (!attDistricts(f.org).includes(f.district)) f.district = '';   // 부서를 바꾸면 맞지 않는 지역은 지움(예: 장년회에는 유아모 없음)
+           document.querySelectorAll('#attFQs [data-qf]').forEach(el => {
+             const q = f.questions[Number(el.dataset.i)], k = el.dataset.qf;
+@@ -10594,6 +10816,8 @@
+           draw();
+         };
+         document.getElementById('attFAskDept').onchange = () => { read(); };
++        const selfT = document.getElementById('attFSelf');
++        if (selfT) selfT.onchange = () => { read(); if (f.selfCheck && !f.attendCode) f.attendCode = String(1000 + Math.floor(Math.random() * 9000)); draw(); };
+         document.querySelectorAll('[data-att-wd]').forEach(b => { b.onclick = () => { read(); const i = Number(b.dataset.attWd); f.weekdays = f.weekdays.includes(i) ? f.weekdays.filter(x => x !== i) : [...f.weekdays, i].sort(); draw(); }; });
+         document.querySelectorAll('[data-att-dist]').forEach(b => { b.onclick = () => { read(); f.district = f.district === b.dataset.attDist ? '' : b.dataset.attDist; draw(); }; });
+         document.querySelectorAll('[data-qdel]').forEach(b => { b.onclick = () => { read(); f.questions.splice(Number(b.dataset.qdel), 1); draw(); }; });
+@@ -11652,6 +11876,37 @@
+       .tr-tabs { display:flex; gap:6px; padding:8px 10px; background:#fff; border-bottom:1px solid #EDEDED; overflow-x:auto; }
+       .tr-tabs button { flex:1 0 auto; height:34px; padding:0 12px; border-radius:10px; border:1.5px solid #E5E7EB; background:#fff; font-size:13.5px; font-weight:800; color:#4B5563; font-family:inherit; white-space:nowrap; cursor:pointer; }
+       .tr-tabs button.on { border-color:#00AE82; background:#E6F7F1; color:#00875F; }
++      .tr-tabs { flex-wrap:wrap; overflow-x:visible !important; gap:5px !important; }
++      .tr-tabs button { flex:1 1 auto !important; height:32px !important; padding:0 9px !important; font-size:13px !important; }
++      .tr-invbox { margin:16px 0 4px; padding:12px 12px 6px; border-radius:14px; background:#FFF8E6; border:1.5px solid #F2C94C; }
++      .tr-invbox-h { font-size:15px; font-weight:900; color:#7A5A00; margin:0 2px 10px; } .tr-invbox-h span { font-size:12.5px; font-weight:700; color:#9A7B2C; margin-left:4px; }
++      .tr-invbox .tr-mem { border-color:#F5E3A8; }
++      .tr-memh { margin:20px 0 8px; padding:10px 14px; border-radius:12px; background:#0B4D3A; color:#fff; font-size:16px; font-weight:900; letter-spacing:-.02em; }
++      .tr-memh b { color:#7CF0C8; margin-left:4px; }
++      /* 11/30(5차, 사용자): 재보고를 더 잘 보이게 — 큰 주황 단추 카드 */
++      .tr-redo { display:flex; align-items:center; gap:12px; width:calc(100% - 20px); margin:10px 10px 4px; padding:14px 16px; border:none; border-radius:16px; background:linear-gradient(135deg,#FF6A00,#FF9F43); color:#fff; font-family:inherit; text-align:left; cursor:pointer; flex-shrink:0; box-shadow:0 5px 14px rgba(255,106,0,.35); animation:trRedoGlow 2.4s ease-in-out infinite; }
++      @keyframes trRedoGlow { 50% { box-shadow:0 5px 22px rgba(255,106,0,.6); } }
++      @media (prefers-reduced-motion: reduce) { .tr-redo { animation:none; } }
++      .tr-redo b { flex-shrink:0; font-size:20px; font-weight:900; letter-spacing:-.03em; }
++      .tr-redo span { flex:1; min-width:0; font-size:13.5px; font-weight:700; line-height:1.35; opacity:.95; }
++      .tr-redo i { flex-shrink:0; font-style:normal; padding:6px 12px; border-radius:999px; background:#fff; color:#E65C00; font-size:14px; font-weight:900; }
++      .tr-redo:active { transform:scale(.99); }
++      .tr-tabs button.hearts { border-color:#F9A8D4; background:#FFF0F7; color:#BE185D; }
++      .tr-tabs button.hearts.on { border-color:#DB2777; background:#FCE7F3; color:#9D174D; box-shadow:0 2px 6px rgba(219,39,119,.25); }
++      .tr-hearts-go { display:flex; align-items:center; gap:12px; width:100%; margin:0 0 14px; padding:16px; border:none; border-radius:16px; background:linear-gradient(135deg,#DB2777,#F472B6); color:#fff; text-align:left; font-family:inherit; cursor:pointer; box-shadow:0 5px 14px rgba(219,39,119,.3); }
++      .tr-hearts-go b { display:block; font-size:18px; font-weight:900; } .tr-hearts-go span { flex:1; font-size:13px; line-height:1.45; opacity:.95; }
++      .tr-hearts-go { flex-wrap:wrap; } .tr-hearts-go b { width:100%; }
++      .tr-hearts-go i { font-style:normal; flex-shrink:0; padding:6px 12px; border-radius:999px; background:#fff; color:#BE185D; font-weight:900; font-size:14px; }
++      .tr-acts-h { margin-top:18px !important; padding-top:12px; border-top:1px dashed #D7DEDA; }
++      .tr-tabs button.main { border-color:#F2C94C; background:#FFF8DC; color:#7A5A00; font-weight:900; }
++      .tr-tabs button.main.on { border-color:#E0A800; background:#FFE58A; color:#5A4200; box-shadow:0 2px 6px rgba(224,168,0,.3); }
++      .tr-tabs .tr-ai { display:inline-block; margin-left:4px; padding:0 5px; border-radius:5px; background:linear-gradient(135deg,#7C3AED,#2563EB); color:#fff; font-size:10px; font-style:normal; font-weight:900; line-height:16px; vertical-align:1px; }
++      .tr-tabs .tr-n { margin-left:4px; min-width:18px; height:18px; font-size:11px; }
++      .tr-ops { display:flex; gap:5px; flex-shrink:0; }
++      .tr-ops button { height:32px !important; padding:0 10px !important; font-size:12.5px !important; white-space:nowrap; }
++      .tr-fn { max-width:760px; margin:0 auto; }
++      body:has(#trLayer) .sheet-back { z-index:10020; }
++      body:has(#trLayer) dialog.modal { z-index:10025; }
+       .tr-body { flex:1; overflow-y:auto; padding:12px 12px 16px; -webkit-overflow-scrolling:touch; }
+       .tr-note { padding:12px 14px; border-radius:12px; background:#fff; border:1px solid #EDEDED; font-size:13.5px; color:#4B5563; line-height:1.6; }
+       .tr-note b { color:#111; }
+@@ -11721,10 +11976,10 @@
+     const trApi = p => callApi({ memberId: MEMBER_ID, name: MY_NAME, targetId: trSt.id, ...p });
+     const trLast = () => trSt.msgs.length ? trSt.msgs[trSt.msgs.length - 1].id : 0;
+ 
+-    window.trOpen = async function (targetId) {
++    window.trOpen = async function (targetId, openTab) {
+       if (!targetId) return;
+       trCss();trClearMedia();
+-      Object.assign(trSt, { id: targetId, tab: 'chat', room: null, msgs: [], pins: [], members: [], canManage: false, crew: [], busy: true, err: '', rec: null, sel: 0, pin: false, att: [], sending: '', q: '', found: null });
++      Object.assign(trSt, { id: targetId, tab: openTab || 'lesson', newN: 0, room: null, msgs: [], pins: [], members: [], canManage: false, crew: [], busy: true, err: '', rec: null, sel: 0, pin: false, att: [], sending: '', q: '', found: null });
+       let layer = document.getElementById('trLayer');
+       if (!layer) { layer = document.createElement('div'); layer.id = 'trLayer'; layer.className = 'tr-layer'; document.body.appendChild(layer); Back.open('troom', () => trClose(true)); }   // 폰 뒤로 가기 = 대화방만 닫기
+       trRender();
+@@ -11732,12 +11987,15 @@
+       trSt.busy = false;
+       if (!res || res.error) { trSt.err = (res && res.error) || '방을 열지 못했어요.'; trRender(); return; }
+       Object.assign(trSt, { room: res.target, msgs: res.messages || [], pins: res.pins || [], members: res.members || [], isOwner: !!res.isOwner, canManage: !!(res.canManage || res.isOwner), crew: res.crew || [], invites: res.invites || [], reads: res.reads || [] });
+-      if ((trSt.isOwner && trSt.members.length <= 1) || (trSt.canManage && !trSt.isOwner && trSt.crew.some(c => !c.joined && c.key))) trSt.tab = 'members';   // 혼자인 방·관리자(초대할 인교섬협이 있으면) → 초대 탭부터   // 11/10: 아직 나 혼자인 방(새로 만든 방) → 초대 탭부터
++      // 11/30(사용자): 처음은 수업 계획표(메인). 초대 탭으로 먼저 보내지 않음
++      if (trSt.isOwner && window.erPrep) erPrep(targetId);
++      else if (window.erInfoLoad) { try { erInfoLoad(targetId); erLoadFile(targetId); } catch (e) {} }   // 초대받은 분도 함께 쓰는 기록
++      if (trNeedRec(trSt.tab)) { trSt.recBusy = true; trApi({ action: 'getRoomRecords' }).then(res => { trSt.recBusy = false; trSt.rec = res && !res.error ? res : { error: (res && res.error) || '불러오지 못했어요.' }; if (trSt.id === targetId) trRender(); }); }   // 혼자인 방·관리자(초대할 인교섬협이 있으면) → 초대 탭부터   // 11/10: 아직 나 혼자인 방(새로 만든 방) → 초대 탭부터
+       if (trSt.byTarget[targetId]) trSt.byTarget[targetId].unread = 0;
+       else if (res.isOwner && window.trListLoad) setTimeout(trListLoad, 300);   // 11/10: 방이 새로 생김 → 안내 띠에서 빠지게
+       trRender(true);
+       clearInterval(trSt.timer);
+-      trSt.timer = setInterval(() => { if (!document.hidden && trSt.tab === 'chat') trPoll(); }, 15e3);
++      trSt.timer = setInterval(() => { if (!document.hidden) trPoll(); }, 15e3);   // 11/30: 다른 탭을 봐도 새 글 확인(대화 탭에 숫자)
+       if (window.newMarks) newMarks.check(true);
+     };
+     window.trClose = function (fromBack) {
+@@ -11764,7 +12022,7 @@
+       const have = new Set(trSt.msgs.map(m => m.id)), fresh = (res.messages || []).filter(m => !have.has(m.id));
+       if (!fresh.length && !readsChanged) return;
+       trSt.msgs.push(...fresh);
+-      if (trSt.tab !== 'chat') return;
++      if (trSt.tab !== 'chat') { const nn = fresh.filter(m => !m.mine).length; if (nn) { trSt.newN = (trSt.newN || 0) + nn; const tb = document.querySelector('#trLayer [data-tr-tab="chat"]'); if (tb) tb.innerHTML = '대화 <span class="tr-n">' + trSt.newN + '</span>'; } return; }
+       if (fresh.length) return trKeepText(() => {});   // 11/10: 새 글이 와도 쓰던 글은 그대로
+       // 읽음 숫자만 바뀜 — 보던 자리 그대로
+       const b = document.getElementById('trBody'), keep = b ? b.scrollTop : null;
+@@ -11787,7 +12045,36 @@
+         ${trSt.sel === m.id && !m.deleted ? `<div class="tr-acts">${m.text ? `<button type="button" data-tr-copy="${m.id}">복사</button>` : ''}${canDel ? `<button type="button" class="red" data-tr-del="${m.id}">지우기</button>` : ''}</div>` : ''}
+       </div>`;
+     }
+-    const TR_REC_TABS = ['info', 'acts', 'stagefb', 'moving', 'plan', 'hearts', 'master'];
++    // 11/30: 담당 교사가 연 방이면 나의 교실의 그 섭외자(기능 화면을 방 안에서 그대로 씀)
++    function trOwnerP() {
++      if (!trSt.isOwner || !trSt.id || typeof erPeople !== 'function') return null;
++      try { return erPeople().find(x => x.t && x.t.targetId === trSt.id) || null; } catch (e) { return null; }
++    }
++    // 기능 화면이 상태를 바꾸면(renderHome) 방도 다시 그림 — 대화·수업 계획표·초대 탭은 쓰던 글을 지키려고 안 건드림
++    // 11/30(사용자·총무님): 초대받은 분(비교사 포함)도 함께 쓰고 고치는 기능 — 피드백 기록·감동주기·컨셉 짜기·종합 피드백·수업 계획표
++    function trMemberP() {
++      if (trSt.isOwner || !trSt.room || !trSt.id) return null;
++      const r = trSt.room;
++      return { name: r.name, stage: r.stage, member: true, feedbackCount: '–', latest: null, t: { targetId: trSt.id, targetName: r.name, stage: r.stage, gender: r.gender, ageGroup: r.ageGroup, reportProfile: {}, goalCohort: '' } };
++    }
++    const trEditP = () => trOwnerP() || trMemberP();
++    window.trSyncFromHome = function () {
++      if (!trSt.id || !document.getElementById('trLayer') || ['chat', 'members'].includes(trSt.tab) || !trEditP()) return;
++      if (trSt.tab === 'lesson') { if (trOwnerP()) { const box = document.getElementById('trActs'); if (box) box.innerHTML = trActsHtml(); } return; }   // 수업 계획표는 그대로 두고 아래 이력만
++      const b = document.getElementById('trBody'), keep = b ? b.scrollTop : 0, ae = document.activeElement, aid = ae && ae.id;
++      trRender(); const b2 = document.getElementById('trBody'); if (b2) b2.scrollTop = keep;
++      if (aid) { const n = document.getElementById(aid); if (n && n.focus) n.focus(); }
++    };
++    // 11/30(2차): 수업 계획표 아래 활동 이력 — 담당 교사는 게이지·교육 제목·이력 표, 초대받은 분은 읽기용 이력
++    // 11/30(사용자): 상담 아래 단계 = '전도 계획', 상담 이상 = '수업 계획'
++    function trPlanWord() { const st = (trSt.room && trSt.room.stage) || ''; return /^(상담|복음방|센터)/.test(st) ? '수업 계획' : '전도 계획'; }
++    function trActsHtml() {
++      const P = trOwnerP();
++      if (P) return '<div class="tr-fn">' + erHistHtml(P) + '</div>';
++      const keep = trSt.tab; trSt.tab = 'acts'; try { return trRecHtml(); } finally { trSt.tab = keep; }
++    }
++    function trNeedRec(tab) { return (TR_REC_TABS.includes(tab) || tab === 'lesson') && !trSt.rec && !trSt.recBusy && !trOwnerP(); }
++    const TR_REC_TABS = ['info', 'acts', 'stagefb', 'moving', 'concept', 'plan', 'hearts', 'master'];
+     const trMd = x => typeof glMd === 'function' ? glMd(x || '') : esc(x || '').replace(/\n/g, '<br>');
+     // 받아 둔 AI 피드백 목록(새것부터, 맨 위만 펼침)
+     function trFbList(list, empty, title) {
+@@ -11798,6 +12085,7 @@
+       if (trSt.recBusy || !trSt.rec) return trSt.rec && trSt.rec.error ? `<div class="tr-note">⚠️ ${esc(trSt.rec.error)}</div>` : '<div class="tr-note"><span class="loading loading-spinner loading-xs"></span> 불러오는 중…</div>';
+       const r = trSt.rec, ro = trSt.isOwner ? '' : '<div class="tr-note" style="margin-bottom:10px">👀 담당 교사가 남긴 기록이에요. <b>보기만</b> 할 수 있어요.</div>';
+       if (trSt.tab === 'stagefb') return ro + trFbList(r.stageFb, '아직 받은 단계향상 피드백이 없어요.', f => f.about + ' 기록에 대한 피드백');
++      if (trSt.tab === 'concept') return ro + trFbList(r.concept, '아직 받은 컨셉이 없어요.', f => (f.basis || '컨셉 짜기').slice(0, 60));
+       if (trSt.tab === 'moving') return ro + trFbList(r.moving, '아직 받은 감동주기 방법이 없어요.', f => (f.basis || '감동주기 방법').slice(0, 60));
+       if (trSt.tab === 'plan') return ro + trFbList(r.plans, '아직 받은 센터 인도(개강) 계획이 없어요.', f => (f.basis || '센터 인도 계획').slice(0, 60));
+       if (trSt.tab === 'master') return ro + trFbList(r.master, '아직 받은 종합 피드백이 없어요.', f => (f.basis || '종합 피드백').slice(0, 60));
+@@ -11805,8 +12093,8 @@
+           body: `<div class="tr-fb-sit">${esc(h.situation || '')}</div>${h.ai ? trMd(h.ai) : ''}${h.answer ? `<div class="tr-fb-ans"><b>🧑‍🏫 ${esc(h.handler || '교관')} 답</b>${trMd(h.answer)}</div>` : ''}` })),
+         '아직 이 섭외자 이야기로 받은 HEARTS 상담이 없어요.', f => (f.source || '상담') + (f.answer ? ' · 교관 답 있음' : ''));
+       if (trSt.tab === 'info') return ro + (r.info.length ? r.info.map(n => `<div class="tr-card"><div class="h">${String(n.cat).split(',').map(c => `<span class="tr-chip">${esc(c.trim())}</span>`).join('')}<span>${esc(n.at.slice(0, 10))}</span></div>${esc(n.text).replace(/\n/g, '<br>')}</div>`).join('')
+-        : '<div class="tr-note">아직 정보 기록이 없어요.</div>')
+-        + ((r.infoFeedback || []).length ? '<div class="tr-sec">🤖 정보 기록 AI 피드백</div>' + trFbList(r.infoFeedback, '', f => (f.basis || 'AI 피드백').slice(0, 60)) : '');
++        : '<div class="tr-note">아직 피드백 기록이 없어요.</div>')
++        + ((r.infoFeedback || []).length ? '<div class="tr-sec">🤖 피드백 기록 AI 피드백</div>' + trFbList(r.infoFeedback, '', f => (f.basis || 'AI 피드백').slice(0, 60)) : '');
+       const kv = (k, v) => v ? `<div><span class="k">${k}</span> ${esc(v).replace(/\n/g, '<br>')}</div>` : '';
+       return ro + '<div class="tr-sec">📝 활동 이력 <span style="color:#6B7280;font-weight:700">' + r.acts.length + '건</span></div>'
+         + (r.acts.length ? r.acts.map(a => `<div class="tr-card"><div class="h"><b>${esc(a.at.slice(0, 10))}</b>${a.by ? `<span>${esc(a.by)}</span>` : ''}${a.roles.length ? `<span class="tr-chip">${esc(a.roles.join('·'))}</span>` : ''}${a.stage ? `<span>단계 ${esc(a.stage)}</span>` : ''}</div>
+@@ -11818,24 +12106,24 @@
+     function trMembersHtml() {
+       const mem = trSt.members.map(m => `<div class="tr-mem"><span class="av">${esc(String(m.name || '?').charAt(0))}</span><div class="m"><b>${esc(m.name)}</b>${m.me ? ' <small style="display:inline">(나)</small>' : ''}<small>${m.role === '담당' ? '담당 교사' : m.role === '관리자' ? '관리자 · 개강 피드백' : m.by && /링크$/.test(m.by) ? '초대 링크' : '초대'} · ${esc(m.at)}</small></div>
+           ${m.me && m.role !== '담당' ? `<button type="button" class="red" data-tr-leave="${m.key}">방 나가기</button>` : !m.me && trSt.canManage && m.role !== '담당' ? `<button type="button" class="red" data-tr-leave="${m.key}">내보내기</button>` : ''}</div>`).join('');
+-      const crew = !trSt.canManage || !(trSt.crew || []).length ? '' : `<div class="tr-sec">🤝 인교섬협 초대 <span style="color:#6B7280;font-weight:700;font-size:12.5px">이 섭외자와 함께하는 분</span></div>
+-        ${trSt.crew.map(c => `<div class="tr-mem"><span class="av">${esc(String(c.role).charAt(0))}</span><div class="m"><b>${esc(c.name)}</b><small>${esc(c.role)}${c.dept ? ' · ' + esc([c.dept, c.region].filter(Boolean).join(' ')) : ''}${c.missing ? ' · 명단에 없어요(초대 링크로)' : ''}</small></div>
+-          ${c.joined ? '<button type="button" disabled>들어와 있음</button>' : c.key ? `<button type="button" class="go" data-tr-inv="${esc(c.key)}" data-q="${esc(c.query)}">초대</button>` : ''}</div>`).join('')}`;
+-      const links = !trSt.canManage ? '' : `<div class="tr-sec">🔗 초대 링크 <span style="color:#6B7280;font-weight:700;font-size:12.5px">교사명단에 없는 인도자·섬김이도</span></div>
+-        <div class="tr-note" style="margin-bottom:8px">링크를 카톡·텔레그램으로 보내면, 받은 분이 <b>자기 고유번호·이름</b>으로 앱에 들어와 바로 이 방에 들어와요. <b>24시간</b> 동안 <b>최대 5명</b>까지, [끊기]를 누르면 바로 막혀요.</div>
++      // 11/30(사용자): 초대할 분은 따로 상자로, 이미 들어온 분은 '이 방에 있는 분'에만
++      const toInv = (trSt.crew || []).filter(c => !c.joined);
++      const crew = !trSt.canManage || !toInv.length ? '' : `<div class="tr-invbox"><div class="tr-invbox-h">초대할 분 <span>${toInv.length}명 · 이 섭외자와 함께하는 인교섬협</span></div>
++        ${toInv.map(c => `<div class="tr-mem"><span class="av">${esc(String(c.role).charAt(0))}</span><div class="m"><b>${esc(c.name)}</b><small>${esc(c.role)}${c.dept ? ' · ' + esc([c.dept, c.region].filter(Boolean).join(' ')) : ''}${c.missing ? ' · 명단에 없어요(초대 링크로)' : ''}</small></div>
++          ${c.joined ? '<button type="button" disabled>들어와 있음</button>' : c.key ? `<button type="button" class="go" data-tr-inv="${esc(c.key)}" data-q="${esc(c.query)}">초대</button>` : ''}</div>`).join('')}</div>`;
++      const links = !trSt.canManage ? '' : `<button type="button" class="er-o-main" data-tr-mklink style="width:100%;margin:0 0 6px">🔗 초대 링크 만들기</button>
++        <div class="tr-note" style="margin-bottom:10px">링크를 카톡·텔레그램으로 보내면, 받은 분이 <b>자기 고유번호·이름</b>으로 앱에 들어와 바로 이 방에 들어와요. <b>24시간</b> 동안 <b>최대 5명</b>까지, [끊기]를 누르면 바로 막혀요.</div>
+         ${(trSt.invites || []).map(v => `<div class="tr-mem"><span class="av">🔗</span><div class="m"><b>${esc(v.code)}</b><small>${esc(v.expires)}까지 · ${v.uses}/${v.max}명 들어옴</small></div>
+-          <button type="button" class="go" data-tr-share="${esc(v.raw)}">보내기</button><button type="button" class="red" data-tr-revoke="${esc(v.raw)}">끊기</button></div>`).join('')}
+-        <button type="button" class="er-o-main" data-tr-mklink style="width:100%;margin-bottom:6px">🔗 초대 링크 만들기</button>`;
+-      const inv = !trSt.canManage ? '' : `<div class="tr-sec">➕ 이름으로 초대 <span style="color:#6B7280;font-weight:700;font-size:12.5px">교사·관리자 명단</span></div>
++          <button type="button" class="go" data-tr-share="${esc(v.raw)}">보내기</button><button type="button" class="red" data-tr-revoke="${esc(v.raw)}">끊기</button></div>`).join('')}`;
++      const inv = !trSt.canManage ? '' : `<div class="tr-sec">이름으로 초대</div>
+         <form class="tr-search" data-tr-find><input id="trQ" type="search" enterkeyhint="search" placeholder="이름 두 글자 이상" value="${esc(trSt.q)}" autocomplete="off"><button type="submit">찾기</button></form>
+         ${trSt.found === 'busy' ? '<div class="tr-note"><span class="loading loading-spinner loading-xs"></span> 찾는 중…</div>'
+           : Array.isArray(trSt.found) ? (trSt.found.length ? trSt.found.map(p => `<div class="tr-mem"><span class="av">${esc(p.name.charAt(0))}</span><div class="m"><b>${esc(p.name)}</b><small>${esc([p.dept, p.region, p.affiliation, p.position].filter(Boolean).join(' · '))}</small></div>
+-              ${p.joined ? '<button type="button" disabled>들어와 있음</button>' : `<button type="button" class="go" data-tr-inv="${esc(p.key)}">초대</button>`}</div>`).join('') : '<div class="tr-note">찾은 사람이 없어요.</div>') : ''}
+-        <div class="tr-note" style="margin-top:8px">초대받은 분은 <b>대화</b>와 이 섭외자의 <b>정보 기록·활동 이력</b>을 볼 수 있어요(고치기는 담당 교사만). 새 글은 앱 아래 <b>연결</b> 탭의 N으로 알려 드려요.</div>`;
++              ${p.joined ? '<button type="button" disabled>들어와 있음</button>' : `<button type="button" class="go" data-tr-inv="${esc(p.key)}">초대</button>`}</div>`).join('') : '<div class="tr-note">찾은 사람이 없어요.</div>') : ''}`;
+       const del = !trSt.isOwner ? '' : `<div class="tr-sec" style="margin-top:22px">🗑 피드백방 없애기</div>
+         <div class="tr-note" style="margin-bottom:8px">방의 <b>대화·사진·파일·초대 링크</b>가 모두 지워지고 들어온 분들도 방에서 빠져요. 섭외자와 활동 기록은 그대로예요. 지운 대화는 되살릴 수 없어요.</div>
+         <button type="button" class="red" data-tr-delroom style="width:100%;height:44px;border-radius:12px;font-weight:800">이 피드백방 없애기</button>`;
+-      return `${crew}<div class="tr-sec">👥 이 방에 있는 분 ${trSt.members.length}명</div>${mem}${links}${inv}${del}`;
++      return `${links}${inv}${crew}<div class="tr-memh">이 방에 있는 분 <b>${trSt.members.length}명</b></div>${mem}${del}`;
+     }
+     function trRender(scrollEnd) {
+       const layer = document.getElementById('trLayer'); if (!layer) return;
+@@ -11844,8 +12132,16 @@
+       // 11/6(사용자): 정보 기록 옆에 받아 둔 피드백 — 단계향상 · ○월 센터 인도 계획 · HEARTS 상세피드백 · 종합
+       const gm = (r && r.goalMonth) || (trSt.rec && trSt.rec.goalMonth) || 0;
+       // 11/10(사용자): 초대하는 탭을 맨 앞으로
+-      const tabs = [['members', `👥 초대${trSt.members.length ? ' ' + trSt.members.length : ''}`], ['chat', '💬 대화'], ['lesson', '📅 수업 계획표'], ['info', '🗂 정보 기록'], ['acts', '📝 활동 이력'],
+-        ['stagefb', '📈 단계향상'], ['moving', '💝 감동주기'], ['plan', `🧭 ${gm ? gm + '월 ' : ''}센터 인도 계획`], ['hearts', '❤️ HEARTS 상세피드백'], ['master', '🧠 종합 피드백']];
++      // 11/30(사용자): 수업 계획표가 메인(맨 앞·강조), 정보 기록 → 피드백 기록, AI 기능은 AI 표시, 초대는 맨 뒤
++      const AI = '<i class="tr-ai">AI</i>';
++      // 11/30(2차, 사용자): 아이콘 빼고 초대 맨 왼쪽, 한 화면에 2~3줄로. 활동 이력은 수업 계획표 아래에 쭉
++      if (trSt.tab === 'acts') trSt.tab = 'lesson';
++      const tabs = [['members', `초대${trSt.members.length ? ' ' + trSt.members.length : ''}`], ['lesson', trPlanWord() + '표'], ['chat', `대화${trSt.newN ? ' <span class="tr-n">' + trSt.newN + '</span>' : ''}`], ['info', '피드백 기록'],
++        ['stagefb', '단계향상' + AI], ['moving', '감동주기' + AI], ['concept', '컨셉 짜기' + AI], ['hearts', 'HEARTS' + AI], ['plan', `${gm ? gm + '월 ' : ''}개강` + AI], ['master', '종합 피드백' + AI]];
++      const OP = trOwnerP(), MP = OP ? null : trMemberP(), P = OP || MP;
++      const FN = OP ? { info: 'info', stagefb: 'fb', moving: 'moving', concept: 'concept', plan: 'plan', hearts: 'hearts', case: 'case' } : { info: 'info', moving: 'moving', concept: 'concept' };   // 초대받은 분: 단계향상·HEARTS·개강 계획은 보기
++      if (OP) tabs.push(['case', '사례로 남기기' + AI]);   // 11/30(3차, 사용자): 사례로 남기기는 종합 피드백 옆 맨 끝 탭으로
++      else if (trSt.tab === 'case') trSt.tab = 'lesson';
+       let body;
+       if (trSt.busy) body = '<div class="tr-note"><span class="loading loading-spinner loading-xs"></span> 방을 여는 중…</div>';
+       else if (trSt.err) body = `<div class="tr-note">⚠️ ${esc(trSt.err)}</div>`;
+@@ -11854,11 +12150,19 @@
+       else if (trSt.tab === 'pins') body = trSt.pins.length ? trSt.pins.map(m => `<div class="tr-card"><div class="h"><b>${esc(m.from || '')}</b><span>${esc(String(m.at).slice(0, 16))}</span></div>${m.photo ? trPhotoHtml(m.id) : ''}${trFileHtml(m.file,m.id)}${esc(m.text).replace(/\n/g, '<br>')}<div class="tr-acts"><button type="button" data-tr-pin="${m.id}">📌 고정 풀기</button></div></div>`).join('')
+         : '<div class="tr-note">고정한 글이 없어요. 대화에서 중요한 글을 누르고 <b>📌 고정</b>을 누르세요.</div>';
+       else if (trSt.tab === 'members') body = trMembersHtml();
+-      else if (trSt.tab === 'lesson') body = lessonPlanSlot(trSt.id, 'room');
++      else if (trSt.tab === 'lesson') body = lessonPlanSlot(trSt.id, P ? 'detail' : 'room', trPlanWord()) +   // 11/30: 담당 교사는 방에서 바로 쓰고 고침
++         '<div class="tr-sec tr-acts-h">활동 이력</div><div id="trActs">' + trActsHtml() + '</div>';
++      else if (OP && trSt.tab === 'hearts') body = '<div class="er-open tr-fn"><button type="button" class="tr-hearts-go" onclick="glToAi(\'' + esc(P.t.targetId) + '\')"><b>❤️ HEARTS 상담 화면 열기</b><span>대상·단계·MBTI 드롭다운 화면에 이분의 기본 정보와 지금까지 기록이 들어가요. MBTI는 기록으로 추정해서 넣을 수도 있어요.</span><i>열기 ›</i></button>'
++        + erCellBodyHtml(P, 'hearts').replace(/<button[^>]*glToAi[^>]*>[\s\S]*?<\/button>/, '') + '</div>';
++      else if (P && FN[trSt.tab]) body = '<div class="er-open tr-fn">' + erCellBodyHtml(P, FN[trSt.tab]) + '</div>';
++      else if (P && trSt.tab === 'master') body = '<div class="tr-fn">' + erMasterHtml(P) + '</div>';
++      else if (OP && trSt.tab === 'acts') body = '<div class="tr-fn">' + erHistHtml(P) + '</div>';
+       else body = trRecHtml();
++      // 11/30(3차, 사용자): 재보고는 방 맨 위에 쫙 잘 보이게(가장 최근 기록을 불러와 고친 뒤 보고방에 다시)
++      const ops = !OP || !OP.latest ? '' : '<button type="button" class="tr-redo" onclick="rpOpenEdit(' + Number(P.latest.id) + ')"><b>✏️ 재보고</b><span>최근 기록(' + esc(String(P.latest.submittedAt || '').slice(5, 10).replace('-', '/')) + ')을 고쳐서 보고방에 다시 올려요</span><i>›</i></button>';
+       const input = trSt.tab === 'chat' && !trSt.busy && !trSt.err;
+-      layer.innerHTML = `<div class="tr-bar"><button type="button" data-tr-close aria-label="닫기">‹</button><div class="tr-t"><b>💬 ${esc(r ? r.name : '피드백방')}</b><small>${r ? esc([r.stage, r.gender, r.ageGroup].filter(Boolean).join(' · ')) + ` · ${trSt.members.length}명` : ''}</small></div></div>
+-        <div class="tr-tabs">${tabs.map(([k, l]) => `<button type="button" class="${trSt.tab === k ? 'on' : ''}" data-tr-tab="${k}">${l}</button>`).join('')}</div>
++      layer.innerHTML = `<div class="tr-bar"><button type="button" data-tr-close aria-label="닫기">‹</button><div class="tr-t"><b>💬 ${esc(r ? r.name : '피드백방')}</b><small>${r ? esc([r.stage, r.gender, r.ageGroup].filter(Boolean).join(' · ')) + ` · ${trSt.members.length}명` : ''}</small></div></div>${ops}
++        <div class="tr-tabs">${tabs.map(([k, l]) => `<button type="button" class="${trSt.tab === k ? 'on' : ''}${k === 'lesson' ? ' main' : ''}${k === 'hearts' ? ' hearts' : ''}" data-tr-tab="${k}">${l}</button>`).join('')}</div>
+         <div class="tr-body" id="trBody">${body}</div>
+         ${input && trSt.att.length ? `<div class="tr-prev">${trSt.att.map((x, i) => `<div class="it">${x.photo ? `<img src="${esc(x.photo)}" alt="">` : trIcon(x.name)}<span class="nm">${x.photo ? '사진' : esc(x.name)}${x.size ? `<br><small>${trSize(x.size)}</small>` : ''}</span><button type="button" data-tr-unatt="${i}" aria-label="빼기">✕</button></div>`).join('')}</div>` : ''}
+         ${input && trSt.sending ? `<div class="tr-sending"><span class="loading loading-spinner loading-xs"></span> ${esc(trSt.sending)}</div>` : ''}
+@@ -11885,12 +12189,12 @@
+         if (g('[data-tr-close]')) return trClose();
+         if ((el = g('[data-tr-tab]'))) {
+           trSt.tab = el.dataset.trTab; trSt.sel = 0;
+-          if (TR_REC_TABS.includes(trSt.tab) && !trSt.rec && !trSt.recBusy) {
++          if (trNeedRec(trSt.tab)) {
+             trSt.recBusy = true; trRender();
+             const res = await trApi({ action: 'getRoomRecords' });
+             trSt.recBusy = false; trSt.rec = res && !res.error ? res : { error: (res && res.error) || '불러오지 못했어요.' };
+           }
+-          if (trSt.tab === 'chat') trPoll();
++          if (trSt.tab === 'chat') { trSt.newN = 0; trPoll(); }
+           return trRender(trSt.tab === 'chat');
+         }
+         if (g('img.zoomable') || g('a.tr-file')) return;
+@@ -12700,6 +13004,17 @@
+         sc.situationText = o.situation || `대상자: ${maskName(t.name)} / 단계: ${t.stage || '섭외'}${goal}\n지금까지 쌓인 기록 전체를 바탕으로 다음 단계로 이끌 맞춤 코칭을 부탁드립니다.`;
+         sc.linkedTypes = res.lastAnalyze ? extractHeartsTypes(res.lastAnalyze) : [];
+         if (o.mode === 'analyze' || o.mode === 'script') sc.subMode = o.mode;
++        // 11/30(사용자): 지금까지의 기본 인적 사항을 상황 칸에, 기록에 MBTI가 있으면 MBTI 칸에 바로
++        try {
++          const mine = ((typeof home !== 'undefined' && home.targets) || []).find(x => x.targetId === targetId) || {};
++          const pf = mine.reportProfile || {};
++          const basic = [t.gender || mine.gender, t.ageGroup || mine.ageGroup, pf.age && pf.age + '세', pf.faith && '신앙 ' + pf.faith, pf.recruitType && '섭외 ' + pf.recruitType, pf.job, pf.center && '센터 ' + pf.center, pf.course && '과정 ' + pf.course].filter(Boolean).join(' · ');
++          if (basic && !sc.situationText.includes('기본 정보:')) sc.situationText = sc.situationText.includes('\n') ? sc.situationText.replace('\n', '\n기본 정보: ' + basic + '\n') : sc.situationText + '\n기본 정보: ' + basic;
++          sc.mbtiNote = '';
++          const infoTxt = (typeof erInfo !== 'undefined' && erInfo[targetId] && erInfo[targetId].items || []).map(x => x.text).join(' ');
++          const mm = (JSON.stringify(pf) + ' ' + infoTxt + ' ' + (res.context || '')).match(/\b([EI][NS][TF][JP])\b/);
++          if (mm) { const op = getMbtiOptions(sc.targetGroup).find(x => x.startsWith(mm[1])); if (op) { sc.selMbti = op; sc.mbtiNote = '기록에 적힌 MBTI(' + mm[1] + ')를 넣었어요.'; } }
++        } catch (e) {}
+       } catch (e) {
+         sc.person = { targetId, error: e.message };
+         aiRender(); return;
+@@ -12708,6 +13023,27 @@
+       const ready = sc.targetGroup && (sc.subMode === 'analyze' || sc.stage);
+       if (o.autoRun !== false && ready) runScGenerate(true);
+     }
++    // 11/30(사용자): MBTI 추정 — 이 사람 누적 기록(HEARTS에 보내는 기록)으로 AI가 가장 가까운 MBTI 하나를 골라 칸에 넣는다(추정 표시)
++    async function scGuessMbti() {
++      const sc = aiState.sc, p = sc.person; if (!p || sc.mbtiBusy) return;
++      sc.mbtiBusy = true; aiRender();
++      try {
++        const prompt = '아래는 한 사람(섭외자)에 대해 교사가 남긴 누적 기록입니다. 말투·행동·관심사·반응을 근거로 가장 가까운 MBTI 하나를 추정하세요.\n'
++          + '반드시 첫 줄은 "MBTI: XXXX"(네 글자), 둘째 줄은 "근거: " 뒤에 한두 문장. 기록이 부족해도 가장 가까운 것 하나를 고르세요.\n\n'
++          + (p.context || '') + '\n\n상황: ' + (sc.situationText || '');
++        const payload = { contents: [{ role: 'user', parts: [{ text: prompt }] }], systemInstruction: { parts: [{ text: '당신은 성격 유형을 조심스럽게 추정하는 상담가입니다. 단정하지 말고 추정임을 전제로 답합니다.' }] } };
++        let text = '', lastErr;
++        for (let i = 1; i <= 3; i++) { try { const res = await callApi({ action: 'generateContent', model: 'gemini-3-flash-preview', payload }); text = extractGenText(res); lastErr = null; break; } catch (e) { lastErr = e; if (i < 3) await new Promise(r => setTimeout(r, 1000)); } }
++        if (lastErr) throw lastErr;
++        const m = String(text || '').toUpperCase().match(/\b([EI][NS][TF][JP])\b/);
++        if (!m) throw new Error('MBTI를 고르지 못했어요. 다시 눌러 주세요.');
++        const op = getMbtiOptions(sc.targetGroup).find(x => x.startsWith(m[1]));
++        if (op) sc.selMbti = op;
++        const why = (String(text).match(/근거\s*[:：]\s*(.+)/) || [])[1] || '';
++        sc.mbtiNote = 'AI 추정: ' + m[1] + (why ? ' — ' + why.trim().slice(0, 140) : '') + ' (추정이라 틀릴 수 있어요. 다르면 직접 바꿔 주세요)';
++      } catch (e) { sc.mbtiNote = '⚠️ ' + (e.message || e); }
++      sc.mbtiBusy = false; aiRender();
++    }
+     function scPersonCardHtml() {
+       const sc = aiState.sc, p = sc.person, list = aiMyTargets();
+       const opts = list.map(t => `<option value="${esc(t.targetId)}" ${p && p.targetId === t.targetId ? 'selected' : ''}>${esc(t.targetName)} · ${esc(t.stage || '섭외')}</option>`).join('');
+@@ -12725,7 +13061,7 @@
+       return `
+         <div class="kko-card kko-card-in space-y-2 relative z-40">
+           <h3 class="text-[13px] font-black text-gray-800 flex items-center gap-1.5 tracking-tight"><span style="color:var(--color-primary)">👥</span> 섭외자·수강생 불러오기
+-            ${p ? `<button type="button" id="sc-person-clear" class="ml-auto text-[11.5px] font-bold text-gray-400">✕ 해제</button>` : ''}</h3>
++            ${p ? `${p.targetId && window.trOpen ? `<button type="button" class="ml-auto text-[11.5px] font-bold" style="color:#00936E" onclick="trOpen('${esc(p.targetId)}','hearts')">‹ 피드백방으로</button>` : ''}<button type="button" id="sc-person-clear" class="${p.targetId && window.trOpen ? '' : 'ml-auto '}text-[11.5px] font-bold text-gray-400">✕ 해제</button>` : ''}</h3>
+           <div class="relative w-full">
+             <select id="sc-person" class="w-full bg-gray-50/80 border ${p ? 'border-teal-200 text-teal-900' : 'border-gray-200 text-gray-500'} text-[13px] font-bold rounded-[14px] py-3 pl-3 pr-8 outline-none appearance-none cursor-pointer shadow-sm">
+               <option value="">${list.length ? '이름을 고르면 지금까지 기록을 모두 모아 HEARTS를 돌려요' : (aiTargetsLoading ? '내 섭외자 불러오는 중…' : aiTargetsError || '아직 등록된 섭외자가 없어요 (활동 기록을 남기면 생겨요)')}</option>${opts}
+@@ -12894,6 +13230,7 @@
+             ${scSelect('sc-disc', 'DISC', sc.selDisc, DISC_OPTIONS, '<svg class="lucide-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21v-6" /><path d="M12 21V3" /><path d="M19 21V9" /></svg>')}
+             ${scSelect('sc-sagunja', '사군자', sc.selSagunja, sagunjaOpts, '🎋')}
+           </div>
++          ${sc.person && !sc.person.loading && !sc.person.error ? `<div class="sc-mbti-guess"><button type="button" id="sc-mbti-guess" ${sc.mbtiBusy ? 'disabled' : ''}>${sc.mbtiBusy ? '<span class="loading loading-spinner loading-xs"></span> 기록으로 MBTI 추정 중…' : '🤖 기록으로 MBTI 추정해서 넣기'}</button>${sc.mbtiNote ? `<p>${esc(sc.mbtiNote)}</p>` : ''}</div>` : ''}
+         </div>
+         <div class="kko-card kko-card-in space-y-3 relative z-10">
+           <h3 class="text-[13px] font-black text-gray-800 flex items-center gap-1.5 tracking-tight"><span style="color:var(--color-primary)"><svg class="lucide-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></svg></span> 현재 상황 및 고민</h3>
+@@ -12932,6 +13269,7 @@
+       const personClr = document.getElementById('sc-person-clear');
+       if (personClr) personClr.onclick = () => { sc.person = null; sc.linkedTypes = []; sc.situationText = ''; sc.resultText = ''; aiRender(); };
+       document.getElementById('btn-sc-generate').onclick = () => runScGenerate(false);
++      const mg = document.getElementById('sc-mbti-guess'); if (mg) mg.onclick = scGuessMbti;
+       if (aiAutoRunPending) { aiAutoRunPending = false; runScGenerate(true); }
+ 
+       if (sc.resultText) {
+@@ -13296,7 +13634,7 @@
+         aiState.tab = 'studentCoach';
+         aiState.sc.subMode = 'script';
+         aiRender();
+-        scLoadPerson(p.targetId, { situation: p.situation || '' });
++        scLoadPerson(p.targetId, { situation: p.situation || '', autoRun: p.autoRun });
+         return;
+       } else if (p.heartsStage || p.situation || p.targetGroup) {
+         aiState.tab = 'studentCoach';
+diff -ruN --strip-trailing-cr -x node_modules -x .vercel -x next-app -x assets -x '*.jpg' -x '*.png' a/server/actions/attendance.js b/server/actions/attendance.js
+--- a/server/actions/attendance.js	2026-11-30 19:16:11.543765400 +0900
++++ b/server/actions/attendance.js	2026-11-30 19:16:13.210093300 +0900
+@@ -1,14 +1,14 @@
+ import {runReportBatch,reportFailureReason} from '../lib/report-delivery-batch.js';
+ import {reportInstant} from '../lib/report-schedule.js';
+ // QR 출석: 모임 · 출석 · 관리자 화면 · 마감 서머리
+-import { currentActor, AccessError } from '../lib/request-context.js';
++import { currentActor, requireActor, AccessError } from '../lib/request-context.js';
+ import { db, run, selectAll } from '../lib/db.js';
+ import { normId, kstDate, kstDateTime, fmtTs } from '../lib/util.js';
+ import { clip, pickList, newId, isDate } from '../lib/input.js';
+ import { sendAttendText } from '../lib/attend-bot.js';
+ import { runLater } from '../lib/background.js';
+ import { memberInfo, isAdmin } from './roster.js';
+-import { requireEducationOwner, requireEducationScope, requireMeetingTask, educationGrants, permits } from '../lib/education-access.js';
++import { requireEducationOwner, requireEducationCreator, grantCreatedEducation, isEducationCreator, requireEducationScope, requireMeetingTask, educationGrants, permits } from '../lib/education-access.js';
+ import { closingBoxText, sendClosing } from './attendance-closing.js';
+ import { cohortMember, notifyCohortAttendance, resolveCohortMeeting } from '../lib/cohort.js';
+ 
+@@ -120,6 +120,7 @@
+     org: r.org, district: district === '' ? null : district,
+     askDistrict: r.ask_district, askDept: r.ask_dept, start2: hhmm(r.start2),
+     slots: cleanSlots(r.slots), cohortId: r.cohort_id || '', seriesId: r.series_id || '',
++    selfCheck: !!r.self_check, attendCode: String(r.attend_code || ''),   // 11/30: 줌·단회 모임 — 나의교실 버튼 출석 + 출석 번호
+   };
+   Object.defineProperty(meeting, '_attendanceState', { value: Object.fromEntries(
+     ['date','start_time','end_time','open_before','questions','status','slots','cohort_id','series_id','org','district','ask_district','ask_dept','start2'].map(key => [key,r[key]])
+@@ -196,9 +197,9 @@
+ 
+ /** 참석자에게 보여 주는 모임 정보. */
+ function toPublic(m) {
+-  const { meetingId, title, date, start, end, place, openBefore, questions, status, org, district, askDistrict, askDept, slots } = m;
++  const { meetingId, title, date, start, end, place, openBefore, questions, status, org, district, askDistrict, askDept, slots, selfCheck } = m;
+   const slot = attendanceSlot(m, kstDateTime());
+-  return { meetingId, title, date, start, end, place, openBefore, questions, status, org, district, askDistrict, askDept, slots, ...(slot ? {sessionStart:slot.start,sessionLabel: `${slotLabel(slot.start)} ${slot.start}~${slot.end}`} : {}), ...attendWindow(m) };
++  return { meetingId, title, date, start, end, place, openBefore, questions, status, org, district, askDistrict, askDept, slots, selfCheck: !!selfCheck, needCode: !!m.attendCode, ...(slot ? {sessionStart:slot.start,sessionLabel: `${slotLabel(slot.start)} ${slot.start}~${slot.end}`} : {}), ...attendWindow(m) };
+ }
+ 
+ // ── 출석 기록 ──
+@@ -396,6 +397,8 @@
+   if (!m) return { error: '출석 모임을 찾을 수 없어요.' };
+   const window = attendWindow(m);
+   if (!window.open) return { error: window.reason };
++  // 11/30: 출석 번호가 있는 모임(줌 등)은 사회자가 알려 준 번호가 맞아야 출석된다(결석자·호기심에 누른 사람 거르기).
++  if (m.attendCode && String(body.code || '').replace(/D/g, '') !== m.attendCode) return { error: '출석 번호가 맞지 않아요. 사회자가 알려 준 번호를 넣어 주세요.', badCode: true };
+   const who = await checkIdentity(mid, body.name, true, m.cohortId);
+   if (who.badLogin) return { badLogin: true, error: who.error };
+   const nid = normId(mid);
+@@ -436,7 +439,7 @@
+   const row = {
+     record_id: newId('AT') + nid.slice(-4), meeting_id: m.meetingId, member_id: mid,
+     name: person.name || clip(body.name, 40), dept: person.dept || '', position: person.position || '',
+-    answers: read.answers, at, method: body.method === 'scan' ? '앱스캔' : 'QR',
++    answers: read.answers, at, method: body.method === 'scan' ? '앱스캔' : body.method === 'self' ? '앱버튼' : 'QR',
+     pick_org: picks.pickOrg, pick_district: String(picks.pickDistrict), dept24: picks.dept24, late: lateText(m, at),
+   };
+   const multi = m.slots.length > 1;
+@@ -514,6 +517,17 @@
+   return { meetings: meetings.filter((m) => m.date <= today && came.has(m.meetingId)).map(toPublic), records };
+ }
+ 
++/** 11/30: 나의교실 '출석' 칸 — 오늘 앱 버튼 출석을 받는 모임(로그인한 사람 모두에게 보임). */
++async function getSelfCheckMeetings(body) {
++  const actor = requireActor(); const nid = normId(actor.nid), today = kstDate();
++  const list = (await loadMeetings()).filter((m) => m.selfCheck && m.date === today && !['삭제'].includes(m.status) && !String(m.title || '').startsWith('[TEST]'));
++  if (!list.length) return { meetings: [] };
++  const mine = await run(db().from('attend_records').select('meeting_id, at').eq('nid', nid).in('meeting_id', list.map((m) => m.meetingId)));
++  const done = new Map(mine.map((r) => [r.meeting_id, fmtTs(r.at)]));
++  return { meetings: list.map((m) => { const w = attendWindow(m); return { meetingId: m.meetingId, title: m.title, date: m.date, start: m.start, end: m.end, place: m.place,
++    open: w.open, reason: w.reason, closesAt: w.closesAt, ended: !w.open && kstDateTime().slice(0, 16) > w.closesAt, needCode: !!m.attendCode, doneAt: done.get(m.meetingId) || '' }; }) };
++}
++
+ /** 설문 질문 다듬기: 20개까지, 선택형은 보기가 있어야 한다. */
+ const cleanQuestions = (qs) => (Array.isArray(qs) ? qs : []).slice(0, 20).map((q, i) => {
+   const type = QUESTION_TYPES.includes(String(q?.type)) ? String(q.type) : 'text';
+@@ -532,7 +546,7 @@
+   const denied = await requireAdmin(body, '모임은 관리자만 만들 수 있어요.');
+   if (denied) return denied;
+   const m = body.meeting || {};
+-  if (m.meetingId) await requireMeetingTask(String(m.meetingId)); else requireEducationOwner();
++  if (m.meetingId) await requireMeetingTask(String(m.meetingId)); else requireEducationCreator();
+   const previous = m.meetingId ? await findMeeting(clip(m.meetingId, 40), { fresh: true }) : null;
+   if (m.meetingId && !previous) return { error: '모임을 찾을 수 없어요.' };
+   const title = clip(m.title, 80);
+@@ -561,7 +575,9 @@
+     status: m.status === '집계완료' && previous?.status === '집계완료' ? '집계완료' : ['열림', '닫힘'].includes(String(m.status)) ? String(m.status) : '열림',
+     org, district: String(cleanDistrict(org, m.district)), ask_district: !!m.askDistrict, ask_dept: !!m.askDept,
+     ...(slots ? { slots } : {}),
++    ...(m.selfCheck != null ? { self_check: !!m.selfCheck, attend_code: String(m.attendCode || '').replace(/D/g, '').slice(0, 6) } : {}),
+   };
++  if (fields.self_check && fields.attend_code && fields.attend_code.length < 4) return { error: '출석 번호는 숫자 4~6자리로 넣어 주세요.' };
+   const meetingId = clip(m.meetingId, 40);
+   if (meetingId) {
+     await run(db().from('attend_meetings').update({ ...fields, updated_at: now }).eq('meeting_id', meetingId));
+@@ -570,6 +586,7 @@
+   }
+   const fresh = newId('MT');
+   await run(db().from('attend_meetings').insert({ meeting_id: fresh, ...fields, created_by: clip(body.memberId, 40), created_at: now }));
++  await grantCreatedEducation('meeting', fresh);
+   return { ok: true, meetingId: fresh };
+ }
+ 
+@@ -615,8 +632,9 @@
+     .filter((x) => body.includeUnfilteredSeries === true || ((!org || x.org === org)
+       && (district == null || String(x.district == null ? '' : x.district) === district)));
+   return {
+-    canCreate: grants === null,
+-    meetings: meetings.map((m) => ({ permissions: ['attendance','reports'].filter(task => permits(grants,m.cohortId ? 'cohort' : m.seriesId ? 'series' : 'meeting',m.cohortId || m.seriesId || m.meetingId,task)), ...toPublic(m), count: counts.get(m.meetingId) || 0, createdAt: m.createdAt, cohortId: m.cohortId, seriesId: m.seriesId })),
++    canCreate: grants === null || isEducationCreator(requireActor().nid),
++    canAssign: grants === null,   // 11/30: 담당자 지정은 앱 관리자만
++    meetings: meetings.map((m) => ({ attendCode: m.attendCode, permissions: ['attendance','reports'].filter(task => permits(grants,m.cohortId ? 'cohort' : m.seriesId ? 'series' : 'meeting',m.cohortId || m.seriesId || m.meetingId,task)), ...toPublic(m), count: counts.get(m.meetingId) || 0, createdAt: m.createdAt, cohortId: m.cohortId, seriesId: m.seriesId })),
+     records,
+     series: series.map((x) => ({ ...x, permissions: ['attendance','reports'].filter(task => permits(grants,'series',x.seriesId,task)), ...seriesToday(x) })),
+   };
+@@ -748,7 +766,7 @@
+   const denied = await requireAdmin(body, '정기 교육은 관리자만 만들 수 있어요.');
+   if (denied) return denied;
+   const x = body.series || {};
+-  if (x.seriesId) await requireEducationScope('series',String(x.seriesId),'attendance'); else requireEducationOwner();
++  if (x.seriesId) await requireEducationScope('series',String(x.seriesId),'attendance'); else requireEducationCreator();
+   const title = clip(x.title, 80);
+   if (!title) return { error: '교육 이름을 입력해 주세요.' };
+   const weekdays = cleanWeekdays(x.weekdays);
+@@ -784,6 +802,7 @@
+   }
+   const fresh = newId('RS');
+   await run(db().from('attend_series').insert({ series_id: fresh, ...fields, created_by: clip(body.memberId, 40), created_at: now }));
++  await grantCreatedEducation('series', fresh);
+   return { ok: true, seriesId: fresh };
+ }
+ 
+@@ -923,11 +942,14 @@
+   for (const failure of failures) {
+     if (failure.reason) console.warn('[attendance-report]', JSON.stringify(failure));
+   }
+-  return { ok: failures.length===0, closed, roomAm, cohort, daily, summary, tier, failures };
++  // 2026-11-19: 오후 2시 '내일의양식' 방 글(11/30 되살림 — 11/25 이후 운영본에서 빠졌음. 운영자 지시 예외, 집계 로직과 무관)
++  let bread = null;
++  try { bread = await (await import('../lib/daily-bread.js')).dailyBreadTick(); } catch (e) { console.log('내일의양식 오류: ' + e); }
++  return { ok: failures.length===0, closed, roomAm, cohort, daily, summary, tier, bread, failures };
+ }
+ 
+ export default {
+   getAttendMeeting, submitAttendance, getMyAttendance, saveAttendMeeting, deleteAttendMeeting,
+   getAttendAdmin, getAttendCount, deleteAttendRecord, attSetEveningStart, attTestCleanup, attAutoSummary,
+-  saveAttendSeries, setAttendSeriesStatus,
++  saveAttendSeries, setAttendSeriesStatus, getSelfCheckMeetings,
+ };
+diff -ruN --strip-trailing-cr -x node_modules -x .vercel -x next-app -x assets -x '*.jpg' -x '*.png' a/server/actions/target-room.js b/server/actions/target-room.js
+--- a/server/actions/target-room.js	2026-11-30 19:16:11.516721100 +0900
++++ b/server/actions/target-room.js	2026-11-30 19:16:13.245145800 +0900
+@@ -16,10 +16,10 @@
+ import {uploadRoomFile,uploadRoomPhoto,readyAttachment,attachmentResponse} from '../lib/room-attachments.js';
+ export {COUNSEL_STAGES} from '../lib/room-scope.js';
+ import { targetNamesOf, scrubDeep, scrubNames } from '../lib/name-scrub.js';
+-import { findTarget, owns, activitiesAbout, coachingAbout } from './targets.js';
++import { findTarget, owns, activitiesAbout, coachingAbout, roomEditableTarget } from './targets.js';
+ 
+ // targets.js 와 같은 값
+-const INFO_KIND = '파악정보', INFO_FB_KIND = 'AI 파악정보 피드백', MASTER_KIND = 'AI 종합 피드백', PLAN_KIND = '개강 인도 계획', MOVING_KIND = 'AI 감동주기 방법';
++const INFO_KIND = '파악정보', INFO_FB_KIND = 'AI 파악정보 피드백', MASTER_KIND = 'AI 종합 피드백', PLAN_KIND = '개강 인도 계획', MOVING_KIND = 'AI 감동주기 방법', CONCEPT_KIND = 'AI 컨셉 짜기';
+ const MAX_TEXT = 3000;
+ 
+ // 11/10(사용자) 개강피드백: 상담 이상 섭외자 방은 관리자(교관 이상)가 목록에서 눌러 바로 들어가고, 인교섬협 초대를 맡는다.
+@@ -363,7 +363,7 @@
+   const t = a.target;
+   const [notes, acts, hist, coach] = await Promise.all([
+     run(db().from('target_ai_notes').select('id, kind, input, text, created_at').eq('target_id', t.target_id)
+-      .in('kind', [INFO_KIND, INFO_FB_KIND, MASTER_KIND, PLAN_KIND, MOVING_KIND]).order('id', { ascending: false })),
++      .in('kind', [INFO_KIND, INFO_FB_KIND, MASTER_KIND, PLAN_KIND, MOVING_KIND, CONCEPT_KIND]).order('id', { ascending: false })),
+     activitiesAbout(t),
+     run(db().from('target_history').select('*').eq('target_id', t.target_id).order('id', { ascending: false })),
+     coachingAbout(t, t.creator_id).catch(() => []),
+@@ -374,7 +374,7 @@
+   return forViewer(a, {
+     ok: true,
+     goalMonth: t.goal_cohort ? Number(t.goal_cohort.slice(5)) : 0,
+-    infoFeedback: of(INFO_FB_KIND), master: of(MASTER_KIND), moving: of(MOVING_KIND), plans,
++    infoFeedback: of(INFO_FB_KIND), master: of(MASTER_KIND), moving: of(MOVING_KIND), concept: of(CONCEPT_KIND), plans,
+     stageFb: acts.filter((x) => x.ai_feedback).sort((x, y) => (String(x.submitted_at) < String(y.submitted_at) ? 1 : -1))
+       .map((x) => ({ at: fmtTs(x.ai_feedback_at || x.submitted_at).slice(0, 16), about: `${fmtTs(x.submitted_at).slice(5, 10).replace('-', '/')} ${(x.activities || []).join(', ')}`, text: x.ai_feedback })),
+     hearts: coach.slice().reverse().map((f) => ({ at: fmtTs(f.submitted_at).slice(0, 16), source: f.source, situation: f.situation, ai: f.ai_coach_text, handler: f.handler, answer: f.handler_answer })),
+@@ -458,11 +458,10 @@
+   const actor = currentActor(), targetId = str(body.targetId);
+   if (!actor || actor.cron) throw new AccessError('로그인이 필요해요.', 401);
+   if (body.view === 'detail') {
+-    const target = !actor.guest && targetId && await findTarget(targetId);
+-    if (!target || !owns(target, actor.nid)) return DENIED;
++    // 11/30: 담당 교사 + 방에 초대된 분이 함께 쓰고 고침
++    const target = targetId && await roomEditableTarget(actor.memberId, targetId);
++    if (!target) return DENIED;
+     const items = await lessonItems(targetId);
+-    const fresh = await findTarget(targetId);
+-    if (!fresh || !owns(fresh, actor.nid)) return DENIED;
+     return { ok: true, canEdit: true, items };
+   }
+   const room = await access(actor.memberId, targetId, actor.name);
+@@ -472,8 +471,8 @@
+ 
+ async function saveLessonPlan(body) {
+   const actor = requireActor(), targetId = str(body.targetId);
+-  const target = !actor.guest && targetId && await findTarget(targetId);
+-  if (!target || !owns(target, actor.nid)) return { error: '수업 계획표는 담당 교사만 적을 수 있어요.' };
++  const target = targetId && await roomEditableTarget(actor.memberId, targetId);   // 11/30: 방 멤버 공동 편집(누가 적었는지 by에 남음)
++  if (!target) return { error: '수업 계획표는 담당 교사와 이 방에 초대된 분만 적을 수 있어요.' };
+   const date = str(body.date), parsed = new Date(date + 'T00:00:00Z');
+   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(+parsed) || parsed.toISOString().slice(0, 10) !== date) {
+     return { error: '날짜를 확인해 주세요.' };
+diff -ruN --strip-trailing-cr -x node_modules -x .vercel -x next-app -x assets -x '*.jpg' -x '*.png' a/server/actions/targets.js b/server/actions/targets.js
+--- a/server/actions/targets.js	2026-11-30 19:16:11.512717500 +0900
++++ b/server/actions/targets.js	2026-11-30 19:16:13.232804700 +0900
+@@ -7,6 +7,8 @@
+ import { onStageReached } from '../lib/events.js';
+ import { findTeacher, findCoaches } from './roster.js';
+ import { askAiModels } from '../lib/gemini.js';
++import { explicitlyInvited } from '../lib/room-scope.js';
++import { currentActor } from '../lib/request-context.js';
+ 
+ export const TARGET_STAGES = ['섭외', '친분', '만남1', '만남2', '상담1', '상담2', '복음방', '센터소개', '센터수강'];
+ 
+@@ -412,8 +414,8 @@
+ 
+ async function getTargetFile(body) {
+   const mid = str(body.memberId);
+-  const target = await ownedTarget(mid, body.targetId);
+-  if (!target) return { error: '본인 담당의 섭외자가 아닙니다.' };
++  const target = await roomEditableTarget(mid, body.targetId);
++  if (!target) return { error: '담당 교사이거나 이 섭외자 피드백방에 초대된 분만 쓸 수 있어요.' };
+   const [coach, plans] = await Promise.all([
+     coachingAbout(target, mid),
+     run(db().from('target_ai_notes').select('*').eq('target_id', target.target_id).eq('kind', '개강 인도 계획').order('id', { ascending: false })).catch(() => []),
+@@ -441,8 +443,8 @@
+ 
+ async function writeCaseDraft(body) {
+   const mid = str(body.memberId);
+-  const target = await ownedTarget(mid, body.targetId);
+-  if (!target) return { error: '본인 담당의 섭외자가 아닙니다.' };
++  const target = await roomEditableTarget(mid, body.targetId);
++  if (!target) return { error: '담당 교사이거나 이 섭외자 피드백방에 초대된 분만 쓸 수 있어요.' };
+   const today = kstDate();
+   const used = await run(db().from('target_ai_notes').select('id').eq('member_id', mid).eq('kind', CASE_AI_KIND).gte('created_at', `${today} 00:00:00`));
+   if (used.length >= CASE_AI_DAILY) return { error: `사례 초안은 하루 ${CASE_AI_DAILY}번까지예요. 내일 다시 만들어 보세요.` };
+@@ -519,6 +521,20 @@
+ }
+ 
+ /** 이 교사가 담당하는 대상자인지 확인한 뒤의 대상자 행(아니면 null). */
++// 11/30(사용자·총무님): 피드백방 공동 편집 — 담당 교사뿐 아니라 그 방에 초대된 분(비교사 손님 포함)도
++//   피드백 기록·수업 계획표·AI 기능(감동주기·컨셉 짜기·종합 피드백 등)을 함께 쓰고 고친다. 누가 썼는지는 member_id로 남는다.
++export async function roomEditableTarget(memberId, targetId) {
++  if (!str(targetId)) return null;
++  const actor = currentActor();
++  const nid = normId((actor && actor.nid) || memberId);
++  if (!nid) return null;
++  const t = await findTarget(str(targetId));
++  if (!t) return null;
++  if (actor && actor.guest) { if (actor.roomId !== t.target_id) return null; }
++  else if (owns(t, nid)) return t;
++  const [m] = await run(db().from('target_room_members').select('*').eq('target_id', t.target_id).eq('nid', nid).limit(1));
++  return m && explicitlyInvited(m) ? t : null;
++}
+ export async function ownedTarget(memberId, targetId) {
+   if (!str(memberId) || !str(targetId)) return null;
+   const t = await findTarget(str(targetId));
+@@ -707,17 +723,18 @@
+ const infoRow = (n) => ({ id: n.id, cat: n.input || '기타', cats: String(n.input || '기타').split(',').map((c) => c.trim()).filter(Boolean), text: n.text, at: fmtTs(n.created_at), mine: true });
+ 
+ async function getTargetInfo(body) {
+-  const target = await ownedTarget(body.memberId, body.targetId);
+-  if (!target) return { error: '본인 담당의 섭외자가 아닙니다.' };
++  const target = await roomEditableTarget(body.memberId, body.targetId);
++  if (!target) return { error: '담당 교사이거나 이 섭외자 피드백방에 초대된 분만 쓸 수 있어요.' };
+   const rows = await run(db().from('target_ai_notes').select('*').eq('target_id', target.target_id).in('kind', [INFO_KIND, INFO_FB_KIND, MASTER_KIND]).order('id'));
+   const fb = rows.filter((n) => n.kind === INFO_FB_KIND).pop();
+   const ms = rows.filter((n) => n.kind === MASTER_KIND).pop();
+   const mv = await run(db().from('target_ai_notes').select('*').eq('target_id', target.target_id).eq('kind', MOVING_KIND).order('id', { ascending: false })).catch(() => []);
+-  return { ok: true, moving: mv.map((n) => ({ text: n.text, at: fmtTs(n.created_at), basis: n.input })), cats: INFO_CATS, items: rows.filter((n) => n.kind === INFO_KIND).map(infoRow).reverse(), feedback: fb ? { text: fb.text, at: fmtTs(fb.created_at), basis: fb.input } : null, master: ms ? { text: ms.text, at: fmtTs(ms.created_at), basis: ms.input } : null };
++  const cc = await run(db().from('target_ai_notes').select('*').eq('target_id', target.target_id).eq('kind', CONCEPT_KIND).order('id', { ascending: false })).catch(() => []);
++  return { ok: true, concept: cc.map((n) => ({ text: n.text, at: fmtTs(n.created_at), basis: n.input })), moving: mv.map((n) => ({ text: n.text, at: fmtTs(n.created_at), basis: n.input })), cats: INFO_CATS, items: rows.filter((n) => n.kind === INFO_KIND).map(infoRow).reverse(), feedback: fb ? { text: fb.text, at: fmtTs(fb.created_at), basis: fb.input } : null, master: ms ? { text: ms.text, at: fmtTs(ms.created_at), basis: ms.input } : null };
+ }
+ async function addTargetInfo(body) {
+-  const target = await ownedTarget(body.memberId, body.targetId);
+-  if (!target) return { error: '본인 담당의 섭외자가 아닙니다.' };
++  const target = await roomEditableTarget(body.memberId, body.targetId);
++  if (!target) return { error: '담당 교사이거나 이 섭외자 피드백방에 초대된 분만 쓸 수 있어요.' };
+   const text = str(body.text).slice(0, 2000);
+   if (!text) return { error: '내용을 적어 주세요.' };
+   // 10/30(사용자): 한 정보에 분류 여러 개(종합) — cats 배열(옛 앱은 cat 하나). 저장은 '가족, 고민·필요'처럼
+@@ -727,8 +744,8 @@
+   return { ok: true, item: infoRow(row) };
+ }
+ async function deleteTargetInfo(body) {
+-  const target = await ownedTarget(body.memberId, body.targetId);
+-  if (!target) return { error: '본인 담당의 섭외자가 아닙니다.' };
++  const target = await roomEditableTarget(body.memberId, body.targetId);
++  if (!target) return { error: '담당 교사이거나 이 섭외자 피드백방에 초대된 분만 쓸 수 있어요.' };
+   await run(db().from('target_ai_notes').delete().eq('id', Number(body.id)).eq('target_id', target.target_id).eq('kind', INFO_KIND));
+   return { ok: true };
+ }
+@@ -737,8 +754,8 @@
+ const MASTER_KIND = 'AI 종합 피드백';
+ async function targetMasterFeedback(body) {
+   const mid = str(body.memberId);
+-  const target = await ownedTarget(mid, body.targetId);
+-  if (!target) return { error: '본인 담당의 섭외자가 아닙니다.' };
++  const target = await roomEditableTarget(mid, body.targetId);
++  if (!target) return { error: '담당 교사이거나 이 섭외자 피드백방에 초대된 분만 쓸 수 있어요.' };
+   const [d, notes] = await Promise.all([
+     targetDossier(target, mid),
+     run(db().from('target_ai_notes').select('kind').eq('target_id', target.target_id)).catch(() => []),
+@@ -773,8 +790,8 @@
+ const MOVING_KIND = 'AI 감동주기 방법';
+ async function targetMovingFeedback(body) {
+   const mid = str(body.memberId);
+-  const target = await ownedTarget(mid, body.targetId);
+-  if (!target) return { error: '본인 담당의 섭외자가 아닙니다.' };
++  const target = await roomEditableTarget(mid, body.targetId);
++  if (!target) return { error: '담당 교사이거나 이 섭외자 피드백방에 초대된 분만 쓸 수 있어요.' };
+   const d = await targetDossier(target, mid);
+   if (!d.acts.length && !d.info.length) return { error: '아직 모을 기록이 없어요. 활동 기록이나 정보 기록을 먼저 남겨 주세요.' };
+   const goal = goalText(target, '아직 정하지 않음');
+@@ -798,14 +815,58 @@
+   await addTargetAiNote(target.target_id, mid, MOVING_KIND, d.basis, text);
+   return { ok: true, text, at: fmtTs(kstDateTime()), basis: d.basis };
+ }
++// ── 컨셉 짜기 (2026-11-30) ── 사용자: "컨셉 짜기 AI 기능도 같은 등급으로". 쌓인 기록 전부로 다음 만남(상담 아래 = 전도 만남, 상담 이상 = 수업)의
++//   컨셉(주제·분위기·흐름·소품·마무리)을 짜 준다. kind 'AI 컨셉 짜기'.
++const CONCEPT_KIND = 'AI 컨셉 짜기';
++const DEEP_STAGES = ['상담', '복음방', '센터소개', '센터수강'];
++async function targetConceptFeedback(body) {
++  const mid = str(body.memberId);
++  const target = await roomEditableTarget(mid, body.targetId);
++  if (!target) return { error: '담당 교사이거나 이 섭외자 피드백방에 초대된 분만 쓸 수 있어요.' };
++  const d = await targetDossier(target, mid);
++  if (!d.acts.length && !d.info.length) return { error: '아직 모을 기록이 없어요. 활동 기록이나 피드백 기록을 먼저 남겨 주세요.' };
++  const deep = DEEP_STAGES.some((x) => String(target.stage || '').startsWith(x));
++  const goal = goalText(target, '아직 정하지 않음');
++  // 11/30(2차, 사용자): 컨셉이 필요한 사람(인도자·교사·섬김이·협력자)의 기능과 전도 멤버 안에서의 역할을 받아, 이 섭외자에게 맞춘 그 사람의 컨셉
++  const ROLES = ['인도자', '교사', '섬김이', '협력자'];
++  const role = ROLES.includes(str(body.role)) ? str(body.role) : '';
++  const skill = str(body.skill).slice(0, 300), part = str(body.part).slice(0, 300), ask = str(body.ask).slice(0, 500);
++  if (!role) return { error: '컨셉이 필요한 분의 역할(인도자·교사·섬김이·협력자)을 골라 주세요.' };
++  const roleDetail = role === '협력자' ? str(body.roleDetail).slice(0, 200) : '';   // 11/30(3차): 협력자는 구체적인 역할 필수
++  if (role === '협력자' && !roleDetail) return { error: '협력자의 구체적인 역할을 적어 주세요.' };
++  if (!part) return { error: '전도 멤버 안에서의 역할을 적어 주세요.' };
++  const roleText = roleDetail ? `${role}(${roleDetail})` : role;
++  const prompt = [
++    '당신은 교회 전도 팀을 돕는 베테랑 전도 코치입니다. 한 섭외자에게 다가가는 전도 멤버 한 사람의 "컨셉"을 짜 주세요.',
++    '컨셉 = 그 멤버가 섭외자에게 어떤 사람으로, 어떤 결로 다가가고 무엇을 맡는지에 대한 일관된 큰 그림(관계 설정·말투·대화 주제·맡을 일). 섭외자의 성향·관심사·고민·반응에 딱 맞아야 하고, 멤버의 실제 기능·특기를 살려야 합니다.',
++    `- 섭외자: ${target.gender || ''} ${target.age_group || ''} / 지금 단계: ${target.stage || '섭외'}(${deep ? '수업 단계' : '전도 만남 단계'}) / 목표: ${goal}`,
++    `- 컨셉이 필요한 멤버: 역할 ${roleText}${skill ? ` / 기능·특기: ${skill}` : ''} / 전도 멤버 안에서의 역할: ${part}`,
++    ask ? `- 교사가 덧붙인 요청: ${ask}` : '',
++    '',
++    '■ 섭외자에 대해 교사가 파악한 정보(수업 반응 포함 — 가장 중요)', ...(d.info.length ? d.info : ['(없음)']),
++    '■ 활동 기록', ...d.acts,
++    '■ 단계 변경 이력', ...d.history,
++    '■ HEARTS(AI상담)·교관 답변', ...d.coaching,
++    '■ 이전에 받은 AI 피드백', ...d.notes,
++    '',
++    '규칙: 기록에 근거해 이 섭외자에게만 맞게, 이 멤버의 기능을 살려 짧고 바로 쓸 수 있게. 지어낸 사실·일반론·거짓 신분 꾸며내기 금지(실제 기능 안에서 강조점을 잡을 것). 실명 대신 "그분".',
++    '반드시 아래 6개 마크다운 제목을 그대로 쓰고 다른 제목은 추가하지 마세요:',
++    `## 🎯 ${role} 컨셉 한 줄`, '## 🧭 왜 이 컨셉인가 (섭외자 기록 근거)', '## 🤝 섭외자에게 보일 모습과 관계 설정', '## 🛠 기능을 살려 맡을 일', '## 💬 첫만남·대화 예시', '## ⚠️ 지켜야 할 것 (다른 멤버와 겹치지 않게)',
++  ].join(String.fromCharCode(10));
++  const text = await askAiModels(prompt, PLAN_MODELS);
++  if (text.startsWith('⚠️')) return { error: text.replace(/^⚠️\s*/, '') };
++  const basis = [`${roleText}`, skill && `기능 ${skill}`, `멤버 역할 ${part}`].filter(Boolean).join(' · ').slice(0, 200) + ' / ' + d.basis;
++  await addTargetAiNote(target.target_id, mid, CONCEPT_KIND, basis, text);
++  return { ok: true, text, at: fmtTs(kstDateTime()), basis };
++}
+ // ── HEARTS 섭외자 불러오기 (2026-11-05) ── 사용자: "하츠에서 섭외자·수강생 이름을 불러오면 지금까지의 모든 데이터를 총합해
+ //   하츠를 자동으로 돌려주게 — 단타성 한 번의 사실·사건으로만 하는 구조가 아쉽다". AI는 부르지 않고 쌓인 기록만 묶어 준다.
+ //   앱이 이 글(context)을 HEARTS 프롬프트 뒤에 붙여 aiCoach 로 보낸다(aiCoach 의 withPrivacy 가 이름·연락처를 가림).
+ const RP_LABEL = { center: '수강 센터', enroll: '개강', cohortNo: '기수', course: '수강 과정', age: '나이', faith: '신앙', recruitType: '섭외 유형', eduWeekly: '주 교육 횟수' };
+ async function heartsDossier(body) {
+   const mid = str(body.memberId);
+-  const target = await ownedTarget(mid, body.targetId);
+-  if (!target) return { error: '본인 담당의 섭외자가 아닙니다.' };
++  const target = await roomEditableTarget(mid, body.targetId);
++  if (!target) return { error: '담당 교사이거나 이 섭외자 피드백방에 초대된 분만 쓸 수 있어요.' };
+   const d = await targetDossier(target, mid, { acts: 14000, history: 2000, coaching: 8000, notes: 6000, info: 8000 });
+   const p = target.report_profile || {};
+   const prof = Object.entries(RP_LABEL).filter(([k]) => str(p[k])).map(([k, l]) => `${l}: ${str(p[k])}${k === 'enroll' && /^\d+$/.test(str(p[k])) ? '월' : ''}`);
+@@ -832,8 +893,8 @@
+ }
+ /** 10/30(사용자: "누적 교육 제목이 밖에 안 보인다"): 사람 화면에서 바로 누적 교육 제목 목록을 고친다(추가·빼기). */
+ async function setTargetLessons(body) {
+-  const target = await ownedTarget(body.memberId, body.targetId);
+-  if (!target) return { error: '본인 담당의 섭외자가 아닙니다.' };
++  const target = await roomEditableTarget(body.memberId, body.targetId);
++  if (!target) return { error: '담당 교사이거나 이 섭외자 피드백방에 초대된 분만 쓸 수 있어요.' };
+   const lessons = (Array.isArray(body.lessons) ? body.lessons : []).slice(-60)
+     .map((l) => ({ date: str(l && l.date).slice(0, 10) || kstDate(), title: str(l && l.title).slice(0, 120) })).filter((l) => l.title);
+   const p = { ...(target.report_profile || {}), lessons };
+@@ -843,8 +904,8 @@
+ /** 모은 정보 + 그 사람 기록 전부로 AI 피드백: 이 사람은 어떤 사람인가 / 마음을 여는 열쇠 / 다음 만남 대화 주제 / 조심할 점 / 더 알아볼 것. */
+ async function targetInfoFeedback(body) {
+   const mid = str(body.memberId);
+-  const target = await ownedTarget(mid, body.targetId);
+-  if (!target) return { error: '본인 담당의 섭외자가 아닙니다.' };
++  const target = await roomEditableTarget(mid, body.targetId);
++  if (!target) return { error: '담당 교사이거나 이 섭외자 피드백방에 초대된 분만 쓸 수 있어요.' };
+   const d = await targetDossier(target, mid);
+   if (!d.info.length) return { error: '파악한 정보를 한 줄 이상 적어 주세요.' };
+   const prompt = [
+@@ -871,5 +932,5 @@
+   getTargetStageDistribution, getActivityItemDistribution, getKeyStageCount,
+   addTarget, getTargets, getMyTargets: getTargets, updateTarget, updateTargetStage: updateTarget,
+   getTargetJournal, deleteTarget, planCohortLead, writeCaseDraft, getTargetFile,
+-  getTargetInfo, addTargetInfo, deleteTargetInfo, targetInfoFeedback, setTargetLessons, targetMasterFeedback, targetMovingFeedback, heartsDossier,
++  getTargetInfo, addTargetInfo, deleteTargetInfo, targetInfoFeedback, setTargetLessons, targetMasterFeedback, targetMovingFeedback, targetConceptFeedback, heartsDossier,
+ };
+diff -ruN --strip-trailing-cr -x node_modules -x .vercel -x next-app -x assets -x '*.jpg' -x '*.png' a/server/lib/auth.js b/server/lib/auth.js
+--- a/server/lib/auth.js	2026-11-30 19:16:11.574305500 +0900
++++ b/server/lib/auth.js	2026-11-30 19:16:13.318639100 +0900
+@@ -50,10 +50,12 @@
+ export const GUEST_ACTIONS = new Set([
+   'getTargetRoom', 'sendRoomMessage', 'roomFileUpload', 'pinRoomMessage', 'deleteRoomMessage',
+   'leaveRoom', 'getRoomRecords', 'getLessonPlan', 'listMyRooms', 'joinRoomByCode',
++  // 11/30: 피드백방 공동 편집(비교사 손님도) — 각 action이 손님의 방(roomId)과 섭외자가 같은지 다시 확인
++  'saveLessonPlan', 'getTargetInfo', 'addTargetInfo', 'deleteTargetInfo', 'targetInfoFeedback', 'targetMasterFeedback', 'targetMovingFeedback', 'targetConceptFeedback', 'getTargetFile',
+ ]);
+ export const EDUCATION_ONLY_ACTIONS = new Set(['getMyExcused', 'submitMyExcused', 'cancelMyExcused']);
+ export const CRON_ACTIONS = new Set([
+   'backupNow', 'attAutoSummary', 'vtAuto', 'tierAutoRest', 'tsNewsSend', 'tsRoomHealth',
+   'tsDailySummary', 'tsActivitySummary', 'tsEveningSummary', 'tsNoonSummary', 'tsStatusSummary',
+-  'tsStatus', 'tsTest', 'tsTestRoom', 'tsEduAttTest', 'tsEduAttSend', 'tsJungjinTest',
++  'tsStatus', 'tsTest', 'tsTestRoom', 'tsEduAttTest', 'tsEduAttSend', 'tsJungjinTest', 'dailyBread',
+ ]);
+diff -ruN --strip-trailing-cr -x node_modules -x .vercel -x next-app -x assets -x '*.jpg' -x '*.png' a/server/lib/daily-bread.js b/server/lib/daily-bread.js
+--- a/server/lib/daily-bread.js	1970-01-01 09:00:00.000000000 +0900
++++ b/server/lib/daily-bread.js	2026-11-30 19:16:13.340751500 +0900
+@@ -0,0 +1,106 @@
++// 11/19(사용자): '내일의양식' 텔레그램 방에 매일 오후 2시 한 번 — **다음 날** 것을 하루 전에 올린다(19일 14시 → 20일 글).
++//   날짜와 잠언 장(그 다음 날의 일 = 장, 잠언 31장)만 바뀌고 나머지 글은 그대로.
++//   봇 = 교사광장 도우미(ATT_BOT_TOKEN, 그 방에 들어가 있음). 하루 한 번은 cohort_summary_log '#daily-bread'로 지킨다.
++//   늦게 돌아도 저녁 8시가 지나면 그날 것은 보내지 않는다(밤에 엉뚱하게 올라가지 않게).
++// 11/19 2차(사용자): 미리캔버스 '생명의 어록' 카드가 server/assets/daily-bread/YYYY-MM-DD.jpg 에 있으면
++//   그 사진에 글을 설명(caption)으로 붙여 한 메시지로 올린다. 사진이 없는 날은 예전처럼 글만.
++import fs from 'node:fs';
++import path from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { db } from './db.js';
++import { kstDate, kstDateTime } from './util.js';
++
++const CARD_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'daily-bread');
++const cardPath = (date) => path.join(CARD_DIR, date + '.jpg');
++
++export const BREAD_CHAT_ID = '-1004481209815';   // 내일의양식
++const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
++
++/** 'YYYY-MM-DD' → 올릴 글(텔레그램 HTML — 글에 <,>,& 를 새로 넣으면 이스케이프할 것). 신(新)년 = 서기 - 1983 (2026 = 신 43). */
++export function breadText(date) {
++  const [y, m, d] = date.split('-').map(Number);
++  const wd = WEEK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
++  const link = 'https://wordsquare.org/bible-forest/bible/' + encodeURIComponent('잠' + d);
++  return [
++    `신 ${y - 1983}. ${m}. ${d}.(${wd})`,
++    '🍒시온공부방-오늘의 양식 10문제 풀기',
++    'https://zion-study-room.vercel.app/',
++    '📣암호: 144000-12000',
++    `🌐<a href="${link}">잠언 ${d}장 읽기</a>`,   // 11/19(사용자): 주소를 풀어 쓰지 말고 글자에 링크
++    '← 누르면 링크로 이동',
++    '◽️ 도마지파 교육부',
++  ].join('\n');
++}
++
++/** date = 글에 들어갈 날. 카드 사진이 있으면 사진+설명, 없으면 글만. */
++async function send(text, date) {
++  const token = process.env.ATT_BOT_TOKEN;
++  if (!token) throw new Error('ATT_BOT_TOKEN 없음');
++  const file = date && cardPath(date);
++  let r;
++  if (file && fs.existsSync(file)) {
++    const fd = new FormData();
++    fd.append('chat_id', BREAD_CHAT_ID);
++    fd.append('caption', text);
++    fd.append('parse_mode', 'HTML');
++    fd.append('photo', new Blob([fs.readFileSync(file)], { type: 'image/jpeg' }), date + '.jpg');
++    r = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: fd });
++  } else {
++    r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
++      method: 'POST', headers: { 'Content-Type': 'application/json' },
++      body: JSON.stringify({ chat_id: BREAD_CHAT_ID, text, parse_mode: 'HTML' }),
++    });
++  }
++  const j = await r.json().catch(() => ({}));
++  if (!j.ok) throw new Error(j.description || String(r.status));
++  return j.result.message_id;
++}
++
++// 11/19 4차(사용자): 매주 월요일 한 주치 카드를 한꺼번에 올리게 됨 → 글에 들어갈 날짜별로 '올림' 기록('#daily-bread-sent', date = 글의 날).
++//   오후 2시 자동 글은 그 날짜가 이미 올라갔으면 건너뜀(같은 카드 두 번 방지).
++async function alreadySent(date) {
++  const { data } = await db().from('cohort_summary_log').select('id').eq('cohort_id', '#daily-bread-sent').eq('date', date).limit(1);
++  return !!(data && data.length);
++}
++async function markSent(date, messageId) {
++  await db().from('cohort_summary_log').insert({ cohort_id: '#daily-bread-sent', kind: '내일의양식', ref_id: String(messageId), date, sent_at: kstDateTime() });
++}
++
++/** 5분마다(attAutoSummary): 14:00~20:00 사이 첫 틱에 하루 한 번, 내일 날짜 글. 중복 기록 date = 올린 날. */
++export async function dailyBreadTick() {
++  const hm = kstDateTime().slice(11, 16);
++  if (hm < '14:00' || hm >= '20:00') return null;
++  const date = kstDate();
++  const { error } = await db().from('cohort_summary_log').insert({ cohort_id: '#daily-bread', kind: '내일의양식', ref_id: BREAD_CHAT_ID, date, sent_at: kstDateTime() });
++  if (error) return null;   // 오늘 이미 보냄
++  const [y, m, d] = date.split('-').map(Number);
++  const next = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);   // 내일 날짜(글에 들어갈 날)
++  if (await alreadySent(next)) return { date, for: next, skipped: '이미 올림(주간 묶음 등)' };
++  try { const messageId = await send(breadText(next), next); await markSent(next, messageId); return { date, for: next, messageId }; }
++  catch (e) {
++    await db().from('cohort_summary_log').delete().eq('cohort_id', '#daily-bread').eq('date', date);   // 다음 5분에 다시
++    return { date, error: e.message };
++  }
++}
++
++// 관리용(운영 키): { action:'dailyBread', key, op:'preview'|'edit'|'send', date:'YYYY-MM-DD'(글에 들어갈 날), messageId? }
++//   edit = 이미 올린 '글만' 메시지(messageId)를 지금 양식으로 고침(새 글을 올리지 않음). send = 그 날 것을 지금 올림.
++async function dailyBread(body) {
++  if (!process.env.TEACHERSQUARE_CRON_KEY || body.key !== process.env.TEACHERSQUARE_CRON_KEY) return { error: '권한이 없습니다.' };
++  const date = String(body.date || kstDate());
++  const text = breadText(date);
++  if (body.op === 'send') {   // 지금 바로 올림. 이미 올린 날은 force 없으면 막음
++    if (!body.force && await alreadySent(date)) return { error: date + ' 은(는) 이미 올렸습니다(force:true 로 다시).' };
++    const messageId = await send(text, date); await markSent(date, messageId);
++    return { ok: true, photo: fs.existsSync(cardPath(date)), messageId };
++  }
++  if (body.op === 'mark') { await markSent(date, body.messageId || 'manual'); return { ok: true }; }   // 손으로 올린 날을 기록만
++  if (body.op !== 'edit') return { text, photo: fs.existsSync(cardPath(date)), sent: await alreadySent(date) };
++  const r = await fetch(`https://api.telegram.org/bot${process.env.ATT_BOT_TOKEN}/editMessageText`, {
++    method: 'POST', headers: { 'Content-Type': 'application/json' },
++    body: JSON.stringify({ chat_id: BREAD_CHAT_ID, message_id: Number(body.messageId), text, parse_mode: 'HTML' }),
++  });
++  const j = await r.json().catch(() => ({}));
++  return j.ok ? { ok: true } : { error: j.description || String(r.status) };
++}
++export default { dailyBread };
+diff -ruN --strip-trailing-cr -x node_modules -x .vercel -x next-app -x assets -x '*.jpg' -x '*.png' a/server/lib/education-access.js b/server/lib/education-access.js
+--- a/server/lib/education-access.js	2026-11-30 19:16:11.587822300 +0900
++++ b/server/lib/education-access.js	2026-11-30 19:16:13.288948000 +0900
+@@ -11,6 +11,22 @@
+   if (!isOwner(actor.nid)) throw new AccessError('앱 관리자만 담당자를 지정하거나 새 교육을 만들 수 있어요.');
+   return actor;
+ };
++// 11/30(총무님 지시): 새 교육(날짜 모임·정기 교육) 만들기를 맡은 관리자. 만든 교육은 그 사람에게 출석·보고 권한이 자동 위임된다.
++// 담당자 지정·과정(cohort) 생성·연결은 계속 앱 관리자만 한다.
++const EDUCATION_CREATOR_NIDS = new Set(['<담당 관리자 고유번호 — 운영본 참고>']);
++const plainNid = nid => String(nid || '').replace(/\D/g, '').replace(/^0+/, '');
++export const isEducationCreator = nid => isOwner(nid) || EDUCATION_CREATOR_NIDS.has(plainNid(nid));
++export const requireEducationCreator = () => {
++  const actor = requireActor();
++  if (!isEducationCreator(actor.nid)) throw new AccessError('새 교육은 앱 관리자나 지정된 담당자만 만들 수 있어요.');
++  return actor;
++};
++/** 지정 담당자가 새로 만든 교육을 계속 관리할 수 있게 출석·보고 권한을 준다(앱 관리자는 이미 전부라 넘어간다). */
++export async function grantCreatedEducation(type, id, actor = requireActor()) {
++  if (isOwner(actor.nid)) return;
++  const nid = plainNid(actor.nid);
++  await run(db().from('education_delegations').upsert({ scope_type: type, scope_id: id, nid, permissions: ['attendance', 'reports'], revoked: false, actor_nid: nid, updated_at: new Date().toISOString() }, { onConflict: 'scope_type,scope_id,nid' }));
++}
+ export async function educationGrants(actor = requireActor()) {
+   if (isOwner(actor.nid)) return null;
+   if (!(await isAdmin(actor.nid))) return [];
+diff -ruN --strip-trailing-cr -x node_modules -x .vercel -x next-app -x assets -x '*.jpg' -x '*.png' a/server/lib/gemini.js b/server/lib/gemini.js
+--- a/server/lib/gemini.js	2026-11-30 19:16:11.578309600 +0900
++++ b/server/lib/gemini.js	2026-11-30 19:16:13.308616200 +0900
+@@ -32,6 +32,11 @@
+         .or(`creator_nid.eq.${nid},leader_nid.eq.${nid},helper_nid.eq.${nid}`).limit(1000));
+       rows.forEach((r) => add(r.target_name));
+     }
++    // 11/30: 피드백방에 초대된 분(담당 아님)이 불러도 그 섭외자 이름은 가림
++    if (body && body.targetId) {
++      const tr = await run(db().from('targets').select('target_name').eq('target_id', String(body.targetId)).limit(1));
++      tr.forEach((r) => add(r.target_name));
++    }
+   } catch (e) { console.log('AI 가명 처리 이름 읽기 실패: ' + e.message); }
+   const list = [...names].sort((a, b) => b.length - a.length);
+   return privacy.run({ list, map: new Map() }, fn);
+diff -ruN --strip-trailing-cr -x node_modules -x .vercel -x next-app -x assets -x '*.jpg' -x '*.png' a/server/registry.js b/server/registry.js
+--- a/server/registry.js	2026-11-30 19:16:11.616518300 +0900
++++ b/server/registry.js	2026-11-30 19:16:13.275270300 +0900
+@@ -38,10 +38,12 @@
+ import eduRosterAdmin from './actions/edu-roster-admin.js';
+ import eduExcused from './actions/edu-excused.js';
+ import eduMgmt from './actions/edu-mgmt.js';
++import dailyBread from './lib/daily-bread.js';   // 11/19 내일의양식 방 글 관리(11/30 되살림)
+ import eduExcusedSelf from './actions/edu-excused-self.js';   // 11/16 공무 본인 신고   // 2026-11-16 교육 관리(화전단·목사교) — 기본 꺼짐 EDU_MGMT_ENABLED
+ 
+ export const actions = {
+   ...pilot,
++  ...dailyBread,
+   ...roster,
+   ...directory,
+   ...rosterAdmin,
+@@ -86,7 +88,7 @@
+ // 11/4 개인정보: AI(제미나이)를 부르는 기능은 요청한 교사의 섭외자 이름을 '섭외자A·B…'로 가려서 보낸다(lib/gemini.js withPrivacy).
+ import { withPrivacy } from './lib/gemini.js';
+ const AI_ACTIONS = ['generateContent', 'getActivityFeedback', 'analyzeDistrictData', 'aiCoach',
+-  'planCohortLead', 'writeCaseDraft', 'targetInfoFeedback', 'targetMasterFeedback'];
++  'planCohortLead', 'writeCaseDraft', 'targetInfoFeedback', 'targetMasterFeedback', 'targetConceptFeedback', 'targetMovingFeedback'];
+ for (const name of AI_ACTIONS) {
+   const fn = actions[name];
+   if (fn) actions[name] = (body) => withPrivacy(body || {}, () => fn(body));
+diff -ruN --strip-trailing-cr -x node_modules -x .vercel -x next-app -x assets -x '*.jpg' -x '*.png' a/shared/lesson-plan-ui.mjs b/shared/lesson-plan-ui.mjs
+--- a/shared/lesson-plan-ui.mjs	2026-11-30 19:16:11.625528100 +0900
++++ b/shared/lesson-plan-ui.mjs	2026-11-30 19:16:13.184014500 +0900
+@@ -5,7 +5,8 @@
+ })[char]);
+ let nextFormId = 0;
+ 
+-export function mountLessonPlan(root, { targetId, view, request, onSaved }) {
++export function mountLessonPlan(root, { targetId, view, word, request, onSaved }) {
++  const planWord = word || '수업 계획';   // 11/30: 상담 아래 = 전도 계획
+   if (!document.querySelector('link[data-lesson-plan]')) {
+     const style = document.createElement('link');
+     style.rel = 'stylesheet';
+@@ -54,12 +55,14 @@
+       </form>` : item ? `<dl>${details}</dl><p class="lp-note">${escape(item.by)} · ${escape(item.at)}</p>` : details}
+     </div>` : `<p class="lp-note">${canEdit ? '날짜를 누르면 수업 계획을 작성하거나 수정할 수 있어요. 저장한 계획은 피드백방에서 볼 수 있어요.' : '날짜를 누르면 그날 수업 계획을 볼 수 있어요.'}</p>`;
+     const monthItems = [...items.values()].filter(item => item.date.startsWith(month + '-'));
+-    const list = monthItems.length ? `<div class="lp-list"><h5>🗂 ${number}월 계획 ${monthItems.length}건</h5>${monthItems.map(item =>
+-      `<button type="button" class="lp-row" data-lp-date="${escape(item.date)}" ${working ? 'disabled' : ''}>
+-        <b>${number}/${Number(item.date.slice(8))}</b> ${escape(item.title || '(제목 없음)')}${item.goal ? `<small>${escape(item.goal)}</small>` : ''}</button>`).join('')}</div>` : '';
++    // 11/30(사용자): 달마다 목록 대신 모든 달을 모은 '누적 활동 내용'(날짜순)
++    const allItems = [...items.values()].sort((a, b) => a.date.localeCompare(b.date));
++    const list = allItems.length ? `<div class="lp-list"><h5>📚 누적 활동 내용 ${allItems.length}건</h5>${allItems.map(item =>
++      `<button type="button" class="lp-row" data-lp-date="${escape(item.date)}" data-lp-go="${escape(item.date.slice(0, 7))}" ${working ? 'disabled' : ''}>
++        <b>${Number(item.date.slice(5, 7))}/${Number(item.date.slice(8))}</b> ${escape(item.title || '(제목 없음)')}${item.goal ? `<small>${escape(item.goal)}</small>` : ''}</button>`).join('')}</div>` : '';
+     root.innerHTML = `<section class="lp" aria-label="수업 계획표">
+       <div class="lp-hd"><button type="button" data-lp-month="-1" aria-label="이전 달" ${working ? 'disabled' : ''}>‹</button>
+-        <b>${year}년 ${number}월 수업 계획표</b><button type="button" data-lp-month="1" aria-label="다음 달" ${working ? 'disabled' : ''}>›</button></div>
++        <b>${number}월 ${planWord}표</b><button type="button" data-lp-month="1" aria-label="다음 달" ${working ? 'disabled' : ''}>›</button></div>
+       <div class="lp-grid">${LESSON_WEEKDAYS.map(day => `<span class="lp-wd">${day}</span>`).join('')}${blanks}${days}</div>
+       ${selected}${error ? `<p class="lp-error" role="alert">${escape(error)}</p>` : ''}${notice ? `<p class="lp-note" role="status">${notice}</p>` : ''}${list}</section>`;
+   }
+@@ -95,7 +98,7 @@
+       const fields = Object.fromEntries(LESSON_FIELDS.map(([key]) => [key, draft?.[key] ?? items.get(date)?.[key] ?? '']));
+       receive(await request('saveLessonPlan', { ...fields, targetId, date, remove }));
+       draft = null;
+-      notice = remove ? '이날 계획을 지웠어요.' : '수업 계획을 저장했어요.';
++      notice = remove ? '이날 계획을 지웠어요.' : `${planWord}을 저장했어요.`;
+       if (active) onSaved?.(items.size);
+     } catch (failure) {
+       error = failure.message || '저장하지 못했어요.';
+@@ -118,6 +121,7 @@
+         date = '';
+       } else if (button.dataset.lpDate !== date) {
+         date = button.dataset.lpDate;
++        if (button.dataset.lpGo && button.dataset.lpGo !== month) month = button.dataset.lpGo;
+       } else return;
+       draft = null;
+       confirmRemove = false;
+diff -ruN --strip-trailing-cr -x node_modules -x .vercel -x next-app -x assets -x '*.jpg' -x '*.png' a/shared/lesson-plan.css b/shared/lesson-plan.css
+--- a/shared/lesson-plan.css	2026-11-30 19:16:11.634693800 +0900
++++ b/shared/lesson-plan.css	2026-11-30 19:16:13.180005800 +0900
+@@ -32,3 +32,27 @@
+ .lp-note,.lp-error { font-size:13px; margin:8px 0 0; }
+ .lp-note { color:#596274; }
+ .lp-error { color:#ad252e; }
++/* 11/30(사용자): 수업 계획표 달력이 눈에 확 들어오게 + 아래 '○월 계획 N건' 목록은 따로 구분 */
++.lp { border:2.5px solid #00AE82; border-radius:18px; padding:0 0 14px; overflow:hidden; box-shadow:0 4px 14px rgba(0,120,90,.13); }
++.lp-hd { margin:0 0 10px; padding:12px 12px; background:linear-gradient(135deg,#00AE82,#00936E); }
++.lp-hd b { font-size:18px; color:#fff; letter-spacing:-.03em; }
++.lp-hd button { background:rgba(255,255,255,.22); color:#fff; }
++.lp-grid { gap:4px; padding:0 10px; }
++.lp-wd { font-size:14px; font-weight:900; color:#374151; padding:4px 0 6px; border-bottom:2px solid #00AE82; margin-bottom:2px; }
++.lp-wd:nth-child(1) { color:#D94040; } .lp-wd:nth-child(7) { color:#2F6FDE; }
++.lp-d { min-height:62px; background:#fff; border-color:#E5E7EB; }
++.lp-d strong { font-size:13px; }
++.lp-d.today { border:2px solid #FF7A1A; }
++.lp-d.today strong { color:#FF7A1A; }
++.lp-d.has { background:#00AE82; border-color:#00936E; box-shadow:0 2px 5px rgba(0,147,110,.3); }
++.lp-d.has strong, .lp-d.has i { color:#fff; }
++.lp-day, .lp > .lp-note, .lp > .lp-error { margin-left:10px; margin-right:10px; }
++.lp-list { margin:16px 10px 0; padding:12px; border-radius:14px; background:#F3F6F9; border:1.5px solid #D5DEE7; }
++.lp-list h5 { display:inline-block; margin:0 0 10px; padding:6px 14px; border-radius:999px; background:#0B4D3A; color:#fff; font-size:14.5px; }
++.lp-row { display:flex; align-items:flex-start; gap:10px; background:#fff; border:1px solid #E1E7EE; box-shadow:0 1px 2px rgba(0,0,0,.04); }
++.lp-row b { flex-shrink:0; min-width:46px; padding:3px 0; border-radius:8px; background:#E6F7F1; color:#007553; text-align:center; font-size:13px; margin:0; }
++.lp-row small { margin-top:2px; }
++/* 11/30(2차, 사용자): 계획 목록 = 제목 한 줄(날짜 칩 + 제목), 그 아래 요약(옆 칸으로 갈라지지 않게) */
++.lp-row { display:block; padding:10px 12px; }
++.lp-row b { display:inline-block; min-width:0; padding:2px 8px; margin:0 6px 0 0; vertical-align:1px; }
++.lp-row small { display:block; margin-top:5px; padding-top:5px; border-top:1px dashed #E1E7EE; }
