@@ -49,3 +49,10 @@
 - 13 세부: `sectionLines(..., withCame=true)`(지역 방 = 그대로, `kyoTexts`만 false) · `deptListTexts` 참석자 줄 삭제 · `buildJungjinReport` 참석자 줄은 월요모임만 · `kyoRoomText` 참석자 줄 삭제 · 화전단 `regionTexts`(부서 전체 방에 모아 보내는 지역 글)는 정상 출석자 이름 없이(지각자 이름은 남김). 지역 방 글은 화전단·목사교 모두 출석자 이름 그대로.
 - 13 검증: 11/24 화전단·11/26 목사교 최종을 발송 없이 생성. 지역 방 외 참석자 명단 0, 지역 방 참석자 명단 유지(화전단 41·목사교 56 블록).
 - **W-001(Codex) 파일과 겹침.** Codex가 3일간 배포·푸시가 없고 12/1(화) 화전단 전에 운영자가 직접 지시해서 운영 최신본 위에 최소 변경으로 반영했다. **Codex 다음 후보에 위 patch와 #10(장로회 2줄)을 포함해 주세요.**
+
+## 2026-11-29~30 (Claude, 운영자 요청)
+
+| # | 시각(KST) | 표·설정 | 내용 | 이유 | 되돌리기 |
+|---|---|---|---|---|---|
+| 14 | 11/29 | Vercel env `EDU_ATTENDANCE_TEST_CHAT`(Production) = 나만의 교사광장 시험 방 | `dpl_31h23x…` 소스 그대로 redeploy | 교육 출석 글 시험 방 발송(`tsEduAttTest`)이 이 값이 없어 거절됨 | env 삭제 후 재배포 |
+| 15 | 11/30 | Vercel 배포 `dpl_4mSWYcbMWMzPwBb8S92nknZwYhZJ` | 직전 운영 소스 + `app.html` `actAdHtml()` 첫 줄 `return ''`, `next-app/.../ActivityAds.tsx` `return null` | 운영자: '교사님! 지금 어서 피드백방을 만드세요' 알림판(내 활동 보고·피드백방 탭 위) 없앰. 섭외자 칸의 '피드백방을 만드세요' 단추는 그대로 | 이전 운영 배포 promote |
