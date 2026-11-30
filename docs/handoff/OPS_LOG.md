@@ -74,3 +74,4 @@
 | 26 | 11/30 | Vercel 배포 `dpl_HWQX8hkLg4CWVxTJK372jsGTEYgA` | `app.html` 달력: 오늘 단추 숨김, 요일 크게, 일정 칩 강조, 달력 장식 전구→캔디케인 줄. PC(1024px 이상): 월 제목 30px, 요일 17px, 칩 13px, 부서 탭 전체 이름(전도부·교역자·자문회·장년회·부녀회·청년회) 50px 두께. 폰은 한 글자 탭 그대로 | 운영자 요청 | `dpl_4HzT…` promote |
 | 27 | 11/30 | Vercel 배포 `dpl_6bBQxm3nPy2ChJRBgjkRSe3a9UV7` | `app.html` 피드백방: 재보고 = 머리줄 아래 전체 폭 주황 띠(최근 기록 날짜 표시), 사례로 남기기 = 종합 피드백 뒤 맨 끝 탭(AI 표시, 담당 교사만) | 운영자 요청 | `dpl_HWQX…` promote |
 | 28 | 11/30 | Vercel 배포 `dpl_A8F8yJMD25mABTyeQ4HS6Va7sVN7` | **사고 수정**: #26(`dpl_HWQX…`)에서 달력 장식 CSS 한 줄의 닫는 `}` 누락 → 그 뒤 스타일(광장·피드백방·섭외자 칸 등) 깨짐. 규칙 닫고 옛 전구 규칙 정리, style 4개 괄호 균형 확인 | 운영자 신고 "디자인 깨짐" | — |
+| 29 | 11/30 | Vercel 배포 `dpl_8DKzGE1zTVxExUPtqRiMp2S2ass8` | `app.html` 폰 일정 탭 좌우 흔들림: `html, body`·`#appSections` 가로 넘침 숨김, `#sec-calendar` overflow-x:clip, 입장 인사(.xm-hi) 화면 폭 안으로 | 운영자 신고 | `dpl_A8F8…` promote |
