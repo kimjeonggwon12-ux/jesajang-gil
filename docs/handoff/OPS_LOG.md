@@ -70,3 +70,4 @@
 
 - 참고: 15:28 다른 Claude 세션(user-3e)이 크리스마스 장식 배포 `dpl_B8kK…`(별도 script: 고정 전구·캔버스 눈·트리)를 했으나 15:29 `dpl_kHut…`부터 이 세션 소스로 덮임. 그 세션이 손 뗌, 이 세션의 `html.xm` 장식만 유지.
 | 24 | 11/30 | Vercel 배포 `dpl_62SwDMrFZNF7JrvjgeNZcbB9EEec` | `app.html` 광장 달력 옆 '⭐ 이번 주 일정' 칸(`.pz-week`) 숨김 → 달력 전체 폭 | 운영자 요청 | `dpl_Fj7H…` promote |
+| 25 | 11/30 | Vercel 배포 `dpl_4HzTxsfWdo2E98ppkNQhVVeNENyi` | `app.html` 피드백방 초대 탭: 초대 링크 만들기 맨 위+안내 아래 → 이름으로 초대(설명 뺌) → 초대할 분(아직 안 들어온 인교섬협) 노란 상자 → 이 방에 있는 분 진한 제목 줄 | 운영자 요청 | `dpl_62Sw…` promote |
