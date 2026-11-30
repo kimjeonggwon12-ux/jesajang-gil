@@ -72,3 +72,4 @@
 | 24 | 11/30 | Vercel 배포 `dpl_62SwDMrFZNF7JrvjgeNZcbB9EEec` | `app.html` 광장 달력 옆 '⭐ 이번 주 일정' 칸(`.pz-week`) 숨김 → 달력 전체 폭 | 운영자 요청 | `dpl_Fj7H…` promote |
 | 25 | 11/30 | Vercel 배포 `dpl_4HzTxsfWdo2E98ppkNQhVVeNENyi` | `app.html` 피드백방 초대 탭: 초대 링크 만들기 맨 위+안내 아래 → 이름으로 초대(설명 뺌) → 초대할 분(아직 안 들어온 인교섬협) 노란 상자 → 이 방에 있는 분 진한 제목 줄 | 운영자 요청 | `dpl_62Sw…` promote |
 | 26 | 11/30 | Vercel 배포 `dpl_HWQX8hkLg4CWVxTJK372jsGTEYgA` | `app.html` 달력: 오늘 단추 숨김, 요일 크게, 일정 칩 강조, 달력 장식 전구→캔디케인 줄. PC(1024px 이상): 월 제목 30px, 요일 17px, 칩 13px, 부서 탭 전체 이름(전도부·교역자·자문회·장년회·부녀회·청년회) 50px 두께. 폰은 한 글자 탭 그대로 | 운영자 요청 | `dpl_4HzT…` promote |
+| 27 | 11/30 | Vercel 배포 `dpl_6bBQxm3nPy2ChJRBgjkRSe3a9UV7` | `app.html` 피드백방: 재보고 = 머리줄 아래 전체 폭 주황 띠(최근 기록 날짜 표시), 사례로 남기기 = 종합 피드백 뒤 맨 끝 탭(AI 표시, 담당 교사만) | 운영자 요청 | `dpl_HWQX…` promote |
