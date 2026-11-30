@@ -79,3 +79,4 @@
 | 31 | 11/30 15:54~55 | Vercel 배포 `dpl_GpMoy…`·`dpl_4x9Za…` (**다른 Claude 세션 system32-8e**) | 로컬 vercel-supabase HEAD(7f1db20)로 "앱 이름 공모" 삭제 배포 → 운영 최신 소스(오늘 변경·server 전부)를 2~3분 덮음 | — | 15:57 `dpl_4C6d…`(이 세션 최신본)로 복구 |
 | 32 | 11/30 | Vercel 배포 `dpl_E5dsEF9EhfPcrL5MoaXkELwoiaDh` | 최신본에 "앱 이름 공모" 삭제 옮김(자리 2줄·이름 공모 탭·첫 불러오기 뺌, renderContest 자리 없으면 멈춤) | 운영자 요청(다른 세션 작업) | `dpl_4C6d…` promote |
 | 33 | 11/30 | Vercel 배포 `dpl_C1ABUq2XAxSGhzqF54XFEizdtFV1` | 피드백방 HEARTS 탭 되살림(#30 되돌림), 대신 아래 탭·PC 메뉴의 AI상담 숨김(기능 그대로) | 운영자 정정 | `dpl_E5ds…` promote |
+| 34 | 11/30 | Vercel 배포 `dpl_3gQ9rTsXtdVuX5bpx6PHxHvZf99z` | `shared/lesson-plan.css` 수업 계획표 달력 강조(초록 테두리·머리 띠·요일 크게·계획 있는 날 초록 칸·오늘 주황), "○월 계획 N건" 목록 회색 상자·날짜 칩으로 구분 / `app.html` 재보고 큰 주황 단추 카드(빛남), "새 보고 쓰기" → "새 등록" | 운영자 요청 | `dpl_C1AB…` promote |
