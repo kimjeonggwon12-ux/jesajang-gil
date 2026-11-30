@@ -82,3 +82,5 @@
 | 34 | 11/30 | Vercel 배포 `dpl_3gQ9rTsXtdVuX5bpx6PHxHvZf99z` | `shared/lesson-plan.css` 수업 계획표 달력 강조(초록 테두리·머리 띠·요일 크게·계획 있는 날 초록 칸·오늘 주황), "○월 계획 N건" 목록 회색 상자·날짜 칩으로 구분 / `app.html` 재보고 큰 주황 단추 카드(빛남), "새 보고 쓰기" → "새 등록" | 운영자 요청 | `dpl_C1AB…` promote |
 | 35 | 11/30 | Vercel 배포 `dpl_74xkzBfdvYb4sJhv5QiVMeJ5B9vv` | `app.html` 피드백방 HEARTS 탭 분홍 강조 + "HEARTS 상담 화면 열기" 카드(드롭다운 화면, 자동 실행 안 함), 기본 인적 사항을 상황 칸에·기록 속 MBTI를 MBTI 칸에, "기록으로 MBTI 추정해서 넣기"(generateContent, 이름 가림), HEARTS 화면에 "‹ 피드백방으로" | 운영자 요청 | `dpl_3gQ9…` promote |
 | 36 | 11/30 | Vercel 배포 `dpl_E473ts4bYhXRi7HUaANANGbm31qC` | 재보고 단추 두 번째 "재보고" 글자 뺌, 수업 계획 목록 = 날짜·제목 한 줄 + 아래 요약 | 운영자 요청 | `dpl_74xk…` promote |
+| 37 | 11/30 | Vercel 배포 `dpl_GV2QhTLQB1WE4KL1Un7R6go1MS4t` | `shared/lesson-plan-ui.mjs` "○월 계획 N건" → 모든 달 "📚 누적 활동 내용 N건"(누르면 그 달로) / `app.html` 방 활동 이력에서 누적 교육 제목·보고 칸 뺌(검색·표는 둠), **담당 교사는 방에서 수업 계획표 쓰기·고치기(view detail)** — 중간 화면을 없애며 빠졌던 편집 되살림 | 운영자 요청 | `dpl_E473…` promote |
+| 38 | 11/30 | Vercel 배포 `dpl_EQs3eRs8D31oGTpTK1c3VDzUu8M8` | 수업 계획표 제목 "2026년 11월 수업 계획표" → "11월 계획표" | 운영자 요청 | `dpl_GV2Q…` promote |
