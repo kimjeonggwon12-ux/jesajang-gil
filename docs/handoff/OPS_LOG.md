@@ -106,3 +106,4 @@
 | 56 | 12/01 11:0x | Vercel 배포 `dpl_Gxtk3QXwZutmqUc4EAmk4BYe6zms` (기준 `dpl_958L…`) | `app.html`만: 삼겹줄 챌린지 칸 간소화 — EVENT·**삼겹줄 챌린지**(21px)와 전 4:12 구절만 남기고 설명 줄·[챌린지 사진 올리기] 단추 삭제. B 미반영 | 총무님 터미널 지시 (Claude user-23) | `dpl_958L…` promote |
 | 57 | 12/01 11:1x | Vercel 배포 `dpl_x3qJaQjssi572mDAcbN6pXgDKboA` (기준 `dpl_Gxtk…`) | `app.html`만: 삼겹줄 챌린지 칸을 이벤트 띠로 — 박스 아래쪽을 진분홍 그라데이션으로 꽉 채움, 🪢 흰 원 아이콘, 노란 ✨ EVENT, 제목 28px(PC 32px) 흰 글씨, 반짝이 장식, 점선 없앰, 전 4:12 구절 유지. B 미반영 | 총무님 터미널 지시 (Claude user-23) | `dpl_Gxtk…` promote |
 | 58 | 12/01 10:55 | `member_pins`, `roster_changes` | 같은 날 10:40에 임시 PIN을 받은 부녀회 교사 1명에게 임시 PIN 재발급. 사유 `임시 PIN 재발급(첫 번호 미전달), 총무님 요청`. DB 해시와 발급 번호 대조 확인 | 총무님: 입력했는데 안 됨 (Claude user-15396) | 본인이 PIN 변경. 기록은 `roster_changes`에 남음 |
+| 59 | 12/01 11:01 | `member_pins`, `roster_changes` | 청년회 교사 1명 PIN 분실, 임시 PIN 발급(이전 fails 2). 사유 `PIN 분실, 서무님 요청 임시 PIN` | 운영 관리자 방 서무님 요청 (Claude user-15396) | 본인이 PIN 변경. 기록은 `roster_changes`에 남음 |
