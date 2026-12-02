@@ -1,0 +1,315 @@
+diff --git a/shared/lesson-plan.mjs b/shared/lesson-plan.mjs
+index 6577431..b55892d 100644
+--- a/shared/lesson-plan.mjs
++++ b/shared/lesson-plan.mjs
+@@ -21,6 +21,30 @@ export const LESSON_FIELDS = [
+   ['plan', '3) 기타 상세 계획', 3000, G3],
+ ];
+ 
++// 12/2(사용자): 상담 미만 = '전도 계획' — 칸이 따로(제미나이 초안 → Claude 점검). 다섯째 값 = 칸 안 예시(placeholder).
++//   감동 주기·협력자·기타 상세 계획은 수업 계획표와 같은 키라 단계가 올라가도 그대로 이어진다.
++const E1 = '1. 만남 운영', E2 = '2. 대상자 이해', E3 = '3. 관계와 상담 연결', E4 = '4. 그 밖의 계획';
++export const EVANGELISM_FIELDS = [
++  ['title', '1) 오늘 만남 제목', 100, E1, '예: 점심 식사하며 안부 나누기'],
++  ['goal', '2) 오늘 만남 목표', 300, E1, '예: 어색함을 풀고 속마음을 나눌 만큼 가까워지기'],
++  ['recap', '3) 지난 만남 돌아보기', 1000, E1, '예: 지난번 어머님 무릎이 아프시다던 이야기 — 안부 여쭙기'],
++  ['flow', '4) 만남 장소와 진행 순서', 1000, E1, '예: 12시 직장 앞 식당 → 찻집에서 1시간 대화'],
++  ['next', '5) 다음 만남 약속', 300, E1, '예: 헤어지기 전에 다음 주 토요일 산책 날짜 잡기'],
++  ['life', '1) 일상과 관심사', 1000, E2, '예: 요즘 취미, 가족 이야기, 주말을 보내는 방식'],
++  ['worry', '2) 고민과 아픔', 1000, E2, '예: 직장 관계로 힘들어함 — 조언보다 먼저 충분히 듣기'],
++  ['faith', '3) 신앙 배경과 생각', 1000, E2, '예: 어릴 때 교회 다닌 기억, 성경에 궁금했던 점'],
++  ['barrier', '4) 부담과 걸림돌', 1000, E2, '예: 퇴근 뒤 시간이 빠듯함 — 1시간 안에 편하게 마치기'],
++  ['trust', '1) 친분 쌓기와 마음 열기', 1000, E3, '예: 같은 동네라는 공통점으로 말문 열기, 내 이야기도 솔직하게'],
++  ['invite', '2) 상담으로 자연스럽게 잇기', 1000, E3, '예: 마음의 평안 이야기가 나오면 성경으로 도와줄 선생님 소개'],
++  ['moving', '1) 감동 주기', 1000, E4, '예: 좋아한다는 유자차와 짧은 손편지 챙기기'],
++  ['helpers', '2) 협력자', 500, E4, '예: 분위기를 부드럽게 풀어 줄 협력자 동행 요청'],
++  ['plan', '3) 기타 상세 계획', 3000, E4, '예: 비 오면 산책 대신 찻집, 10분 먼저 도착해 기도'],
++];
++// 저장·보기는 두 표의 칸을 모두 다룬다(단계가 바뀌어도 예전 날 기록이 그대로 보이게)
++export const PLAN_FIELDS = [...EVANGELISM_FIELDS, ...LESSON_FIELDS].filter(([key], i, all) => all.findIndex(f => f[0] === key) === i);
++// 11/30(사용자): 상담 아래 단계 = '전도 계획', 상담 이상 = '수업 계획' (app.html trPlanWord와 같은 기준)
++export const planWordFor = stage => /^(상담|복음방|센터)/.test(stage || '') ? '수업 계획' : '전도 계획';
++
+ export const LESSON_WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+ export const lessonToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+ 
+diff --git a/shared/lesson-plan-ui.mjs b/shared/lesson-plan-ui.mjs
+index 092b9b3..5a35937 100644
+--- a/shared/lesson-plan-ui.mjs
++++ b/shared/lesson-plan-ui.mjs
+@@ -1,12 +1,13 @@
+-import { LESSON_FIELDS, LESSON_WEEKDAYS, lessonMonth, lessonToday } from './lesson-plan.mjs';
++import { LESSON_FIELDS, EVANGELISM_FIELDS, PLAN_FIELDS, LESSON_WEEKDAYS, lessonMonth, lessonToday, planWordFor } from './lesson-plan.mjs';
+ 
+ const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+ })[char]);
+ let nextFormId = 0;
+ 
+-export function mountLessonPlan(root, { targetId, view, word, request, onSaved }) {
+-  const planWord = word || '수업 계획';   // 11/30: 상담 아래 = 전도 계획
++export function mountLessonPlan(root, { targetId, view, word, stage, request, onSaved }) {
++  const planWord = word || (stage !== undefined ? planWordFor(stage) : '수업 계획');   // 11/30: 상담 아래 = 전도 계획
++  const FIELDS = planWord === '전도 계획' ? EVANGELISM_FIELDS : LESSON_FIELDS;   // 12/2: 전도 계획은 칸이 따로
+   if (!document.querySelector('link[data-lesson-plan]')) {
+     const style = document.createElement('link');
+     style.rel = 'stylesheet';
+@@ -24,7 +25,7 @@ export function mountLessonPlan(root, { targetId, view, word, request, onSaved }
+     if (!loaded) {
+       root.innerHTML = error
+         ? `<p role="alert">${escape(error)}</p><button type="button" data-lp-retry>다시 불러오기</button>`
+-        : '<p role="status">수업 계획표 불러오는 중…</p>';
++        : `<p role="status">${planWord}표 불러오는 중…</p>`;
+       return;
+     }
+     const { year, number, first, length } = lessonMonth(month);
+@@ -38,31 +39,31 @@ export function mountLessonPlan(root, { targetId, view, word, request, onSaved }
+     const item = items.get(date);
+     // 12/1: 칸 묶음(공통 학습 목표 등)이 바뀌는 곳에 묶음 제목
+     const groupHead = (group, index, list) => group && group !== list[index - 1]?.[3] ? `<div class="lp-grp">${escape(group)}</div>` : '';
+-    const inputs = LESSON_FIELDS.map(([key, label, max, group], index, list) => {
++    const inputs = FIELDS.map(([key, label, max, group, hint], index, list) => {
+       const value = escape(draft?.[key] ?? item?.[key]);
+       const id = `${formId}-${key}`;
+-      const attributes = `id="${id}" name="${key}" maxlength="${max}" ${working ? 'disabled' : ''}`;
++      const attributes = `id="${id}" name="${key}" maxlength="${max}"${hint ? ` placeholder="${escape(hint)}"` : ''} ${working ? 'disabled' : ''}`;
+       return groupHead(group, index, list) + `<label for="${id}">${label}</label>${key === 'title' ? `<input type="text" ${attributes} value="${value}">`
+         : `<textarea ${attributes}>${value}</textarea>`}`;
+     }).join('');
+     const details = item
+-      ? LESSON_FIELDS.filter(([key]) => item[key]).map(([key, label, , group], index, list) =>
++      ? [...FIELDS, ...PLAN_FIELDS.filter(field => !FIELDS.includes(field))].filter(([key]) => item[key]).map(([key, label, , group], index, list) =>
+           groupHead(group, index, list) + `<div class="lp-kv"><dt>${label}</dt><dd>${escape(item[key])}</dd></div>`).join('')
+       : '<p>이날은 아직 계획이 없어요.</p>';
+-    const selected = date ? `<div class="lp-day"><h4>📅 ${Number(date.slice(5, 7))}/${Number(date.slice(8))} 수업 계획</h4>
++    const selected = date ? `<div class="lp-day"><h4>📅 ${Number(date.slice(5, 7))}/${Number(date.slice(8))} ${planWord}</h4>
+       ${canEdit ? `<form>${inputs}<div class="lp-btns">
+         <button class="save" type="submit" ${working ? 'disabled' : ''}>${working ? '처리 중…' : '저장'}</button>
+         ${item ? `<button class="del" type="button" data-lp-remove ${working ? 'disabled' : ''}>지우기</button>` : ''}</div>
+         ${confirmRemove ? '<div role="group" aria-label="계획 삭제 확인"><p>이날 계획을 지울까요?</p><div class="lp-btns"><button type="button" data-lp-cancel>취소</button><button type="button" class="del" data-lp-confirm>계획 지우기</button></div></div>' : ''}
+       </form>` : item ? `<dl>${details}</dl><p class="lp-note">${escape(item.by)} · ${escape(item.at)}</p>` : details}
+-    </div>` : `<p class="lp-note">${canEdit ? '날짜를 누르면 수업 계획을 작성하거나 수정할 수 있어요. 저장한 계획은 피드백방에서 볼 수 있어요.' : '날짜를 누르면 그날 수업 계획을 볼 수 있어요.'}</p>`;
++    </div>` : `<p class="lp-note">${canEdit ? `날짜를 누르면 ${planWord}을 작성하거나 수정할 수 있어요. 저장한 계획은 피드백방에서 볼 수 있어요.` : `날짜를 누르면 그날 ${planWord}을 볼 수 있어요.`}</p>`;
+     const monthItems = [...items.values()].filter(item => item.date.startsWith(month + '-'));
+     // 11/30(사용자): 달마다 목록 대신 모든 달을 모은 '누적 활동 내용'(날짜순)
+     const allItems = [...items.values()].sort((a, b) => a.date.localeCompare(b.date));
+     const list = allItems.length ? `<div class="lp-list"><h5>📚 누적 활동 내용 ${allItems.length}건</h5>${allItems.map(item =>
+       `<button type="button" class="lp-row" data-lp-date="${escape(item.date)}" data-lp-go="${escape(item.date.slice(0, 7))}" ${working ? 'disabled' : ''}>
+         <b>${Number(item.date.slice(5, 7))}/${Number(item.date.slice(8))}</b> ${escape(item.title || '(제목 없음)')}${item.goal ? `<small>${escape(item.goal)}</small>` : ''}</button>`).join('')}</div>` : '';
+-    root.innerHTML = `<section class="lp" aria-label="수업 계획표">
++    root.innerHTML = `<section class="lp" aria-label="${planWord}표">
+       <div class="lp-hd"><button type="button" data-lp-month="-1" aria-label="이전 달" ${working ? 'disabled' : ''}>‹</button>
+         <b>${number}월 ${planWord}표</b><button type="button" data-lp-month="1" aria-label="다음 달" ${working ? 'disabled' : ''}>›</button></div>
+       <div class="lp-grid">${LESSON_WEEKDAYS.map(day => `<span class="lp-wd">${day}</span>`).join('')}${blanks}${days}</div>
+@@ -83,7 +84,7 @@ export function mountLessonPlan(root, { targetId, view, word, request, onSaved }
+       receive(await request('getLessonPlan', { targetId, view }));
+       loaded = true;
+     } catch (failure) {
+-      error = failure.message || '수업 계획표를 불러오지 못했어요.';
++      error = failure.message || `${planWord}표를 불러오지 못했어요.`;
+     } finally {
+       working = false;
+       render();
+@@ -97,7 +98,7 @@ export function mountLessonPlan(root, { targetId, view, word, request, onSaved }
+     error = notice = '';
+     render();
+     try {
+-      const fields = Object.fromEntries(LESSON_FIELDS.map(([key]) => [key, draft?.[key] ?? items.get(date)?.[key] ?? '']));
++      const fields = Object.fromEntries(FIELDS.map(([key]) => [key, draft?.[key] ?? items.get(date)?.[key] ?? '']));
+       receive(await request('saveLessonPlan', { ...fields, targetId, date, remove }));
+       draft = null;
+       notice = remove ? '이날 계획을 지웠어요.' : `${planWord}을 저장했어요.`;
+diff --git a/shared/lesson-plan-ui.d.mts b/shared/lesson-plan-ui.d.mts
+index 077f5bd..751bc8d 100644
+--- a/shared/lesson-plan-ui.d.mts
++++ b/shared/lesson-plan-ui.d.mts
+@@ -1,6 +1,8 @@
+ export function mountLessonPlan(root: HTMLElement, options: {
+   targetId: string;
+   view: 'detail' | 'room';
++  word?: string;
++  stage?: string;
+   request: (action: string, body: Record<string, unknown>) => Promise<unknown>;
+   onSaved?: (count: number) => void;
+ }): () => void;
+diff --git a/server/actions/target-room.js b/server/actions/target-room.js
+index 5005147..6d5db71 100644
+--- a/server/actions/target-room.js
++++ b/server/actions/target-room.js
+@@ -4,7 +4,7 @@
+ // 들어올 수 있는 사람 = 그 섭외자의 담당(처음 기록한 교사·인도자·섬김이) + 담당이 초대한 사람. 초대·내보내기는 담당만.
+ // 초대 화면의 명단 찾기는 고유번호를 돌려주지 않는다(로그인 = 번호·이름·부서라서) — 서버 서명(inviteKey)을 열쇠로 쓴다.
+ import { currentActor, requireActor, AccessError } from '../lib/request-context.js';
+-import { LESSON_FIELDS, LESSON_KIND } from '../../shared/lesson-plan.mjs';
++import { PLAN_FIELDS, LESSON_KIND } from '../../shared/lesson-plan.mjs';
+ import { createHmac, randomBytes } from 'node:crypto';
+ import { db, run, isDuplicate, selectAll } from '../lib/db.js';
+ import { normId, str, kstDateTime, fmtTs } from '../lib/util.js';
+@@ -448,7 +448,7 @@ async function lessonItems(targetId) {
+   for (const row of rows) {
+     let value;
+     try { value = JSON.parse(row.text); } catch { value = { plan: row.text }; }
+-    const fields = Object.fromEntries(LESSON_FIELDS.map(([key]) => [key, str(value?.[key])]));
++    const fields = Object.fromEntries(PLAN_FIELDS.map(([key]) => [key, str(value?.[key])]));
+     // 12/1: '피드백 실행' 칸을 없앰 — 예전에 적은 글은 기타 상세 계획 아래에 붙여 그대로 보이게(다음 저장 때 그 칸에 남음)
+     const oldFb = str(value?.fbDo);
+     if (oldFb && !fields.plan.includes(oldFb)) fields.plan = [fields.plan, '[피드백 실행] ' + oldFb].filter(Boolean).join(String.fromCharCode(10));
+@@ -475,7 +475,7 @@ async function getLessonPlan(body) {
+ async function saveLessonPlan(body) {
+   const actor = requireActor(), targetId = str(body.targetId);
+   const target = targetId && await roomEditableTarget(actor.memberId, targetId);   // 11/30: 방 멤버 공동 편집(누가 적었는지 by에 남음)
+-  if (!target) return { error: '수업 계획표는 담당 교사와 이 방에 초대된 분만 적을 수 있어요.' };
++  if (!target) return { error: '계획표는 담당 교사와 이 방에 초대된 분만 적을 수 있어요.' };
+   const date = str(body.date), parsed = new Date(date + 'T00:00:00Z');
+   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(+parsed) || parsed.toISOString().slice(0, 10) !== date) {
+     return { error: '날짜를 확인해 주세요.' };
+@@ -488,7 +488,7 @@ async function saveLessonPlan(body) {
+     const [row] = await run(lessonRows(targetId).eq('input', date).order('id', { ascending: false }).limit(1));
+     // 12/1: 칸이 늘었음 — 옛 화면이 보내지 않은 칸은 지우지 않고 그대로 둔다
+     let prev = {}; if (row) { try { prev = JSON.parse(row.text) || {}; } catch { prev = { plan: row.text }; } }
+-    for (const [key, label, max] of LESSON_FIELDS) {
++    for (const [key, label, max] of PLAN_FIELDS) {
+       fields[key] = key in body ? str(body[key]) : str(prev[key]);
+       if (fields[key].length > max) return { error: `${label}은(는) ${max}자 이내로 적어 주세요.` };
+     }
+diff --git a/app.html b/app.html
+index f56f52c..6fc266e 100644
+--- a/app.html
++++ b/app.html
+@@ -8981,8 +8981,8 @@
+           </div>
+           <!-- 2026-10-20: 개강 인도 계획으로 바로 -->
+           ${(() => { const t = glTarget(target.targetId) || target; return `<button type="button" class="gl-detail" onclick="glOpenFor('${esc(target.targetId)}')">${t.goalCohort ? `${glLabel(t.goalCohort)} 인도 목표 · AI 센터 인도 계획 ${t.goalPlan ? '보기' : '설계받기'}` : '몇 월 개강으로 인도할지 체크하기'}<span>›</span></button>`; })()}
+-          <button type="button" class="gl-detail" aria-expanded="${!!home.detailLesson}" onclick="toggleTargetLesson()">📅 수업 계획표<span>›</span></button>
+-          ${home.detailLesson ? lessonPlanSlot(target.targetId, 'detail') : ''}
++          <button type="button" class="gl-detail" aria-expanded="${!!home.detailLesson}" onclick="toggleTargetLesson()">📅 ${planWordOf(target.stage)}표<span>›</span></button>
++          ${home.detailLesson ? lessonPlanSlot(target.targetId, 'detail', planWordOf(target.stage)) : ''}
+           ${latestNextWork ? `
+           <div class="next-step">
+             <div class="next-step-k">다음 할 일</div>
+@@ -10019,7 +10019,7 @@
+         // 10/30(사용자): 순서 = 보고 · 단계향상 피드백 · SWOT · HEARTS · 개강 계획 · 사례
+         t && ['hearts', file.loading ? 'busy' : (file.hearts || []).length ? 'done' : 'off', file.loading ? spin : erSvg('heart'), 'HEARTS',
+           file.loading ? '확인 중…' : (file.hearts || []).length ? `상세피드백 · ${file.hearts.length}건` : '상세피드백'],
+-        t && ['lesson', t.lessonN ? 'done' : 'ready', '📅', '수업 계획표', t.lessonN ? '계획 보기' : '날짜별 작성'],
++        t && ['lesson', t.lessonN ? 'done' : 'ready', '📅', planWordOf(p.stage) + '표', t.lessonN ? '계획 보기' : '날짜별 작성'],
+         // 11/2(사용자): 센터 보내기 다음에 개강·수강 중 칸, 그 오른쪽에 사례로 남기기
+         // 10/30(사용자): 센터 수강생은 개강 칸에 "○월 개강 ○○센터 수강 중"(목표 정하기 대신)
+         t && (p.stage === '센터수강'
+@@ -10036,7 +10036,7 @@
+     function erCellBodyHtml(p, k) {
+       const t = p.t, room = home.monthlyActRes && home.monthlyActRes.reportRoom;
+       const item = a => erItems(a).join(', ');
+-      if (k === 'lesson' && t) return lessonPlanSlot(t.targetId, 'detail');
++      if (k === 'lesson' && t) return lessonPlanSlot(t.targetId, 'detail', planWordOf(p.stage));
+       if (k === 'report') {
+         const key = 'reports:' + p.name, page = activityList(key, p.name, 20);
+         return `<div class="er-o-h">보고방 보고 <span>${room ? esc(room.title) : '보고방 연결 전'}</span></div>
+@@ -10385,6 +10385,8 @@
+       renderHome();
+       document.getElementById('appSections').scrollTop = 0;
+     };
++    // 11/30(사용자): 상담 아래 단계 = '전도 계획', 상담 이상 = '수업 계획' (shared/lesson-plan.mjs planWordFor와 같은 기준)
++    function planWordOf(stage) { return /^(상담|복음방|센터)/.test(stage || '') ? '수업 계획' : '전도 계획'; }
+     function lessonPlanSlot(targetId, view, word) {
+       return `<div data-lesson-plan-target="${esc(targetId)}" data-lesson-plan-view="${view}" data-lesson-plan-word="${esc(word || '')}"><p role="status">${esc(word || '수업 계획')}표 불러오는 중…</p></div>`;
+     }
+@@ -12368,7 +12370,7 @@
+     };
+     // 11/30(2차): 수업 계획표 아래 활동 이력 — 담당 교사는 게이지·교육 제목·이력 표, 초대받은 분은 읽기용 이력
+     // 11/30(사용자): 상담 아래 단계 = '전도 계획', 상담 이상 = '수업 계획'
+-    function trPlanWord() { const st = (trSt.room && trSt.room.stage) || ''; return /^(상담|복음방|센터)/.test(st) ? '수업 계획' : '전도 계획'; }
++    function trPlanWord() { return planWordOf(trSt.room && trSt.room.stage); }
+     // 12/1(사용자): 날짜별 이력은 빼고 — 담당 교사는 진행 단계 게이지만, 초대받은 분은 표시 없음
+     function trActsBlock() { return trOwnerP() ? '<div class="tr-sec tr-acts-h">진행 단계</div><div id="trActs">' + trActsHtml() + '</div>' : ''; }
+     function trActsHtml() {
+diff --git a/next-app/components/activities/LessonPlan.tsx b/next-app/components/activities/LessonPlan.tsx
+index 110495d..00e018c 100644
+--- a/next-app/components/activities/LessonPlan.tsx
++++ b/next-app/components/activities/LessonPlan.tsx
+@@ -6,14 +6,15 @@ import { mountLessonPlan } from '../../../shared/lesson-plan-ui.mjs';
+ type Props = {
+   targetId: string;
+   view: 'detail' | 'room';
++  stage?: string;   // 12/2: 상담 아래 = 전도 계획(칸이 따로)
+   request: (action: string, body: Record<string, unknown>) => Promise<unknown>;
+   onSaved?: (count: number) => void;
+ };
+ 
+-export default function LessonPlan({ targetId, view, request, onSaved }: Props) {
++export default function LessonPlan({ targetId, view, stage, request, onSaved }: Props) {
+   const root = useRef<HTMLDivElement>(null);
+   useEffect(() => {
+-    if (root.current) return mountLessonPlan(root.current, { targetId, view, request, onSaved });
+-  }, [targetId, view, request, onSaved]);
++    if (root.current) return mountLessonPlan(root.current, { targetId, view, stage: stage ?? '', request, onSaved });
++  }, [targetId, view, stage, request, onSaved]);
+   return <div ref={root}/>;
+ }
+diff --git a/next-app/components/activities/TargetDetail.tsx b/next-app/components/activities/TargetDetail.tsx
+index 6aa3a60..24ed50a 100644
+--- a/next-app/components/activities/TargetDetail.tsx
++++ b/next-app/components/activities/TargetDetail.tsx
+@@ -6,6 +6,7 @@ import CoachConversation from '../connect/CoachConversation';
+ import {journalCoachDraft} from '../../lib/coach-conversation';
+ import TargetInsights from './TargetInsights';
+ import LessonPlan from './LessonPlan';
++import {planWordFor} from '../../../shared/lesson-plan.mjs';
+ import CaseDraft from '../community/CaseDraft';
+ import {TARGET_FLOW,TARGET_FLOW_SHORT,targetFlowIndex} from '../../lib/target-insights';
+ import type {Target} from '../../lib/activities';
+@@ -19,5 +20,5 @@ export default function TargetDetail({target,stage,onClose,onEdit,onRecord,onDel
+  const step=targetFlowIndex(stage,target.reportProfile?.course);
+  async function remove(){if(pending.current)return;pending.current=true;setBusy(true);setError('');try{const result=await request<{deletedActivities:number}>('deleteTarget',{targetId:target.targetId});onDeleted(`대상자와 연결 활동 ${result.deletedActivities}건을 삭제했어요.`);}catch(error){setError((error as Error).message);}finally{pending.current=false;setBusy(false);}}
+  if(caseDraft)return <CaseDraft targetId={target.targetId} onClose={()=>setCaseDraft(false)}/>;
+- return <Modal title={maskName(target.targetName)||'대상자 정보'} onClose={onClose} busy={busy}><p>{stage}{stage==='센터수강'&&target.reportProfile?.course?` · ${target.reportProfile.course}`:''} · {target.completed?'관리 완료':'진행 중'}</p><p>다음 만남 {target.nextMeetingDate||'미정'} · 개강 목표 {target.goalCohort||'미설정'}</p><p className="pre-wrap">{target.memo}</p><ol className="target-flow" aria-label="현재 단계">{TARGET_FLOW.map((label,i)=><li key={label} aria-current={i===step?'step':undefined} className={i<step?'done':''} title={label} aria-label={label}>{TARGET_FLOW_SHORT[i]}</li>)}</ol>{step>=0?<p className="muted">지금 {TARGET_FLOW[step]} · {step+1}/{TARGET_FLOW.length}단계{step<TARGET_FLOW.length-1?` · 다음 ${TARGET_FLOW[step+1]}`:''}</p>:null}<div className="toolbar"><button className="primary" disabled={busy} onClick={onRecord}>활동 이어 쓰기</button><button className="secondary" disabled={busy} onClick={onEdit}>정보 수정</button><button className="secondary" disabled={busy} onClick={()=>setCaseDraft(true)}>사례 초안 만들기</button><button className="secondary" disabled={busy} onClick={()=>setJournal(v=>!v)} aria-expanded={journal}>담당자 일지·단계 이력 {journal?'닫기':'보기'}</button><button className="secondary" disabled={busy} onClick={()=>{setInsightsOpened(true);setInsights(v=>!v);}} aria-expanded={insights}>파악 정보·계획·피드백 {insights?'닫기':'보기'}</button><button type="button" className="secondary" disabled={busy} onClick={()=>setLesson(value=>!value)} aria-expanded={lesson}>📅 수업 계획표</button></div>{lesson?<LessonPlan targetId={target.targetId} view="detail" request={request}/>:null}{insightsOpened?<div hidden={!insights}><TargetInsights key={target.targetId} target={target} busy={busy} onBusy={setBusy} onEdit={onEdit} onCoach={setCoachText}/></div>:null}{!insightsOpened&&target.goalPlan?<details className="report-preview"><summary>저장된 개강 계획 · {target.goalPlanAt}</summary><pre>{target.goalPlan}</pre></details>:null}{target.reportProfile?.lessons?.length?<details><summary>누적 교육 제목 {target.reportProfile.lessons.length}개</summary><ol>{target.reportProfile.lessons.map((l,index)=><li key={index}>{typeof l==='string'?l:[l.date,l.title].filter(Boolean).join(' · ')}</li>)}</ol></details>:null}{target.teacherChangeLog?<details><summary>담당자 변경 기록</summary><p className="pre-wrap">{target.teacherChangeLog}</p></details>:null}{journal?<SharedJournal targetId={target.targetId} busy={busy} onCoach={setCoachText}/>:null}<div className="toolbar"><Link className="secondary" href={'/rooms?target='+encodeURIComponent(target.targetId)} aria-disabled={busy} onClick={event=>{if(busy)event.preventDefault();}}>피드백방 열기</Link></div><hr/>{!confirming?<button className="text-button danger" disabled={busy} onClick={()=>setConfirming(true)}>대상자 영구 삭제</button>:<section className="notice"><h3>대상자와 연결 기록을 삭제할까요?</h3><p>등록·인도·섬김 담당자들이 이 이름으로 남긴 활동과 단계 이력, 파악 정보·AI 피드백·개강 계획, 피드백방 글·참여자 정보도 삭제됩니다. 활동 집계에서도 빠지며 되돌릴 수 없습니다. 이미 Telegram에 올라간 보고는 남습니다.</p><div className="toolbar"><button className="secondary" disabled={busy} onClick={()=>setConfirming(false)}>취소</button><button className="primary danger" disabled={busy} onClick={remove}>{busy?'삭제 중…':'연결 기록까지 영구 삭제'}</button></div></section>}<ErrorNote message={error}/>{coachText!==null?<CoachConversation text={coachText} onClose={()=>setCoachText(null)}/>:null}</Modal>;
++ return <Modal title={maskName(target.targetName)||'대상자 정보'} onClose={onClose} busy={busy}><p>{stage}{stage==='센터수강'&&target.reportProfile?.course?` · ${target.reportProfile.course}`:''} · {target.completed?'관리 완료':'진행 중'}</p><p>다음 만남 {target.nextMeetingDate||'미정'} · 개강 목표 {target.goalCohort||'미설정'}</p><p className="pre-wrap">{target.memo}</p><ol className="target-flow" aria-label="현재 단계">{TARGET_FLOW.map((label,i)=><li key={label} aria-current={i===step?'step':undefined} className={i<step?'done':''} title={label} aria-label={label}>{TARGET_FLOW_SHORT[i]}</li>)}</ol>{step>=0?<p className="muted">지금 {TARGET_FLOW[step]} · {step+1}/{TARGET_FLOW.length}단계{step<TARGET_FLOW.length-1?` · 다음 ${TARGET_FLOW[step+1]}`:''}</p>:null}<div className="toolbar"><button className="primary" disabled={busy} onClick={onRecord}>활동 이어 쓰기</button><button className="secondary" disabled={busy} onClick={onEdit}>정보 수정</button><button className="secondary" disabled={busy} onClick={()=>setCaseDraft(true)}>사례 초안 만들기</button><button className="secondary" disabled={busy} onClick={()=>setJournal(v=>!v)} aria-expanded={journal}>담당자 일지·단계 이력 {journal?'닫기':'보기'}</button><button className="secondary" disabled={busy} onClick={()=>{setInsightsOpened(true);setInsights(v=>!v);}} aria-expanded={insights}>파악 정보·계획·피드백 {insights?'닫기':'보기'}</button><button type="button" className="secondary" disabled={busy} onClick={()=>setLesson(value=>!value)} aria-expanded={lesson}>📅 {planWordFor(stage)}표</button></div>{lesson?<LessonPlan targetId={target.targetId} view="detail" stage={stage} request={request}/>:null}{insightsOpened?<div hidden={!insights}><TargetInsights key={target.targetId} target={target} busy={busy} onBusy={setBusy} onEdit={onEdit} onCoach={setCoachText}/></div>:null}{!insightsOpened&&target.goalPlan?<details className="report-preview"><summary>저장된 개강 계획 · {target.goalPlanAt}</summary><pre>{target.goalPlan}</pre></details>:null}{target.reportProfile?.lessons?.length?<details><summary>누적 교육 제목 {target.reportProfile.lessons.length}개</summary><ol>{target.reportProfile.lessons.map((l,index)=><li key={index}>{typeof l==='string'?l:[l.date,l.title].filter(Boolean).join(' · ')}</li>)}</ol></details>:null}{target.teacherChangeLog?<details><summary>담당자 변경 기록</summary><p className="pre-wrap">{target.teacherChangeLog}</p></details>:null}{journal?<SharedJournal targetId={target.targetId} busy={busy} onCoach={setCoachText}/>:null}<div className="toolbar"><Link className="secondary" href={'/rooms?target='+encodeURIComponent(target.targetId)} aria-disabled={busy} onClick={event=>{if(busy)event.preventDefault();}}>피드백방 열기</Link></div><hr/>{!confirming?<button className="text-button danger" disabled={busy} onClick={()=>setConfirming(true)}>대상자 영구 삭제</button>:<section className="notice"><h3>대상자와 연결 기록을 삭제할까요?</h3><p>등록·인도·섬김 담당자들이 이 이름으로 남긴 활동과 단계 이력, 파악 정보·AI 피드백·개강 계획, 피드백방 글·참여자 정보도 삭제됩니다. 활동 집계에서도 빠지며 되돌릴 수 없습니다. 이미 Telegram에 올라간 보고는 남습니다.</p><div className="toolbar"><button className="secondary" disabled={busy} onClick={()=>setConfirming(false)}>취소</button><button className="primary danger" disabled={busy} onClick={remove}>{busy?'삭제 중…':'연결 기록까지 영구 삭제'}</button></div></section>}<ErrorNote message={error}/>{coachText!==null?<CoachConversation text={coachText} onClose={()=>setCoachText(null)}/>:null}</Modal>;
+ }
+diff --git a/next-app/components/presentation/ClassicPersonDetail.tsx b/next-app/components/presentation/ClassicPersonDetail.tsx
+index 8698551..5e138af 100644
+--- a/next-app/components/presentation/ClassicPersonDetail.tsx
++++ b/next-app/components/presentation/ClassicPersonDetail.tsx
+@@ -33,7 +33,7 @@ export default function ClassicPersonDetail({person,targets,room,version,onBack,
+    <button className={'er-act '+(t.goalPlan?'done':'ready')+(cell==='plan'?' open':'')} disabled={busy} onClick={()=>choose('plan')}><span className="er-act-i">🧭</span><b>{t.goalCohort?Number(t.goalCohort.slice(5))+'월 ':''}개강 계획</b><span>{t.goalPlan?'설계 받음':t.goalCohort?'설계받기':'목표 정하기'}</span></button>
+    <Link className="er-act ready" prefetch={false} href={'/rooms?target='+encodeURIComponent(t.targetId)} onClick={e=>{if(busy)e.preventDefault();}} aria-disabled={busy}><span className="er-act-i">💬</span><b>피드백방</b><span>초대·중요 정보</span></Link>
+   </>:null}</div>
+-  {cell?<div className="er-open">{cell==='lesson'&&t?<LessonPlan targetId={t.targetId} view="detail" request={request} onSaved={saveLessonCount}/>:cell==='moving'&&t?<ClassicMovingFeedback targetId={t.targetId} onBusy={setBusy}/>:t&&['info','hearts','plan'].includes(cell)&&!(cell==='plan'&&person.stage==='센터수강')?<TargetInsights target={t} view={cell as 'info'|'hearts'|'plan'} busy={busy} onBusy={setBusy} onEdit={onTarget} onCoach={setCoach}/>:cell==='plan'&&person.stage==='센터수강'?<><div className="er-o-h">센터 수강 <span>{tools.rpEnrollLine(prof)||'개강·센터·기수를 아직 안 적었어요'}</span></div><div className="er-course">{['개강','초등','중등','고등','수료'].map((v,i)=><span key={v} className={i<step-8?'done':i===step-8?'now':''}>{v}</span>)}</div><div className="er-o-note">센터수강 기록을 남길 때 개강 월·수강 센터·기수·수강 과정을 고르면 여기와 단계 게이지가 바뀌어요.</div>{latest?<button className="er-o-main" onClick={()=>onEdit(latest)}>✏️ 최근 기록에서 수강 정보 고치기</button>:null}</>:latest&&['fb','report'].includes(cell)?<ClassicActivityHistory key={cell} kind={cell as 'fb'|'report'} name={person.name} latest={latest} targets={targets} room={room} onChanged={onChanged} onBusy={setBusy}/>:null}</div>:null}
++  {cell?<div className="er-open">{cell==='lesson'&&t?<LessonPlan targetId={t.targetId} view="detail" stage={person.stage} request={request} onSaved={saveLessonCount}/>:cell==='moving'&&t?<ClassicMovingFeedback targetId={t.targetId} onBusy={setBusy}/>:t&&['info','hearts','plan'].includes(cell)&&!(cell==='plan'&&person.stage==='센터수강')?<TargetInsights target={t} view={cell as 'info'|'hearts'|'plan'} busy={busy} onBusy={setBusy} onEdit={onTarget} onCoach={setCoach}/>:cell==='plan'&&person.stage==='센터수강'?<><div className="er-o-h">센터 수강 <span>{tools.rpEnrollLine(prof)||'개강·센터·기수를 아직 안 적었어요'}</span></div><div className="er-course">{['개강','초등','중등','고등','수료'].map((v,i)=><span key={v} className={i<step-8?'done':i===step-8?'now':''}>{v}</span>)}</div><div className="er-o-note">센터수강 기록을 남길 때 개강 월·수강 센터·기수·수강 과정을 고르면 여기와 단계 게이지가 바뀌어요.</div>{latest?<button className="er-o-main" onClick={()=>onEdit(latest)}>✏️ 최근 기록에서 수강 정보 고치기</button>:null}</>:latest&&['fb','report'].includes(cell)?<ClassicActivityHistory key={cell} kind={cell as 'fb'|'report'} name={person.name} latest={latest} targets={targets} room={room} onChanged={onChanged} onBusy={setBusy}/>:null}</div>:null}
+   {t?<ClassicMasterFeedback targetId={t.targetId} feedbackCount={person.feedbackCount} total={person.total} onBusy={setBusy}/>:null}
+   {t?<><div className="er-sec">📚 누적 교육 제목 <span>{lessons.length}</span></div><div className="er-ls">{lessons.length?<ol className="er-lessons">{lessons.map((l,i)=><li key={i}>{l}</li>)}</ol>:<div className="er-o-note">아직 없어요. 기록 양식의 &apos;누적 교육 제목&apos;에 적으면 여기에 그대로 보여요.</div>}{latest?<button className="er-ls-edit" disabled={busy} onClick={()=>onEdit(latest)}>✏️ 기록 양식에서 고치기</button>:null}</div></>:null}
+   <div className="er-sec">🗂 교육 이력 <span>{person.total}회</span></div><ActivityList targetName={person.name} version={version} onOpen={()=>{}} inlineDetails={{targets,room,onEdit,onChanged}}/>
+diff --git a/next-app/components/rooms/RoomView.tsx b/next-app/components/rooms/RoomView.tsx
+index a51e9ce..f4c5a2e 100644
+--- a/next-app/components/rooms/RoomView.tsx
++++ b/next-app/components/rooms/RoomView.tsx
+@@ -8,6 +8,7 @@ import RoomComposer from './RoomComposer';
+ import RoomMembers from './RoomMembers';
+ import RoomRecords from './RoomRecords';
+ import LessonPlan from '../activities/LessonPlan';
++import {planWordFor} from '../../../shared/lesson-plan.mjs';
+ export default function RoomView({targetId,onClose}:{targetId:string;onClose:()=>void}){
+   const {request}=useRoomSession(),[room,setRoom]=useState<Room|null>(null),[tab,setTab]=useState('chat'),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[deleting,setDeleting]=useState<RoomMessage|null>(null),[recordOpened,setRecordOpened]=useState(false),[hasEntered,setHasEntered]=useState(false);
+   const alive=useRef(true),reading=useRef(false),fullPending=useRef(false),writing=useRef(false),current=useRef<Room|null>(null),initial=useRef(true),last=useRef(0),pane=useRef<HTMLDivElement>(null),nearBottom=useRef(true),tabRef=useRef(tab);tabRef.current=tab;
+@@ -53,19 +54,19 @@ export default function RoomView({targetId,onClose}:{targetId:string;onClose:()=
+   useEffect(()=>{if(split&&tab==='lesson')setTab('chat');},[split,tab]);
+   const recordTabs=['info','acts','stageFb','moving','plans','hearts','master','history','infoFeedback'];
+   return <div ref={layerRef} className={'tr-layer'+(split?' tr-wide':'')}><div className={split?'tr-main':'tr-main-flat'}><div className="tr-bar"><button type="button" aria-label="닫기" disabled={busy} onClick={exit}>‹</button><div className="tr-t"><b>💬 {room?.target.name||'피드백방'}</b><small>{room?[room.target.stage,room.target.gender,room.target.ageGroup,`${room.members.length}명`].filter(Boolean).join(' · '):''}</small></div></div><ErrorNote message={error} retry={()=>void load(true)}/>{notice?<p role="status">{notice}</p>:null}{loading?<Loading/>:null}
+-    {room?<><nav className="tr-tabs" aria-label="방 메뉴">{[['members',`👥 초대 ${room.members.length}`],['chat','💬 대화'],...(split?[]:[['lesson','📅 수업 계획표']]),['info','🗂 정보 기록'],['acts','📝 활동 이력'],['stageFb','📈 단계향상'],['moving','💝 감동주기'],['plans',`🧭 ${room.target.goalMonth?room.target.goalMonth+'월 ':''}센터 인도 계획`],['hearts','❤️ HEARTS 상세피드백'],['master','🧠 종합 피드백']].map(([value,label])=><button disabled={busy} key={value} className={tab===value?'on':''} aria-pressed={tab===value} onClick={()=>{setTab(value);if(recordTabs.includes(value))setRecordOpened(true);if(value==='members')void load(true);}}>{label}</button>)}</nav>
++    {room?<><nav className="tr-tabs" aria-label="방 메뉴">{[['members',`👥 초대 ${room.members.length}`],['chat','💬 대화'],...(split?[]:[['lesson',`📅 ${planWordFor(room.target.stage)}표`]]),['info','🗂 정보 기록'],['acts','📝 활동 이력'],['stageFb','📈 단계향상'],['moving','💝 감동주기'],['plans',`🧭 ${room.target.goalMonth?room.target.goalMonth+'월 ':''}센터 인도 계획`],['hearts','❤️ HEARTS 상세피드백'],['master','🧠 종합 피드백']].map(([value,label])=><button disabled={busy} key={value} className={tab===value?'on':''} aria-pressed={tab===value} onClick={()=>{setTab(value);if(recordTabs.includes(value))setRecordOpened(true);if(value==='members')void load(true);}}>{label}</button>)}</nav>
+       <div className="tr-body" ref={pane} onScroll={()=>{if(pane.current)nearBottom.current=pane.current.scrollHeight-pane.current.scrollTop-pane.current.clientHeight<100;}}>
+        <div hidden={tab!=='chat'}>{room.pins.length?<button className="tr-pinbar" onClick={()=>setTab('pins')}>📌 중요 정보 {room.pins.length}개</button>:null}<div role="log" aria-label="대화 내용 목록" aria-live="polite">{room.messages.map(message)}{!room.messages.length?<div className="tr-note">아직 글이 없어요.<br/>이 섭외자에 관한 <b>중요 정보</b>는 여기서 나누세요.{room.isOwner?<><br/>맨 앞 <b>👥 초대</b> 칸에서 함께할 분을 초대할 수 있어요.</>:null}</div>:null}</div></div>
+        {tab==='pins'?<section><button className="text-button" onClick={()=>setTab('chat')}>‹ 대화</button><h2>중요 정보 {room.pins.length}개</h2>{room.pins.map(message)}{!room.pins.length?<p className="tr-note">고정한 글이 없어요. 대화에서 중요한 글의 메뉴를 열고 📌 고정을 누르세요.</p>:null}</section>:null}
+        {recordOpened?<div hidden={!recordTabs.includes(tab)}><RoomRecords targetId={targetId} isOwner={room.isOwner} view={recordTabs.includes(tab)?tab as 'info'|'acts'|'stageFb'|'moving'|'plans'|'hearts'|'master'|'history'|'infoFeedback':'info'}/></div>:null}
+-       {tab==='lesson'?<LessonPlan targetId={targetId} view="room" request={request}/>:null}
++       {tab==='lesson'?<LessonPlan targetId={targetId} view="room" stage={room.target.stage} request={request}/>:null}
+        {tab==='members'?<RoomMembers room={room} busy={busy} request={call} run={run} onExit={exit}/>:null}
+       </div>
+     </>:null}
+     {hasEntered?<div hidden={!room||tab!=='chat'}><RoomComposer request={call} busy={busy||!room} onBusy={setWorking} onSent={async()=>{nearBottom.current=true;await load(true);}}/></div>:null}
+     </div>
+     {split?<div className="tr-split" role="separator" aria-orientation="vertical" title="끌어서 폭 조절 · 두 번 누르면 반반" onPointerDown={dragSplit} onDoubleClick={()=>{setSideW(50);try{localStorage.setItem('trSideW','50');}catch{}}}/>:null}
+-    {split?<aside className="tr-side" style={{flex:`0 0 ${sideW}%`}} aria-label="수업 계획표"><div className="tr-side-h">📅 수업 계획표 · 노트<small>왼쪽 피드백을 보면서 날짜를 눌러 그날 계획을 적어요</small></div><LessonPlan targetId={targetId} view="room" request={request}/></aside>:null}
++    {split?<aside className="tr-side" style={{flex:`0 0 ${sideW}%`}} aria-label="계획표"><div className="tr-side-h">📅 {planWordFor(room.target.stage)}표 · 노트<small>왼쪽 피드백을 보면서 날짜를 눌러 그날 계획을 적어요</small></div><LessonPlan targetId={targetId} view="room" stage={room.target.stage} request={request}/></aside>:null}
+     {deleting?<Modal title="이 글을 지울까요?" busy={busy} onClose={()=>setDeleting(null)}><p>본문과 첨부가 제거되고 지운 글 표시가 남습니다. 되돌릴 수 없습니다.</p><div className="toolbar"><button className="secondary" disabled={busy} onClick={()=>setDeleting(null)}>취소</button><button className="primary danger" disabled={busy} onClick={()=>void run(async()=>{await call('deleteRoomMessage',{id:deleting.id});setDeleting(null);})}>글 삭제</button></div></Modal>:null}
+   </div>;
+ }
