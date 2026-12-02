@@ -1,0 +1,125 @@
+--- C:\Users\user\AppData\Local\Temp/vd/p43/app.orig.html	2026-12-02 10:48:52.988112200 +0900
++++ C:\Users\user\AppData\Local\Temp/vd/p43/src/app.html	2026-12-02 10:49:22.987160200 +0900
+@@ -2131,6 +2131,7 @@
+     #sec-calendar .pz-week { display:none !important; }
+     .cc-form { margin:10px 0 4px; } .cc-form label { display:block; margin:12px 2px 6px; font-size:13.5px; font-weight:900; color:#0B4D3A; } .cc-form label small { font-weight:700; color:#6B7280; margin-left:4px; } .cc-roles button { min-width:64px; }   /* 11/30: 컨셉 짜기 입력 */
+     .sc-mbti-guess { margin-top:4px; } .sc-mbti-guess button { width:100%; min-height:42px; border-radius:12px; border:1.5px dashed #8B5CF6; background:#F5F3FF; color:#6D28D9; font-size:13.5px; font-weight:900; font-family:inherit; cursor:pointer; } .sc-mbti-guess p { margin:6px 2px 0; font-size:12px; line-height:1.5; color:#5B21B6; }   /* 11/30: MBTI 추정 */
++    #bottomTabBar .tab[data-tab="join"] { display:none !important; }   /* 12/02(총무님): 함께 → 나눔 안 소감·건의 */
+     #bottomTabBar .tab[data-tab="ai"] { display:none !important; }   /* 11/30(사용자): AI상담(HEARTS)은 아래 탭·PC 메뉴에서 뺌 — 기능은 그대로(피드백방 HEARTS 탭·나의 교실에서 연결) */
+     /* 11/30(2차, 사용자): 오늘 단추 뺌 · 요일 크게 · 일정 칩 강조 · 부서 탭 PC는 이름 전부+두껍게, 폰은 한 글자 */
+     #calFull > div:has(> #calTodayBtn) { display:none !important; }
+@@ -2328,6 +2329,11 @@
+     .pz-new { display:inline-block; margin-left:5px; padding:0 5px; border-radius:4px; background:#E5322D; color:#fff; font-size:10px; font-weight:800; line-height:16px; vertical-align:middle; }
+     .pz-newbar { position:fixed; left:50%; top:68px; transform:translateX(-50%); z-index:60; padding:9px 16px; border-radius:999px; background:#191F28; color:#fff; font-size:13.5px; font-weight:700; box-shadow:0 6px 18px rgba(0,0,0,.18); cursor:pointer; white-space:nowrap; }
+     #sec-calendar .pz-etc-tabs { margin-top:14px; }
++    /* 12/02: 나눔 안 두 칸(열매 나눔 · 소감·건의) — 작게, 처음 화면을 가리지 않게 */
++    #sec-calendar .pz-share-tabs { display:flex; gap:6px; margin:4px 0 12px; }
++    #sec-calendar .pz-share-tabs button { position:relative; flex:1; height:36px; border-radius:10px; border:1px solid #E5E7EB; background:#fff; font-size:14px; font-weight:700; color:var(--dg-text-sub); cursor:pointer; white-space:nowrap; }
++    #sec-calendar .pz-share-tabs button.on { background:#00AE82; border-color:#00AE82; color:#fff; }
++    #sec-calendar .pz-share-tabs .n { position:absolute; top:-6px; right:-4px; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#EF4444; color:#fff; font-size:11px; font-weight:800; line-height:18px; }
+     /* 2026-10-13: 맨 위 한 줄 띠(지금 뜨는 사례 · 이달의 교사) — 접힌 채로 보이고 누르면 펼쳐짐 */
+     #sec-calendar .pz-tease { display:flex; align-items:center; gap:10px; width:100%; margin:14px 0 0; padding:11px 14px; border-radius:14px; border:1px solid #FED7AA; background:linear-gradient(135deg,#FFF7ED,#FFFCF7); text-align:left; cursor:pointer; font-family:inherit; color:var(--dg-text); }
+     #sec-calendar .pz-tease.c-tom { border-color:#FDE68A; background:linear-gradient(135deg,#FFFBEB,#FFFEF7); }
+@@ -3376,6 +3382,8 @@
+           <div class="pz-box c-ad pz-board" id="calAds"><div class="pz-empty">불러오는 중...</div></div>
+           <div class="pz-sec-title c-ad" id="pzFreeTitle"><span class="pz-sec-ic">📣</span><span class="pz-sec-txt">전도부 자유 게시판</span><button type="button" class="pz-sec-act" id="pzFreeWrite" style="display:none">+ 글쓰기</button></div>
+           <div class="pz-box c-ad" id="pzFree"><div class="pz-empty">불러오는 중...</div></div>
++          <!-- 12/02(총무님): 나눔 = 열매 나눔(옛 사례, 처음 화면 그대로) · 소감·건의(옛 함께) -->
++          <div class="pz-share-tabs" id="pzShareTabs"></div>
+           <div class="pz-ftabs pz-etc-tabs" id="pzEtcTabs"></div>
+           <!-- 11/24(사용자): '함께' = 사용 소감 및 건의 사항 — 작은 띠 배너 '함께 만들어가는 교사광장' -->
+           <div class="pz-fb-bar" id="pzEtcBanner">
+@@ -3523,9 +3531,9 @@
+         <span class="tab-icon" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- 2026-10-13: 연결 = 두 사람 사이 하트 --><circle cx="4.8" cy="10" r="2.3" /><circle cx="19.2" cy="10" r="2.3" /><path d="M1.5 20.5a3.6 4.6 0 0 1 7.2 0" /><path d="M15.3 20.5a3.6 4.6 0 0 1 7.2 0" /><path d="M12 11.6C10.4 10.4 8.8 9.1 8.8 7.4a1.75 1.75 0 0 1 3.2-1 1.75 1.75 0 0 1 3.2 1c0 1.7-1.6 3-3.2 4.2z" fill="currentColor" stroke="none" /></svg><span id="connectDot" class="tab-n">N</span></span>
+         <span class="tab-label">연결</span>
+       </button>
+-      <button role="tab" class="tab" data-tab="story" onclick="switchTab('story')" title="사례" aria-label="사례">
++      <button role="tab" class="tab" data-tab="story" onclick="switchTab('story')" title="나눔" aria-label="나눔">
+         <span class="tab-icon" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- 2026-10-19: 사례 = 말풍선 안 하트(전도 사례 나눔) --><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 13.2c-1.6-1.2-3.2-2.5-3.2-4.2a1.75 1.75 0 0 1 3.2-1 1.75 1.75 0 0 1 3.2 1c0 1.7-1.6 3-3.2 4.2z" fill="currentColor" stroke="none"/></svg><span id="storyDot" class="tab-n">N</span></span>
+-        <span class="tab-label">사례</span>
++        <span class="tab-label">나눔</span>   <!-- 12/02(총무님): 사례 → 나눔, '함께'를 이 안으로 합침 -->
+       </button>
+       <button role="tab" class="tab" data-tab="ai" onclick="switchTab('ai')" title="AI상담" aria-label="AI상담">
+         <span class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /><path d="M20 3v4" /><path d="M22 5h-4" /><path d="M4 17v2" /><path d="M5 18H3" /></svg></span>
+@@ -3535,7 +3543,7 @@
+         <span class="tab-icon" style="position:relative"><span id="textbookDot" class="tab-n">N</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-0.6 -1.6) scale(.78)" stroke-width="2.4"><path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></g><rect x="10.6" y="11.6" width="13" height="9.8" rx="3" fill="currentColor" stroke="#fff" stroke-width="1.6" /><path d="M15.6 14.4v4.2l3.6-2.1z" fill="#fff" stroke="none" /></svg></span>
+         <span class="tab-label">교재·영상</span>
+       </button>
+-      <button role="tab" class="tab" data-tab="join" onclick="switchTab('join')" title="함께" aria-label="함께">
++      <button role="tab" class="tab" data-tab="join" onclick="switchTab('join')" title="함께" aria-label="함께" style="display:none">   <!-- 12/02: 나눔 안 '소감·건의'로 합침 — #join 주소는 그대로 -->
+         <span class="tab-icon" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- 2026-10-19: 참여 = 든 손(질문·불편신고·이름 공모) --><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span id="joinDot" class="tab-n">N</span></span>
+         <span class="tab-label">함께</span>   <!-- 11/24(사용자): 참여 → 함께 -->
+       </button>
+@@ -5047,15 +5055,15 @@
+     // 이달의 교사 / 교사 이야기] 순서로 옮기고, 앱바에 상단 메뉴(하단 탭바와 같은 탭)를 붙인다. 모바일 폭이 되면 원래 순서로 되돌린다.
+     // 노드를 옮기기만 하므로(id 유지) 각 모둠을 그리는 코드는 그대로다.
+     const PZ_DK_MQ = window.matchMedia('(min-width: 1024px)');
+-    const PZ_ORDER = ['pzHero', 'pzCalTitle', 'pzCalBox', 'pzAdTitle', 'calAds', 'pzFreeTitle', 'pzFree', 'pzTom', 'pzEtcTabs', 'pzEtcBanner', 'pzContestTitle', 'pzContest', 'pzCaseBanner', 'pzFeedTabs', 'pzHotTitle', 'pzHot', 'pzFeedTitle', 'pzFeed', 'pzWriters'];
++    const PZ_ORDER = ['pzHero', 'pzCalTitle', 'pzCalBox', 'pzAdTitle', 'calAds', 'pzFreeTitle', 'pzFree', 'pzShareTabs', 'pzTom', 'pzEtcTabs', 'pzEtcBanner', 'pzContestTitle', 'pzContest', 'pzCaseBanner', 'pzFeedTabs', 'pzHotTitle', 'pzHot', 'pzFeedTitle', 'pzFeed', 'pzWriters'];
+     // 2026-10-09 광장 3쪽(사용자 요청): 전도부 게시판·교사 이야기가 메인, 나머지는 교사 마당(안에서 탭으로 나눔) — 모둠마다 어느 쪽에 속하는지.
+     // 글 목록(pzFeedTitle·pzFeed)은 교사 이야기(사례)와 교사 마당(질문하기·불편신고·검색 결과)이 같이 쓰므로 pzOnPage가 쪽마다 다시 정함.
+     const PZ_PAGE_OF = { pzHero: 'board', pzCalTitle: 'board', pzCalBox: 'board', pzAdTitle: 'board', calAds: 'board', pzFreeTitle: 'board', pzFree: 'board',
+       pzCaseBanner: 'none', pzHotTitle: 'none', pzHot: 'none', pzFeedTitle: 'none', pzFeedTabs: 'story', pzFeed: 'story',
+-      pzEtcTabs: 'none', pzEtcBanner: 'etc', pzTom: 'none', pzContestTitle: 'etc', pzContest: 'etc', pzWriters: 'etc' };
++      pzShareTabs: 'none', pzEtcTabs: 'none', pzEtcBanner: 'etc', pzTom: 'none', pzContestTitle: 'etc', pzContest: 'etc', pzWriters: 'etc' };
+     // 2026-10-13(사용자 요청): 교사 이야기 = 사례만, 사례가 아닌 글은 모두 교사 마당. 두 쪽 모두 새 글이 먼저 보이고
+     // '지금 뜨는 사례'·'이달의 교사'는 맨 위 한 줄 띠로 접어 둔다(누르면 펼침). 9월·10월 달 고르기는 없앰(지금 달만).
+-    const PZ_PAGES = [['board', '📢', '일정·광고', '전도 일정 · 광고 · 공지'], ['story', '📖', '사례', '성공 사례 나눔'], ['etc', '🤝', '함께', '사용 소감 및 건의 사항']];
++    const PZ_PAGES = [['board', '📢', '일정·광고', '전도 일정 · 광고 · 공지'], ['story', '📖', '나눔', '열매 나눔'], ['etc', '🤝', '나눔', '사용 소감 및 건의 사항']];   // 12/02: 사례·함께 → 아래 탭 '나눔' 하나
+     let pzPage = (() => { try { const v = localStorage.getItem('pz_page'); return PZ_PAGES.some(p => p[0] === v) ? v : 'board'; } catch (e) { return 'board'; } })();
+     function pzSetPage(page, keepScroll) {
+       if (!PZ_PAGES.some(p => p[0] === page)) page = 'board';
+@@ -5078,7 +5086,7 @@
+       if (!gnb) return;
+       gnb.innerHTML = [...document.querySelectorAll('#bottomTabBar .tab')]
+         .filter(b => getComputedStyle(b).display !== 'none')
+-        .map(b => `<button type="button" class="${b.dataset.tab === App.currentTab ? 'on' : ''}" onclick="switchTab('${b.dataset.tab}')">${b.querySelector('.tab-label').textContent}${b.querySelector('.tab-n')?.style.display === 'flex' ? '<span class="new-badge">N</span>' : ''}</button>`).join('');
++        .map(b => `<button type="button" class="${b.dataset.tab === (App.currentTab === 'join' ? 'story' : App.currentTab) ? 'on' : ''}" onclick="switchTab('${b.dataset.tab}')">${b.querySelector('.tab-label').textContent}${b.querySelector('.tab-n')?.style.display === 'flex' ? '<span class="new-badge">N</span>' : ''}</button>`).join('');
+     }
+     function pzLayout() {
+       const wrap = document.querySelector('#sec-calendar .pz-wrap'), bar = document.querySelector('#sec-calendar .pz-appbar');
+@@ -5110,7 +5118,7 @@
+       ai: '#sec-ai .kko-header .kko-title', textbook: '#sec-textbook .kko-header .kko-title', admin: '#sec-admin .adm-top-t' };
+     function roomTitle(tab) {
+       const el = document.querySelector(ROOM_TITLE_SEL[tab] || '_none'); if (!el) return;
+-      const svg = document.querySelector(`#bottomTabBar .tab[data-tab="${tab}"] .tab-icon svg`); if (!svg) return;
++      const svg = document.querySelector(`#bottomTabBar .tab[data-tab="${tab === 'join' ? 'story' : tab}"] .tab-icon svg`); if (!svg) return;
+       el.classList.add('room-name');
+       let ic = el.querySelector(':scope > .room-ic');
+       if (!ic) { ic = document.createElement('span'); ic.className = 'room-ic'; ic.setAttribute('aria-hidden', 'true'); el.prepend(ic); }
+@@ -5173,7 +5181,7 @@
+       if (PZ_TAB_PAGE[tab]) pzPage = PZ_TAB_PAGE[tab];
+       document.documentElement.dataset.tab = secTab;   // 2026-10-04: PC 교사광장 전체폭 레이아웃용(CSS html[data-tab=calendar])
+       if (window.pzLayout) pzLayout();   // 2026-10-04(2차): 모든 탭이 PC 공용 헤더를 쓰므로 탭마다 메뉴 표시를 다시 그린다
+-      document.querySelectorAll('#bottomTabBar .tab').forEach(b => b.classList.toggle('tab-active', b.dataset.tab === tab));
++      document.querySelectorAll('#bottomTabBar .tab').forEach(b => b.classList.toggle('tab-active', b.dataset.tab === (tab === 'join' ? 'story' : tab)));   // 12/02: 소감·건의(#join)는 나눔 안
+       document.querySelectorAll('.app-section').forEach(s => s.classList.remove('active'));
+       const sec = document.getElementById('sec-' + secTab);
+       if (sec) { sec.classList.remove('kko-fade-in'); void sec.offsetWidth; sec.classList.add('active', 'kko-fade-in'); }
+@@ -5377,7 +5385,8 @@
+       // 11/24(사용자): 새로 바뀐 '함께' 탭 — 한 번 열어 보기 전까지 N 뱃지
+       const joinSeen = () => { try { return !!localStorage.getItem('ts_join_seen_v1'); } catch (e) { return true; } };
+       function paint(fromPoll) {
+-        [['board', 'plazaDot'], ['story', 'storyDot'], ['etc', 'joinDot']].forEach(([pg, id]) => { const d = document.getElementById(id); if (d) d.style.display = tot(pg) || (pg === 'etc' && !joinSeen()) ? 'flex' : 'none'; });   // 11/24: '함께'는 처음 열어 볼 때까지 N
++        [['board', 'plazaDot'], ['story', 'storyDot'], ['etc', 'joinDot']].forEach(([pg, id]) => { const d = document.getElementById(id); if (d) d.style.display = tot(pg) || (pg === 'story' && tot('etc')) ? 'flex' : 'none'; });   // 12/02: 나눔 N = 열매 나눔 + 소감·건의 새 글('함께' 첫 열기 N은 뺌)
++        if (window.pzShareTabsPaint) pzShareTabsPaint();
+         if (typeof fillGnb === 'function') { fillGnb(document.getElementById('pzGnb')); fillGnb(document.getElementById('dkGnb')); }   // PC 위 메뉴 '사례' 옆 NEW
+         if (window.pzRenderPills) pzRenderPills();
+         ['board', 'story', 'etc'].forEach(pg => {
+@@ -6491,8 +6500,16 @@
+         const tabs = ['질문', '불편신고'].includes(pzEtc) ? [['질문', '질문하기'], ['불편신고', '불편신고']] : ETC_TABS;
+         el.innerHTML = (pzEtc === 'search' ? tabs.concat([['search', '검색 결과']]) : tabs).map(([k, l]) => `<button type="button" class="${k === pzEtc ? 'on' : ''}" data-pz-etc="${esc(k)}">${esc(l)}</button>`).join('');
+       }
++      // 12/02(총무님): 나눔 안 두 칸 — 열매 나눔(story) · 소감·건의(etc). 새 글 숫자는 pzNew 기준
++      window.pzShareTabsPaint = function () {
++        const el = $('pzShareTabs'); if (!el) return;
++        const n = pg => (window.pzNew && pzNew.count ? pzNew.count(pg) : 0);
++        el.innerHTML = [['story', '🍇 열매 나눔'], ['etc', '💬 소감·건의']].map(([pg, l]) =>
++          `<button type="button" class="${pzPage === pg ? 'on' : ''}" onclick="switchTab('${pg === 'etc' ? 'join' : 'story'}')">${l}${pzPage !== pg && n(pg) ? `<span class="n">${n(pg)}</span>` : ''}</button>`).join('');
++      };
+       window.pzOnPage = function (page) {
+         const show = (ids, on) => ids.forEach(id => { const n = $(id); if (n) n.dataset.pzPg = on ? page : 'none'; });
++        show(['pzShareTabs'], page === 'story' || page === 'etc'); pzShareTabsPaint();
+         if (P.kw && P.kwPage && page !== P.kwPage) { P.kw = ''; P.cat = null; const sb = $('pzSearch'); if (sb) sb.value = ''; if (pzEtc === 'search') pzEtc = '소감'; }   // 2026-10-19: 다른 탭으로 가면 검색을 지움
+         if (page === 'etc') {
+           const oldBoard = ['질문', '불편신고', 'contest'].includes(pzEtc);
