@@ -14,7 +14,7 @@
 | W-006 | Claude(user-3e) | 교육 생성 권한(담당 관리자 1명이 새 모임·정기 교육 생성, 담당 지정은 owner만) | `server/lib/education-access.js`, `server/actions/attendance.js`(**W-001과 겹침**), `app.html` 1줄 | 운영 소스 `dpl_9ZPq…` 직접 | 배포 | `dpl_GjpguDRdiKw3i68Wy1TdJe8rX2Z6` | 운영자 지시 "이번 한 번 예외". OPS_LOG #43, CHANGE_20261130_EDU_CREATOR.md. **Codex 다음 후보에 포함 요청** |
 | W-007 | Claude(system32) | 아래 탭 '사례'→'나눔', '함께' 탭을 나눔 안으로 합침(처음 여는 화면은 그대로) | `app.html`만 | 운영 소스 `dpl_43cq…` 직접 | 배포 | `dpl_Bqy51EpEmuTfdgjLwVmeDpj198ox` | 총무님 지시, OPS_LOG #64. **B 미반영** |
 | W-008 | Claude(system32-b4) | 상담 미만 = '전도 계획표' 전용 칸 14개(4묶음, 칸 안 예시), 상담 이상은 수업 계획표 그대로. 제미나이 초안 → Claude 점검 | `shared/lesson-plan.mjs`·`lesson-plan-ui.mjs`(+`.d.mts`), `server/actions/target-room.js`(저장·읽기 칸 = 두 표 합집합), `app.html`(planWordOf, 이름표 3곳), B `LessonPlan`·`TargetDetail`·`ClassicPersonDetail`·`RoomView`(stage 전달) | 운영 소스 `dpl_Bqy5…` 직접 | 배포 | `dpl_8jvYxhQRWMDDNVEMpiUr8iHKY8x9` | 사용자 지시. DB 변경 없음(같은 JSON에 새 키). A·B(next-app) 둘 다 운영 소스에 반영. **기준 브랜치 `codex/ab-education-baseline-20261116`엔 수업 계획표 자체가 없어 적용 불가** → `patches/20261202-evangelism-plan.patch`. Codex 다음 후보에 포함 요청 |
-| W-009 | Claude(system32-b4) | 교역자 출석 글(교사 재적 기준) 재적에서 김제·남원·완주 지역 제외, **모임 날짜 2026-12-10부터** | `server/lib/room-attendance.js` `kyoRoster`만(**W-001과 겹침**) | 운영 소스 `dpl_Gpmb…` 직접 | 진행 중 | | 총무님 지시. DB 변경 없음. **Codex 다음 후보에 포함 요청** |
+| W-009 | Claude(system32-b4) | 교역자 출석 글(교사 재적 기준) 재적에서 김제·남원·완주 지역 제외, **모임 날짜 2026-12-10부터** | `server/lib/room-attendance.js` `kyoRoster`만(**W-001과 겹침**) | 운영 소스 `dpl_Gpmb…` 직접 | 배포 | `dpl_4kJqLfURTwJBTZZoXTvY9pba7B6w` | 총무님 지시. DB 변경 없음. **Codex 다음 후보에 포함 요청** |
 
 ## 상태 값
 `대기` → `진행 중` → `검토` → `배포` → `완료` / `보류`

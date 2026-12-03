@@ -1,0 +1,34 @@
+diff --git a/server/lib/room-attendance.js b/server/lib/room-attendance.js
+--- a/server/lib/room-attendance.js
++++ b/server/lib/room-attendance.js
+@@ -346,9 +346,12 @@ export async function roomAttendanceSlotTick(meetings, failures = []) {
+ //   지각 분 수, 두 통 말고 한 통으로, 신학부는 아래로." 재적 = 교사 명단 부서 '교역자'(region 교회/신학, affiliation = 소속 부서).
+ //   원장(직책·소속 '원장')은 목사교와 같이 계수·명단에서 뺀다. 공무 = 화전단·목사교 사전보고('#excused') ∪ 본인 신고.
+ const KYO_HEAD = ['지파장', '지파총무'];
++// 12/3(사용자): 교역자 글에서 김제·남원·완주 교역자(그 지역 센터강사·센터전도사 포함)는 재적·명단에서 뺀다. 신학부는 그대로
++//   다음 주 목사교(12/10)부터 — 그 전 모임을 다시 올리면 예전 재적 그대로
++const KYO_SKIP_REGIONS = new Set(['김제', '남원', '완주']), KYO_SKIP_FROM = '2026-12-10';
+ const nidOf = (id) => normId(id);
+ const lateMinOf = (r) => (String(r?.late || '').match(/(\d+)분/) || [])[1] || '';
+-async function kyoRoster() {
++async function kyoRoster(date) {
+   const [teachers, [rules]] = await Promise.all([
+     selectAll(() => db().from('teachers').select('nid,name,region,affiliation,position,sort_order')
+       .eq('dept','교역자').order('sort_order').order('member_id'), 3),
+@@ -362,6 +365,7 @@ async function kyoRoster() {
+   return teachers.filter(person => {
+     const position = String(person.position || '').trim(), affiliation = String(person.affiliation || '').trim();
+     return position !== '원장' && affiliation !== '원장'
++      && !(date >= KYO_SKIP_FROM && KYO_SKIP_REGIONS.has(String(person.region || '').trim()))
+       && !/휴직|근신/.test([position,affiliation,person.region,person.name].join(' '))
+       && !numbers.has(normId(person.nid)) && !names.has(String(person.name || '').trim());
+   });
+@@ -375,7 +379,7 @@ async function kyoOrder() {   // 24부서 번호 순(행서·기획·재정…)
+ export async function kyoRoomText(m, phase, sess, order) {
+   const used = phase === '최종' ? order.filter((s) => sess[s]?.length) : [phase];
+   const sessions = used.length ? used : [phase === '최종' ? '오전' : phase];
+-  const roster = await kyoRoster(), rank = await kyoOrder();
++  const roster = await kyoRoster(m.date), rank = await kyoOrder();
+   const ea = await import('./edu-attendance.js');
+   // 11/20: 금요 교사 교육도 공무(본인 신고·관리자 등록) 반영
+   const kind = ea.jungjinKind(m) || (/금요\s*교사/.test(String(m.title || '')) ? '금요교사' : null) || ((await ea.eduFor(m).catch(() => null))?.series?.roster_key === '목요사명자' ? '목사교' : null);
