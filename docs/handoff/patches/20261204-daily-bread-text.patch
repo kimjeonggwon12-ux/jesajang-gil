@@ -55,9 +55,9 @@
 -    '📣암호: 144000-12000',
 -    `🌐<a href="${link}">잠언 ${d}장 읽기</a>`,   // 11/19(사용자): 주소를 풀어 쓰지 말고 글자에 링크
 -    '← 누르면 링크로 이동',
-+    `🌿 <b>내일의 양식</b>  |  신 ${y - 1983}. ${m}. ${d}.(${wd})`,
++    `🌿 <b>오늘의 양식</b>  |  신 ${y - 1983}. ${m}. ${d}.(${wd})`,
 +    '',
-+    '1️⃣ <b>오늘의 양식 10문제</b> 🍒',
++    '1️⃣ <b>계시록 10문제 풀기</b> 🍒',
 +    `<blockquote>📱 <a href="${STUDY_URL}"><b>시온공부방 바로가기</b></a>`,
 +    '📣 암호 : <b>144000-12000</b>',
 +    '✏️ 풀 때마다 새로 나오는 10문제</blockquote>',
@@ -75,7 +75,7 @@
 +/** 글 아래 나란한 바로가기 단추 두 개. */
 +const breadButtons = (date) => {
 +  const d = Number(date.slice(8));
-+  return { inline_keyboard: [[{ text: '🍒 10문제 풀기', url: STUDY_URL }, { text: `📖 잠언 ${d}장 읽기`, url: proverbUrl(d) }]] };
++  return { inline_keyboard: [[{ text: '🍒 계시록 10문제', url: STUDY_URL }, { text: `📖 잠언 ${d}장 읽기`, url: proverbUrl(d) }]] };
 +};
 +
  /** date = 글에 들어갈 날. 카드 사진이 있으면 사진+설명, 없으면 글만. */
