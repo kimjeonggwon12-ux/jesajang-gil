@@ -1,27 +1,120 @@
 --- a/server/lib/daily-bread.js
 +++ b/server/lib/daily-bread.js
-@@ -21,13 +21,19 @@
+@@ -16,22 +16,73 @@
+ export const BREAD_CHAT_ID = '-1004481209815';   // 내일의양식
+ const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+ 
++// 잠언 장마다 글에 인용할 한 절(개역한글). 순서 = 1~31장.
++const VERSES = [
++  ['1:7', '여호와를 경외하는 것이 지식의 근본이어늘 미련한 자는 지혜와 훈계를 멸시하느니라'],
++  ['2:6', '대저 여호와는 지혜를 주시며 지식과 명철을 그 입에서 내심이며'],
++  ['3:6', '너는 범사에 그를 인정하라 그리하면 네 길을 지도하시리라'],
++  ['4:23', '무릇 지킬만한 것보다 더욱 네 마음을 지키라 생명의 근원이 이에서 남이니라'],
++  ['5:21', '대저 사람의 길은 여호와의 눈 앞에 있나니 그가 그 모든 길을 평탄케 하시느니라'],
++  ['6:6', '게으른 자여 개미에게로 가서 그 하는 것을 보고 지혜를 얻으라'],
++  ['7:2', '내 명령을 지켜서 살며 내 법을 네 눈동자처럼 지키라'],
++  ['8:17', '나를 사랑하는 자들이 나의 사랑을 입으며 나를 간절히 찾는 자가 나를 만날 것이니라'],
++  ['9:10', '여호와를 경외하는 것이 지혜의 근본이요 거룩하신 자를 아는 것이 명철이니라'],
++  ['10:12', '미움은 다툼을 일으켜도 사랑은 모든 허물을 가리우느니라'],
++  ['11:25', '구제를 좋아하는 자는 풍족하여질 것이요 남을 윤택하게 하는 자는 윤택하여지리라'],
++  ['12:18', '혹은 칼로 찌름 같이 함부로 말하거니와 지혜로운 자의 혀는 양약 같으니라'],
++  ['13:20', '지혜로운 자와 동행하면 지혜를 얻고 미련한 자와 사귀면 해를 받느니라'],
++  ['14:27', '여호와를 경외하는 것은 생명의 샘이라 사망의 그물에서 벗어나게 하느니라'],
++  ['15:1', '유순한 대답은 분노를 쉬게 하여도 과격한 말은 노를 격동하느니라'],
++  ['16:9', '사람이 마음으로 자기의 길을 계획할지라도 그 걸음을 인도하는 자는 여호와시니라'],
++  ['17:22', '마음의 즐거움은 양약이라도 심령의 근심은 뼈로 마르게 하느니라'],
++  ['18:10', '여호와의 이름은 견고한 망대라 의인은 그리로 달려가서 안전함을 얻느니라'],
++  ['19:21', '사람의 마음에는 많은 계획이 있어도 오직 여호와의 뜻이 완전히 서리라'],
++  ['20:24', '사람의 걸음은 여호와께로서 말미암나니 사람이 어찌 자기의 길을 알 수 있으랴'],
++  ['21:2', '사람의 행위가 자기 보기에는 모두 정직하여도 여호와는 심령을 감찰하시느니라'],
++  ['22:6', '마땅히 행할 길을 아이에게 가르치라 그리하면 늙어도 그것을 떠나지 아니하리라'],
++  ['23:18', '정녕히 네 장래가 있겠고 네 소망이 끊어지지 아니하리라'],
++  ['24:16', '대저 의인은 일곱번 넘어질찌라도 다시 일어나려니와 악인은 재앙으로 인하여 엎드러지느니라'],
++  ['25:11', '경우에 합당한 말은 아로새긴 은쟁반에 금사과니라'],
++  ['26:20', '나무가 다하면 불이 꺼지고 말장이가 없어지면 다툼이 쉬느니라'],
++  ['27:17', '철이 철을 날카롭게 하는 것 같이 사람이 그 친구의 얼굴을 빛나게 하느니라'],
++  ['28:13', '자기의 죄를 숨기는 자는 형통치 못하나 죄를 자복하고 버리는 자는 불쌍히 여김을 받으리라'],
++  ['29:25', '사람을 두려워하면 올무에 걸리게 되거니와 여호와를 의지하는 자는 안전하리라'],
++  ['30:5', '하나님의 말씀은 다 순전하며 하나님은 그를 의지하는 자의 방패시니라'],
++  ['31:30', '고운 것도 거짓되고 아름다운 것도 헛되나 오직 여호와를 경외하는 여자는 칭찬을 받을 것이라'],
++];
++const STUDY_URL = 'https://zion-study-room.vercel.app/bread';
++const proverbUrl = (d) => 'https://wordsquare.org/bible-forest/bible/' + encodeURIComponent('잠' + d);
++
+ /** 'YYYY-MM-DD' → 올릴 글(텔레그램 HTML — 글에 <,>,& 를 새로 넣으면 이스케이프할 것). 신(新)년 = 서기 - 1983 (2026 = 신 43). */
+ export function breadText(date) {
    const [y, m, d] = date.split('-').map(Number);
    const wd = WEEK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-   const link = 'https://wordsquare.org/bible-forest/bible/' + encodeURIComponent('잠' + d);
-+  // 12/4(사용자): 번호 제목 + 📱바로가기(글자 링크) + 설명. /bread 는 암호를 넣은 적 없는 기기면 첫 화면(입장)으로 간다.
+-  const link = 'https://wordsquare.org/bible-forest/bible/' + encodeURIComponent('잠' + d);
++  const [ref, verse] = VERSES[d - 1];
++  // 12/4(사용자): 번호 제목 + 인용 상자(표처럼 칸 나눔) + 아래 바로가기 단추. /bread 는 암호를 넣은 적 없는 기기면 입장 화면으로 간다.
    return [
 -    `신 ${y - 1983}. ${m}. ${d}.(${wd})`,
 -    '🍒시온공부방-오늘의 양식 10문제 풀기',
 -    'https://zion-study-room.vercel.app/',
-+    `<b>신 ${y - 1983}. ${m}. ${d}.(${wd}) 내일의 양식</b>`,
-+    '',
-+    '1️⃣<b>오늘의 양식 10문제</b>🍒',
-+    '📱<a href="https://zion-study-room.vercel.app/bread">시온공부방 바로가기</a>',
-+    '하루 10문제로 말씀을 차곡차곡 새겨요! 풀 때마다 새로운 문제가 나옵니다🙌',
-     '📣암호: 144000-12000',
+-    '📣암호: 144000-12000',
 -    `🌐<a href="${link}">잠언 ${d}장 읽기</a>`,   // 11/19(사용자): 주소를 풀어 쓰지 말고 글자에 링크
 -    '← 누르면 링크로 이동',
++    `🌿 <b>내일의 양식</b>  |  신 ${y - 1983}. ${m}. ${d}.(${wd})`,
 +    '',
-+    `2️⃣<b>잠언 ${d}장 읽기</b>📖`,
-+    `📱<a href="${link}">말씀광장 바로가기</a>`,
-+    `하루 한 장, 잠언 말씀으로 지혜를 채워요. 말씀광장에서 바로 읽을 수 있습니다.`,
++    '1️⃣ <b>오늘의 양식 10문제</b> 🍒',
++    `<blockquote>📱 <a href="${STUDY_URL}"><b>시온공부방 바로가기</b></a>`,
++    '📣 암호 : <b>144000-12000</b>',
++    '✏️ 풀 때마다 새로 나오는 10문제</blockquote>',
++    '',
++    `2️⃣ <b>잠언 ${d}장 읽기</b> 📖`,
++    `<blockquote>📱 <a href="${proverbUrl(d)}"><b>말씀광장 바로가기</b></a>`,
++    '',
++    `<i>“${verse}”</i>`,
++    `- 잠 ${ref} -</blockquote>`,
 +    '',
      '◽️ 도마지파 교육부',
    ].join('\n');
  }
+ 
++/** 글 아래 나란한 바로가기 단추 두 개. */
++const breadButtons = (date) => {
++  const d = Number(date.slice(8));
++  return { inline_keyboard: [[{ text: '🍒 10문제 풀기', url: STUDY_URL }, { text: `📖 잠언 ${d}장 읽기`, url: proverbUrl(d) }]] };
++};
++
+ /** date = 글에 들어갈 날. 카드 사진이 있으면 사진+설명, 없으면 글만. */
+ async function send(text, date) {
+   const token = process.env.ATT_BOT_TOKEN;
+@@ -43,12 +94,13 @@
+     fd.append('chat_id', BREAD_CHAT_ID);
+     fd.append('caption', text);
+     fd.append('parse_mode', 'HTML');
++    fd.append('reply_markup', JSON.stringify(breadButtons(date)));
+     fd.append('photo', new Blob([fs.readFileSync(file)], { type: 'image/jpeg' }), date + '.jpg');
+     r = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: fd });
+   } else {
+     r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+       method: 'POST', headers: { 'Content-Type': 'application/json' },
+-      body: JSON.stringify({ chat_id: BREAD_CHAT_ID, text, parse_mode: 'HTML' }),
++      body: JSON.stringify({ chat_id: BREAD_CHAT_ID, text, parse_mode: 'HTML', reply_markup: breadButtons(date) }),
+     });
+   }
+   const j = await r.json().catch(() => ({}));
+@@ -84,7 +136,7 @@
+ }
+ 
+ // 관리용(운영 키): { action:'dailyBread', key, op:'preview'|'edit'|'send', date:'YYYY-MM-DD'(글에 들어갈 날), messageId? }
+-//   edit = 이미 올린 '글만' 메시지(messageId)를 지금 양식으로 고침(새 글을 올리지 않음). send = 그 날 것을 지금 올림.
++//   edit = 이미 올린 메시지(messageId, 그 날 카드가 있으면 사진 설명)를 지금 양식으로 고침(새 글을 올리지 않음). send = 그 날 것을 지금 올림.
+ async function dailyBread(body) {
+   if (!process.env.TEACHERSQUARE_CRON_KEY || body.key !== process.env.TEACHERSQUARE_CRON_KEY) return { error: '권한이 없습니다.' };
+   const date = String(body.date || kstDate());
+@@ -96,9 +148,10 @@
+   }
+   if (body.op === 'mark') { await markSent(date, body.messageId || 'manual'); return { ok: true }; }   // 손으로 올린 날을 기록만
+   if (body.op !== 'edit') return { text, photo: fs.existsSync(cardPath(date)), sent: await alreadySent(date) };
+-  const r = await fetch(`https://api.telegram.org/bot${process.env.ATT_BOT_TOKEN}/editMessageText`, {
++  const photo = fs.existsSync(cardPath(date));
++  const r = await fetch(`https://api.telegram.org/bot${process.env.ATT_BOT_TOKEN}/${photo ? 'editMessageCaption' : 'editMessageText'}`, {
+     method: 'POST', headers: { 'Content-Type': 'application/json' },
+-    body: JSON.stringify({ chat_id: BREAD_CHAT_ID, message_id: Number(body.messageId), text, parse_mode: 'HTML' }),
++    body: JSON.stringify({ chat_id: BREAD_CHAT_ID, message_id: Number(body.messageId), [photo ? 'caption' : 'text']: text, parse_mode: 'HTML', reply_markup: breadButtons(date) }),
+   });
+   const j = await r.json().catch(() => ({}));
+   return j.ok ? { ok: true } : { error: j.description || String(r.status) };
