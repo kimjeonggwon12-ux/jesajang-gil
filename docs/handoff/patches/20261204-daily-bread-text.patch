@@ -1,6 +1,6 @@
 --- a/server/lib/daily-bread.js
 +++ b/server/lib/daily-bread.js
-@@ -16,22 +16,73 @@
+@@ -16,18 +16,62 @@
  export const BREAD_CHAT_ID = '-1004481209815';   // 내일의양식
  const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
  
@@ -47,7 +47,7 @@
    const wd = WEEK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
 -  const link = 'https://wordsquare.org/bible-forest/bible/' + encodeURIComponent('잠' + d);
 +  const [ref, verse] = VERSES[d - 1];
-+  // 12/4(사용자): 번호 제목 + 인용 상자(표처럼 칸 나눔) + 아래 바로가기 단추. /bread 는 암호를 넣은 적 없는 기기면 입장 화면으로 간다.
++  // 12/4(사용자): 번호 제목 + 인용 상자(표처럼 칸 나눔). 단추(inline_keyboard)는 전달하면 사라져서 안 쓰고 본문 링크만. /bread 는 암호를 넣은 적 없는 기기면 입장 화면으로 간다.
    return [
 -    `신 ${y - 1983}. ${m}. ${d}.(${wd})`,
 -    '🍒시온공부방-오늘의 양식 10문제 풀기',
@@ -58,12 +58,11 @@
 +    `🌿 <b>오늘의 양식</b>  |  신 ${y - 1983}. ${m}. ${d}.(${wd})`,
 +    '',
 +    '1️⃣ <b>계시록 10문제 풀기</b> 🍒',
-+    `<blockquote>📱 <a href="${STUDY_URL}"><b>시온공부방 바로가기</b></a>`,
-+    '📣 암호 : <b>144000-12000</b>',
-+    '✏️ 풀 때마다 새로 나오는 10문제</blockquote>',
++    `<blockquote>👉 <a href="${STUDY_URL}"><b>시온공부방에서 문제 풀기</b></a> 👈`,
++    '📣 암호 : <b>144000-12000</b></blockquote>',
 +    '',
 +    `2️⃣ <b>잠언 ${d}장 읽기</b> 📖`,
-+    `<blockquote>📱 <a href="${proverbUrl(d)}"><b>말씀광장 바로가기</b></a>`,
++    `<blockquote>👉 <a href="${proverbUrl(d)}"><b>말씀광장에서 잠언 ${d}장 읽기</b></a> 👈`,
 +    '',
 +    `<i>“${verse}”</i>`,
 +    `- 잠 ${ref} -</blockquote>`,
@@ -71,32 +70,7 @@
      '◽️ 도마지파 교육부',
    ].join('\n');
  }
- 
-+/** 글 아래 나란한 바로가기 단추 두 개. */
-+const breadButtons = (date) => {
-+  const d = Number(date.slice(8));
-+  return { inline_keyboard: [[{ text: '🍒 계시록 10문제', url: STUDY_URL }, { text: `📖 잠언 ${d}장 읽기`, url: proverbUrl(d) }]] };
-+};
-+
- /** date = 글에 들어갈 날. 카드 사진이 있으면 사진+설명, 없으면 글만. */
- async function send(text, date) {
-   const token = process.env.ATT_BOT_TOKEN;
-@@ -43,12 +94,13 @@
-     fd.append('chat_id', BREAD_CHAT_ID);
-     fd.append('caption', text);
-     fd.append('parse_mode', 'HTML');
-+    fd.append('reply_markup', JSON.stringify(breadButtons(date)));
-     fd.append('photo', new Blob([fs.readFileSync(file)], { type: 'image/jpeg' }), date + '.jpg');
-     r = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: fd });
-   } else {
-     r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-       method: 'POST', headers: { 'Content-Type': 'application/json' },
--      body: JSON.stringify({ chat_id: BREAD_CHAT_ID, text, parse_mode: 'HTML' }),
-+      body: JSON.stringify({ chat_id: BREAD_CHAT_ID, text, parse_mode: 'HTML', reply_markup: breadButtons(date) }),
-     });
-   }
-   const j = await r.json().catch(() => ({}));
-@@ -84,7 +136,7 @@
+@@ -84,7 +128,7 @@
  }
  
  // 관리용(운영 키): { action:'dailyBread', key, op:'preview'|'edit'|'send', date:'YYYY-MM-DD'(글에 들어갈 날), messageId? }
@@ -105,7 +79,7 @@
  async function dailyBread(body) {
    if (!process.env.TEACHERSQUARE_CRON_KEY || body.key !== process.env.TEACHERSQUARE_CRON_KEY) return { error: '권한이 없습니다.' };
    const date = String(body.date || kstDate());
-@@ -96,9 +148,10 @@
+@@ -96,9 +140,10 @@
    }
    if (body.op === 'mark') { await markSent(date, body.messageId || 'manual'); return { ok: true }; }   // 손으로 올린 날을 기록만
    if (body.op !== 'edit') return { text, photo: fs.existsSync(cardPath(date)), sent: await alreadySent(date) };
@@ -114,7 +88,7 @@
 +  const r = await fetch(`https://api.telegram.org/bot${process.env.ATT_BOT_TOKEN}/${photo ? 'editMessageCaption' : 'editMessageText'}`, {
      method: 'POST', headers: { 'Content-Type': 'application/json' },
 -    body: JSON.stringify({ chat_id: BREAD_CHAT_ID, message_id: Number(body.messageId), text, parse_mode: 'HTML' }),
-+    body: JSON.stringify({ chat_id: BREAD_CHAT_ID, message_id: Number(body.messageId), [photo ? 'caption' : 'text']: text, parse_mode: 'HTML', reply_markup: breadButtons(date) }),
++    body: JSON.stringify({ chat_id: BREAD_CHAT_ID, message_id: Number(body.messageId), [photo ? 'caption' : 'text']: text, parse_mode: 'HTML' }),
    });
    const j = await r.json().catch(() => ({}));
    return j.ok ? { ok: true } : { error: j.description || String(r.status) };
