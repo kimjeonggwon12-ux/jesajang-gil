@@ -1,0 +1,27 @@
+--- a/server/lib/daily-bread.js
++++ b/server/lib/daily-bread.js
+@@ -21,13 +21,19 @@
+   const [y, m, d] = date.split('-').map(Number);
+   const wd = WEEK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+   const link = 'https://wordsquare.org/bible-forest/bible/' + encodeURIComponent('잠' + d);
++  // 12/4(사용자): 번호 제목 + 📱바로가기(글자 링크) + 설명. /bread 는 암호를 넣은 적 없는 기기면 첫 화면(입장)으로 간다.
+   return [
+-    `신 ${y - 1983}. ${m}. ${d}.(${wd})`,
+-    '🍒시온공부방-오늘의 양식 10문제 풀기',
+-    'https://zion-study-room.vercel.app/',
++    `<b>신 ${y - 1983}. ${m}. ${d}.(${wd}) 내일의 양식</b>`,
++    '',
++    '1️⃣<b>오늘의 양식 10문제</b>🍒',
++    '📱<a href="https://zion-study-room.vercel.app/bread">시온공부방 바로가기</a>',
++    '하루 10문제로 말씀을 차곡차곡 새겨요! 풀 때마다 새로운 문제가 나옵니다🙌',
+     '📣암호: 144000-12000',
+-    `🌐<a href="${link}">잠언 ${d}장 읽기</a>`,   // 11/19(사용자): 주소를 풀어 쓰지 말고 글자에 링크
+-    '← 누르면 링크로 이동',
++    '',
++    `2️⃣<b>잠언 ${d}장 읽기</b>📖`,
++    `📱<a href="${link}">말씀광장 바로가기</a>`,
++    `하루 한 장, 잠언 말씀으로 지혜를 채워요. 말씀광장에서 바로 읽을 수 있습니다.`,
++    '',
+     '◽️ 도마지파 교육부',
+   ].join('\n');
+ }

@@ -17,6 +17,7 @@
 | W-009 | Claude(system32-b4) | 교역자 출석 글(교사 재적 기준) 재적에서 김제·남원·완주 지역 제외, **모임 날짜 2026-12-10부터** | `server/lib/room-attendance.js` `kyoRoster`만(**W-001과 겹침**) | 운영 소스 `dpl_Gpmb…` 직접 | 배포 | `dpl_4kJqLfURTwJBTZZoXTvY9pba7B6w` | 총무님 지시. DB 변경 없음. **Codex 다음 후보에 포함 요청** |
 | W-010 | Claude(system32-6e) | 아래 탭 '성경'(나의교실 다음) — 개역한글 읽기·장절/낱말 찾기. 제미나이가 화면, Claude가 자료·점검·연결 | 새 폴더 `bible/`, `app.html`(탭·칸·CSS), B `classic-navigation.mjs`·`classic-icons.json`·`(member)/bible/page.tsx`, `shared/pilot-paths.mjs` | 운영 소스 `dpl_4kJq…` 직접 | 배포 | `dpl_c8ADt93brUQGfzG1ByNKEUTxY2VP` | B 코드도 같은 배포에 포함(B 빌드·화면은 미확인). 서버·DB 변경 없음. **Codex 다음 후보에 포함 요청** |
 | W-011 | Claude(system32-d8) | 아래 탭 '나눔'→'자랑'(이름만, 안쪽 '열매 나눔'·'소감·건의'는 그대로) | `app.html` 3줄, B `classic-navigation.mjs`·`Community.tsx` 제목 | 운영 소스 `dpl_GYHq…` 직접 | 배포 | `dpl_59KCZYQQ8Cuz9ojWAAhsNyjePYgQ` | 사용자 지시, OPS_LOG #72. B 빌드·화면 미확인 |
+| W-012 | Claude(system32-ce) | 내일의양식 방 글 양식(번호 제목 + 바로가기 링크 + 설명) | `server/lib/daily-bread.js` `breadText`만 | 운영 소스 `dpl_59KC…` 직접 | 배포 | `dpl_gCpyPGJAPosgbLKWR2LSUxSsBn3e` | 사용자 지시, OPS_LOG #73. 서버 예약 기능이라 B 해당 없음 |
 
 ## 상태 값
 `대기` → `진행 중` → `검토` → `배포` → `완료` / `보류`
