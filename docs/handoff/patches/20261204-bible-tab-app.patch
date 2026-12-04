@@ -1,0 +1,68 @@
+--- a/app.html	2026-12-04 10:51:46.191070400 +0900
++++ b/app.html	2026-12-04 10:51:46.214443600 +0900
+@@ -2722,6 +2722,18 @@
+     .tl-banner { box-shadow:none !important; }
+     .brand-accent-bar, .section-stripe { display:none !important; }   /* 무지개 띠·카드 위 색띠 제거 */
+ 
++    /* 12/4 성경 탭: 화면 칸을 꽉 채우고 스크롤은 안쪽 화면이 맡음. 아이콘이 교재와 비슷해 이 탭만 이름을 같이 보임 */
++    html[data-tab="bible"] #appSections { overflow:hidden; padding-bottom:calc(70px + env(safe-area-inset-bottom, 0px)); }
++    #sec-bible.active { height:100%; }
++    #bibleFrame { display:block; width:100%; height:100%; border:0; background:#fff; }
++    #bottomTabBar .tab[data-tab="bible"] .tab-icon { flex-direction:column; }
++    #bottomTabBar .tab[data-tab="bible"] .tab-icon svg { width:20px; height:20px; }
++    #bottomTabBar .tab[data-tab="bible"] .tab-icon::after { content:'성경'; margin-top:2px; font-size:12px; font-weight:800; line-height:1; letter-spacing:-.02em; }
++    @media (min-width: 1024px) {
++      html.pz-dk[data-tab="bible"] #appSections { padding-bottom:0; }
++      html.pz-dk #appSections > #sec-bible.app-section[id] { max-width:none; padding:0; }
++    }
++
+     /* PC 공용 헤더(#dkNav) + 가운데 1200px 본문 */
+     .dk-nav { display:none; }
+     @media (min-width: 1024px) {
+@@ -3438,6 +3450,9 @@
+         <div id="homeContent" class="w-full"></div>
+       </section>
+ 
++      <!-- ===== SECTION: bible ===== 12/4: 처음 열 때만 불러옴(본문 4.4MB, 압축 1.2MB) -->
++      <section id="sec-bible" class="app-section"><iframe id="bibleFrame" title="성경"></iframe></section>
++
+       <!-- ===== SECTION: connect ===== (원본: connect-room.html)
+            2026-09-22 사용자 지시서: ①카드에 등급·부서 뱃지 ②"도와주세요"→"도움 신청" ③"대화함" 탭 삭제.
+            ③은 "탭"(목록 브라우징용 상단 네비 버튼)만 제거 — 채팅하기/채팅으로 신청 버튼으로 특정
+@@ -3527,6 +3542,11 @@
+         <span class="tab-icon" style="position:relative"><span id="activityDot" class="tab-n">N</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- 2026-10-13: 나의교실 = 연필(기록) + 막대 그래프(쌓이는 활동) --><g transform="translate(10.6 -0.2) scale(.58)" stroke-width="3.1"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></g><g fill="currentColor" stroke="none"><rect x="2.4" y="17.6" width="3.6" height="4" rx=".9" /><rect x="8" y="15.4" width="3.6" height="6.2" rx=".9" /><rect x="13.6" y="13.2" width="3.6" height="8.4" rx=".9" /><rect x="19.2" y="11" width="3.6" height="10.6" rx=".9" /></g></svg></span>
+         <span class="tab-label">나의교실</span>
+       </button>
++      <!-- 12/4(사용자): 성경 탐색 = 따로 된 화면 bible/bible.html 을 #sec-bible 칸에 띄움 -->
++      <button role="tab" class="tab" data-tab="bible" onclick="switchTab('bible')" title="성경" aria-label="성경">
++        <span class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 22H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M12 5v8.5M9 8h6"/></svg></span>
++        <span class="tab-label">성경</span>
++      </button>
+       <button role="tab" class="tab" data-tab="connect" onclick="switchTab('connect')" title="연결" aria-label="연결">
+         <span class="tab-icon" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- 2026-10-13: 연결 = 두 사람 사이 하트 --><circle cx="4.8" cy="10" r="2.3" /><circle cx="19.2" cy="10" r="2.3" /><path d="M1.5 20.5a3.6 4.6 0 0 1 7.2 0" /><path d="M15.3 20.5a3.6 4.6 0 0 1 7.2 0" /><path d="M12 11.6C10.4 10.4 8.8 9.1 8.8 7.4a1.75 1.75 0 0 1 3.2-1 1.75 1.75 0 0 1 3.2 1c0 1.7-1.6 3-3.2 4.2z" fill="currentColor" stroke="none" /></svg><span id="connectDot" class="tab-n">N</span></span>
+         <span class="tab-label">연결</span>
+@@ -5042,14 +5062,14 @@
+     // 대체하는 지점 — mount()는 App.memberId/App.name을 그대로 참조하면 됨).
+     // ════════════════════════════════════════════════════════════════
+     window.Sections = {};
+-    const TAB_IDS = ['calendar', 'story', 'activity', 'connect', 'ai', 'textbook', 'join', 'admin'];
++    const TAB_IDS = ['calendar', 'story', 'activity', 'bible', 'connect', 'ai', 'textbook', 'join', 'admin'];
+     // 2026-10-19(사용자 요청): 광장을 하단 탭 3개로 나눔 — 일정·광고(#calendar) / 사례(#story) / 참여(#join).
+     // 세 탭 모두 같은 화면(#sec-calendar)을 쓰고, 탭마다 그 안의 쪽(board·story·etc)만 바꿔 보여 준다.
+     const PZ_TAB_PAGE = { calendar: 'board', story: 'story', join: 'etc' };
+     const PZ_PAGE_TAB = { board: 'calendar', story: 'story', etc: 'join' };
+     // 섹션의 자체 헤더가 이미 있어서(관리자류) 공용 헤더를 숨겨야 하는 탭.
+     // (2026-09-22: 인사말 바 자체를 없애서 TAB_GREET/greetTail 로직도 함께 제거)
+-    const OWN_HEADER_TABS = ['activity', 'ai', 'textbook', 'admin', 'calendar', 'story', 'join'];   // 2026-09-29 교사광장 자체 앱바
++    const OWN_HEADER_TABS = ['activity', 'bible', 'ai', 'textbook', 'admin', 'calendar', 'story', 'join'];   // 2026-09-29 교사광장 자체 앱바
+ 
+     // 2026-10-04: 교사광장 PC 홈페이지 배치. 1024px 이상이면 모둠들을 [대문 배너 / 바로가기 / 왼쪽(일정·인기글)+오른쪽(광고·이름 공모) /
+     // 이달의 교사 / 교사 이야기] 순서로 옮기고, 앱바에 상단 메뉴(하단 탭바와 같은 탭)를 붙인다. 모바일 폭이 되면 원래 순서로 되돌린다.
+@@ -5186,6 +5206,7 @@
+       const sec = document.getElementById('sec-' + secTab);
+       if (sec) { sec.classList.remove('kko-fade-in'); void sec.offsetWidth; sec.classList.add('active', 'kko-fade-in'); }
+ 
++      if (tab === 'bible') { const f = document.getElementById('bibleFrame'); if (!f.getAttribute('src')) f.src = '/bible/bible.html'; }
+       const ownHeader = OWN_HEADER_TABS.includes(tab);
+       { const ht = document.getElementById('appHeaderTitle'); if (ht) ht.textContent = ({ connect: '연결' })[tab] || '교사광장'; }   // 2026-10-07
+       roomTitle(tab);   // 2026-10-10: 좌상단 방 이름표(하단 탭 아이콘 + 방 이름)
