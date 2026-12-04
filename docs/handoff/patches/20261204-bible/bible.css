@@ -721,3 +721,10 @@ a {
 
 [hidden] { display: none !important; }
 .word-btn { width: 100%; margin-bottom: 12px; }
+
+/* 중요 성구: 노란 형광펜 + 이름표 (찾은 절은 초록 바탕이라 겹쳐도 구분됨) */
+.key-text { background: #FFEE9C; border-radius: 4px; padding: 2px 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.key-badge { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #7A4B00; color: #fff; font-size: 14px; font-weight: 700; line-height: 1.4; }
+.verse-text > .key-badge { display: table; margin: 2px 0 4px; }
+.search-item-ref > .key-badge { margin-left: 8px; }
+.key-note { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 0 10px; color: var(--text); font-size: 15px; font-weight: 600; }

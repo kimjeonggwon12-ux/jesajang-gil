@@ -13,6 +13,7 @@ const searchNotice = document.getElementById('searchNotice');
 const appMain = document.getElementById('appMain');
 
 let books = null;
+let keyVerses = {};   // 중요 성구(복음방·상담 교재에 나온 절): { '책/장': [절…] } — 중요성구추출.py 로 만듦
 let selectedTestament = 'ot';
 let currentRoute = null;
 let bookWord = '';   // 책 이름으로 찾은 검색어(다니엘) — 그 낱말을 본문에서도 찾을 수 있게
@@ -95,6 +96,17 @@ function getVerseLabel(verses, verseNum) {
     end++;
   }
   return verseNum === end ? String(verseNum) : `${verseNum}-${end}`;
+}
+
+function isKeyVerse(bookIdx, ch, start, end = start) {
+  return (keyVerses[`${bookIdx + 1}/${ch}`] || []).some((v) => v >= start && v <= end);
+}
+
+function createKeyBadge() {
+  const badge = document.createElement('span');
+  badge.className = 'key-badge';
+  badge.textContent = '중요 성구';
+  return badge;
 }
 
 function appendHighlightedText(parent, text, terms) {
@@ -416,10 +428,19 @@ function renderRead(bookIdx, ch, from, to) {
 
   const verses = book.c[ch - 1];
   const groups = groupVerses(verses);
+  const keyCount = (keyVerses[`${bookIdx + 1}/${ch}`] || []).length;
+  if (keyCount) {
+    const note = document.createElement('p');
+    note.className = 'key-note';
+    note.append(createKeyBadge(), `복음방 필수 암송 ${keyCount}절`);
+    appMain.appendChild(note);
+  }
+
   const list = document.createElement('ol');
   list.className = 'verse-list';
 
   let firstHighlighted = null;
+  let prevKey = false;
   const hasRange = from !== null;
   const rangeEnd = to !== null ? to : from;
 
@@ -439,7 +460,17 @@ function renderRead(bookIdx, ch, from, to) {
 
     const text = document.createElement('span');
     text.className = 'verse-text';
-    text.textContent = group.text;
+    const key = isKeyVerse(bookIdx, ch, group.start, group.end);
+    if (key) {
+      if (!prevKey) text.appendChild(createKeyBadge());   // 이어진 절은 첫 절에만 이름표
+      const pen = document.createElement('span');
+      pen.className = 'key-text';
+      pen.textContent = group.text;
+      text.appendChild(pen);
+    } else {
+      text.textContent = group.text;
+    }
+    prevKey = key;
 
     li.appendChild(num);
     li.appendChild(text);
@@ -693,6 +724,7 @@ function renderSearch(query, shouldRestoreScroll = false) {
     const refEl = document.createElement('span');
     refEl.className = 'search-item-ref';
     refEl.textContent = `${book.n} ${item.c}:${verseLabel}`;
+    if (isKeyVerse(item.b, item.c, item.v, Number(verseLabel.split('-').pop()))) refEl.appendChild(createKeyBadge());
 
     const textEl = document.createElement('span');
     textEl.className = 'search-item-text';
@@ -871,6 +903,7 @@ async function loadBible() {
   searchInput.disabled = true;
   renderLoading();
   try {
+    const keyLoad = fetch('key-verses.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));   // 못 받아도 본문은 보임
     const response = await fetch('krv.json');
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
@@ -879,6 +912,7 @@ async function loadBible() {
     if (!Array.isArray(data) || data.length === 0) {
       throw new Error('Invalid Bible data');
     }
+    keyVerses = await keyLoad;
     books = data;
     searchInput.disabled = false;
     route();
