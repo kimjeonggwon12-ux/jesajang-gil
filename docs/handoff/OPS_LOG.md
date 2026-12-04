@@ -131,3 +131,4 @@
 | 79 | 12/04 18:51 | `member_pins`, `roster_changes` | 교사 2명 임시 PIN 발급. 사유 `PIN 분실, 총무님 요청 임시 PIN` | 총무님 터미널 지시 (Claude system32-c4) | 본인이 PIN 변경. 기록은 `roster_changes`에 남음 |
 | 80 | 12/04 | Vercel 배포 `dpl_2FDLxNg8EtZ8umJ4YijL6vHSsGad` (기준 `dpl_8rBDkeVTzhxKzwGMNz68LpUmyjka`, 직전 일치 확인) | 성경 탭 검색창 위에 상표 글씨 "교사의 성경"(글꼴 윤곽선 SVG): `bible/bible.html`·`bible.css`. 서버·DB 변경 없음 | 사용자 터미널 지시 (Claude system32-75) | `dpl_8rBDkeVTzhxKzwGMNz68LpUmyjka` promote |
 | 81 | 12/04 | Vercel 배포 `dpl_GLzR7r89CHaRD5sgHHiu7Q7vumuX` (기준 `dpl_2FDLxNg8EtZ8umJ4YijL6vHSsGad`, 직전 일치 확인) | 성경 탭 상표 글씨 2차: 가는 명조·짙은 초록 한 색으로 교체(`bible/bible.html`·`bible.css`) | 사용자 터미널 지시 (Claude system32-75) | `dpl_2FDLxNg8EtZ8umJ4YijL6vHSsGad` promote |
+| 82 | 12/04 | Vercel 배포 `dpl_GL6GMavCZS4jgzuXt1MDNa9sggbc` (기준 `dpl_GLzR7r89CHaRD5sgHHiu7Q7vumuX`, 직전 일치 확인) | 성경 탭 상표 글씨 이름 변경: "교사의 성경" → "교사들의 성경"(`bible/bible.html`·`bible.css`) | 사용자 터미널 지시 (Claude system32-75) | `dpl_GLzR7r89CHaRD5sgHHiu7Q7vumuX` promote |

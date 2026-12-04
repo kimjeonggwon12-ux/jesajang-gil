@@ -20,7 +20,7 @@
 | W-012 | Claude(system32-ce) | 내일의양식 방 글 양식(번호 제목 + 바로가기 링크 + 설명) | `server/lib/daily-bread.js` `breadText`만 | 운영 소스 `dpl_59KC…` 직접 | 배포 | `dpl_7gbyUNiNFWXzaQtnCb7c7s2yvb8F` | 사용자 지시, OPS_LOG #73. 서버 예약 기능이라 B 해당 없음 |
 | W-013 | Claude(system32-c4) | 성경 탭 중요 성구에 과목 이름 주 | `bible/bible.js`·`bible.css`·`key-lessons.json`(새 파일) | 운영 소스 `dpl_7gby…` 직접 | 배포 | `dpl_6DaihGcMx3kdLQqpbSnvGe42wj91` | 사용자 지시, OPS_LOG #77. B는 같은 화면을 띄움(B 화면 미확인). **Codex 다음 후보에 포함 요청** |
 | W-014 | Claude(system32-c4) | 교육 생성 담당 1명 추가(W-006과 같은 권한) | `server/lib/education-access.js` 1줄 | 운영 소스 `dpl_6Dai…` 직접 | 배포 | `dpl_8rBDkeVTzhxKzwGMNz68LpUmyjka` | 운영자 지시, OPS_LOG #78. 기존 교육 위임은 대기. **Codex 다음 후보에 포함 요청** |
-| W-015 | Claude(system32-75) | 성경 탭 위에 상표 글씨 "교사의 성경" | `bible/bible.html`(SVG)·`bible/bible.css` | 운영 소스 `dpl_8rBDkeVTzhxKzwGMNz68LpUmyjka` 직접 | 배포 | `dpl_GLzR7r89CHaRD5sgHHiu7Q7vumuX` | 사용자 지시, OPS_LOG #80·#81. B는 같은 화면을 띄움(B 화면 미확인). **Codex 다음 후보에 포함 요청** |
+| W-015 | Claude(system32-75) | 성경 탭 위에 상표 글씨 "교사들의 성경" | `bible/bible.html`(SVG)·`bible/bible.css` | 운영 소스 `dpl_8rBDkeVTzhxKzwGMNz68LpUmyjka` 직접 | 배포 | `dpl_GL6GMavCZS4jgzuXt1MDNa9sggbc` | 사용자 지시, OPS_LOG #80~#82. B는 같은 화면을 띄움(B 화면 미확인). **Codex 다음 후보에 포함 요청** |
 
 ## 상태 값
 `대기` → `진행 중` → `검토` → `배포` → `완료` / `보류`
