@@ -133,3 +133,4 @@
 | 81 | 12/04 | Vercel 배포 `dpl_GLzR7r89CHaRD5sgHHiu7Q7vumuX` (기준 `dpl_2FDLxNg8EtZ8umJ4YijL6vHSsGad`, 직전 일치 확인) | 성경 탭 상표 글씨 2차: 가는 명조·짙은 초록 한 색으로 교체(`bible/bible.html`·`bible.css`) | 사용자 터미널 지시 (Claude system32-75) | `dpl_2FDLxNg8EtZ8umJ4YijL6vHSsGad` promote |
 | 82 | 12/04 | Vercel 배포 `dpl_GL6GMavCZS4jgzuXt1MDNa9sggbc` (기준 `dpl_GLzR7r89CHaRD5sgHHiu7Q7vumuX`, 직전 일치 확인) | 성경 탭 상표 글씨 이름 변경: "교사의 성경" → "교사들의 성경"(`bible/bible.html`·`bible.css`) | 사용자 터미널 지시 (Claude system32-75) | `dpl_GLzR7r89CHaRD5sgHHiu7Q7vumuX` promote |
 | 83 | 12/04 | Vercel 배포 `dpl_42XjFQJh8KNEPuza2yW2bPyMgzFv` (기준 `dpl_GL6GMavCZS4jgzuXt1MDNa9sggbc`, 직전 일치 확인) | 성경 탭 검색창 안내 글 → "찾고 싶은 단어를 입력하세요."(`bible/bible.html` 1줄) | 사용자 터미널 지시 (Claude system32-c4) | `dpl_GL6GMavCZS4jgzuXt1MDNa9sggbc` promote |
+$line
