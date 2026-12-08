@@ -1,0 +1,87 @@
+diff -ru server.orig/lib/edu-attendance.js src/server/lib/edu-attendance.js
+--- server.orig/lib/edu-attendance.js	2026-12-08 10:26:53.815920800 +0900
++++ src/server/lib/edu-attendance.js	2026-12-08 10:26:53.873300700 +0900
+@@ -682,6 +682,7 @@
+ export const jungjinKind=m=>/화요전도단|화전단/.test(String(m.title||''))?'화전단':null;
+ export async function jungjinKindFor(m){
+  if(jungjinKind(m))return '화전단';
++ if(/금요\s*교사/.test(String(m.title||'')))return '금요교사';   // 12/8(사용자): 금요 교사 교육도 24부서 카드(#24부서 방만, 중진 방 X)
+  if(!m.seriesId)return null;
+  const [s]=await run(db().from('attend_series').select('roster_key').eq('series_id',m.seriesId));
+  return s?.roster_key==='목요사명자'?'목사교':null;
+@@ -711,7 +712,7 @@
+   const monday = kind === '월요모임';
+   const mondayTitle = '24부서 월요모임 참석자 현황';
+   const absentWord = monday ? '결석' : phase === '최종' ? '불참' : '미참석';
+-  const title = monday ? `${mo}/${d} ${mondayTitle}` : `${mo}/${d} 24부서 ${kind === '화전단' ? '화요전도단' : '목요 사명자 교육'} ${phase === '최종' ? '' : phase + ' '}출석현황`;
++  const title = monday ? `${mo}/${d} ${mondayTitle}` : `${mo}/${d} 24부서 ${kind === '화전단' ? '화요전도단' : kind === '금요교사' ? '금요 교사 교육' : '목요 사명자 교육'} ${phase === '최종' ? '' : phase + ' '}출석현황`;
+   const C = { title, rows, total, reasonTotal: total.absent, firstHead: '부서', excusedCol: true };
+   let png = null;
+   try { png = eduCardPng(C); } catch (e) { console.log('중진 카드 오류: ' + e.message); }
+@@ -819,7 +820,7 @@
+ }
+ export async function jungjinPreview(m,phase,roomOverride=null){
+  const report=await jungjinReport(m,phase);if(!report)return null;
+- const [room]=roomOverride?[roomOverride]:await run(db().from('report_rooms').select('*').eq('dept',JUNGJIN_KEY).eq('active',true));
++ const [room]=roomOverride?[roomOverride]:await run(db().from('report_rooms').select('*').eq('dept',report.kind==='금요교사'?'#24부서':JUNGJIN_KEY).eq('active',true));
+  report.edu.series.summary_to=await jungjinMode(m);
+  return{...report,parts:room&&!topicPending(room)?report.parts.map(p=>({...p,room})):[]};
+ }
+@@ -827,8 +828,8 @@
+ export const JUNGJIN_ROOM_KEYS=[JUNGJIN_KEY,'#24부서'];
+ export async function postJungjin(m,phase,{to=null,force=false,failures=[]}={}){
+  phase=validEduPhase(phase);
+- if(!await jungjinKindFor(m))return [];
+- const rooms=to?[to]:await run(db().from('report_rooms').select('*').in('dept',JUNGJIN_ROOM_KEYS).eq('active',true));
++ const jk=await jungjinKindFor(m);if(!jk)return [];
++ const rooms=to?[to]:await run(db().from('report_rooms').select('*').in('dept',jk==='금요교사'?['#24부서']:JUNGJIN_ROOM_KEYS).eq('active',true));
+  const mode=await jungjinMode(m),sent=[];
+  for(const room of rooms){
+   if(!room||topicPending(room))continue;
+diff -ru server.orig/lib/room-attendance.js src/server/lib/room-attendance.js
+--- server.orig/lib/room-attendance.js	2026-12-08 10:26:53.813917400 +0900
++++ src/server/lib/room-attendance.js	2026-12-08 10:26:53.872297300 +0900
+@@ -162,6 +162,19 @@
+     groups: keys.map((k) => [orgLabel(dept, regionShow(k.split('/')[1])), by.get(k) || {}, counts.get(k) || 0]) });
+ }
+ export const isEduDayMeeting = (m) => /화요전도단|화전단|목요\s*사명자|금요\s*교사/.test(String(m?.title || '')) || m?.seriesId === 'RS261112175202426';
++// 12/8(사용자): 전 부서 방에 올리는 건 화전단·목사교·금요 교사 교육뿐. 다른 모임은 그 모임 부서 방에만(부녀회 모임 → 부녀회 방들).
++//   모임 부서 = 모임의 부서 칸, 비어 있으면 제목의 부서 이름(하나만 있을 때). '전체'·부서를 모르면 어느 방에도 안 올림.
++const ORG_DEPT = { 부녀: '부녀회', 장년: '장년회', 청년: '청년회', 자문: '자문회', 교역자: '교역자' };
++const TITLE_DEPT = [['부녀회', /부녀/], ['장년회', /장년/], ['청년회', /청년/], ['자문회', /자문/], ['교역자', /교역자/]];
++export function meetingDept(m) {
++  if (ORG_DEPT[m?.org]) return ORG_DEPT[m.org];
++  const t = String(m?.title || '');
++  if (m?.org === '전체' || /전체/.test(t)) return '';
++  const hit = TITLE_DEPT.filter(([, re]) => re.test(t));
++  return hit.length === 1 ? hit[0][0] : '';
++}
++const roomDeptOf = (key) => String(key || '').split('#')[0].split('/')[0];
++export const isFridayTeacher = (m) => /금요\s*교사/.test(String(m?.title || ''));
+ export async function earlyNewsFirst(m, phase, failures) {
+   if (phase !== '최종' || !isEduDayMeeting(m) || m.date !== kstDate() || kstDateTime().slice(11, 16) < '18:00') return;
+   try { failures.push(...(await (await import('../actions/bot.js')).sendEarlyNews(m.date)).failures); }
+@@ -246,9 +259,14 @@
+   const { by, counts, order } = await prepare(m, phase);
+   const rooms = await run(db().from('report_rooms').select('*').eq('active', true));
+   const out = [], seenChat = new Set();
++  const only = isEduDayMeeting(m) ? null : meetingDept(m);
++  if (only === '') return out;
++  const friday = isFridayTeacher(m);   // 12/8(사용자): 금요 교사 교육은 교역자 집계 안 함(교역자 방 X)
+   const withRegionList = /화요전도단|화전단|금요\s*교사/.test(String(m.title || ''));
+   for (const room of rooms) {
+     if (SKIP(room.dept) || topicPending(room)) continue;
++    if (only && roomDeptOf(EDU_STAT_ROOMS[room.dept] || room.dept) !== only) continue;
++    if (friday && roomDeptOf(room.dept) === '교역자') continue;
+     const dept = room.dept.split('#')[0];
+     const statsDept = EDU_STAT_ROOMS[room.dept];
+     if (statsDept) {
+@@ -275,7 +293,7 @@
+       out.push({ room, text: roomText(m, room.dept, by.get(room.dept), counts.get(room.dept) || 0, phase, order) });
+     }
+   }
+-  if (ATT_TOTAL_ROOM && by.size) out.push({ room: { dept: '#교자장부청', chat_id: ATT_TOTAL_ROOM }, ...orgBoard(m, by, counts, phase, order) });
++  if (ATT_TOTAL_ROOM && by.size && !only) out.push({ room: { dept: '#교자장부청', chat_id: ATT_TOTAL_ROOM }, ...orgBoard(m, by, counts, phase, order) });
+   return out;
+ }
+ 

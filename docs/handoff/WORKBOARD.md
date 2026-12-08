@@ -21,6 +21,7 @@
 | W-013 | Claude(system32-c4) | 성경 탭 중요 성구에 과목 이름 주 | `bible/bible.js`·`bible.css`·`key-lessons.json`(새 파일) | 운영 소스 `dpl_7gby…` 직접 | 배포 | `dpl_6DaihGcMx3kdLQqpbSnvGe42wj91` | 사용자 지시, OPS_LOG #77. B는 같은 화면을 띄움(B 화면 미확인). **Codex 다음 후보에 포함 요청** |
 | W-014 | Claude(system32-c4) | 교육 생성 담당 1명 추가(W-006과 같은 권한) | `server/lib/education-access.js` 1줄 | 운영 소스 `dpl_6Dai…` 직접 | 배포 | `dpl_8rBDkeVTzhxKzwGMNz68LpUmyjka` | 운영자 지시, OPS_LOG #78. 기존 교육 위임은 대기. **Codex 다음 후보에 포함 요청** |
 | W-015 | Claude(system32-75) | 성경 탭 위에 상표 글씨 "교사들의 성경" | `bible/bible.html`(SVG)·`bible/bible.css` | 운영 소스 `dpl_8rBDkeVTzhxKzwGMNz68LpUmyjka` 직접 | 배포 | `dpl_GL6GMavCZS4jgzuXt1MDNa9sggbc` | 사용자 지시, OPS_LOG #80~#82. B는 같은 화면을 띄움(B 화면 미확인). **Codex 다음 후보에 포함 요청** |
+| W-016 | Claude(system32-18) | 출석 글 방 범위: 전 부서 방은 화전단·목사교·금요 교사 교육만, 다른 모임은 모임 부서 방에만(부서 칸 → 없으면 제목의 부서 이름 하나, '전체'·모름 = 방에 안 올림). 금요 교사 교육은 교역자 방 X + 24부서 카드(#24부서 방만) | `server/lib/room-attendance.js`·`edu-attendance.js`(**W-001과 겹침**) | 운영 소스 `dpl_A8yM…` 직접 | 검토 | (배포 대기) | 사용자 지시 12/8. 운영 DB 읽기 전용 모의 실행으로 최근 8개 모임 전·후 방 목록 확인. `patches/20261208-att-room-scope.patch`. **Codex 다음 후보에 포함 요청** |
 
 ## 상태 값
 `대기` → `진행 중` → `검토` → `배포` → `완료` / `보류`
