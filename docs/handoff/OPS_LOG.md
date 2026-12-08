@@ -137,3 +137,4 @@
 | 85 | 12/06 | `member_pins`, `roster_changes` | 재등록 막힌 교사 36명(빈 PIN·재등록 필요·본인 재등록 불가·연락처 있음) 일괄 임시 PIN 발급, 사이에 재등록한 사람은 덮어쓰지 않게 조건 걸음. 36명 해시 대조 일치. 사유 `재등록 막힘(연락처 대조), 일괄 임시 PIN`. 전달 명단 엑셀은 사용자 PC에만 | 사용자 터미널 지시 (Claude system32) | 본인이 PIN 변경. 기록은 `roster_changes`에 남음 |
 | 86 | 12/07 | Vercel 배포 `dpl_42rF2Vz36qPLRumvuWw8kuHb1Ewt` (기준 `dpl_42XjFQJh8KNEPuza2yW2bPyMgzFv`, 직전 일치 확인, 사용자가 직접 실행) | 내일의양식 카드 `server/assets/daily-bread/2026-12-08~20.jpg` 13장만 추가(코드 변경 없음). 이어서 dailyBread send 12/8(force)·12/9~14 사진글 | 사용자 지시 |
 | 87 | 12/07 | `member_pins`, `roster_changes` | 교사 1명(장년회 08지역) 본인 요청 PIN 변경(요청값 지정, 기존 PIN 대조 일치 확인 후 교체, 잠금·실패 횟수 초기화) | 사용자 지시 |
+| 88 | 12/08 | Vercel 배포 `dpl_Bc7qyMMcNPshVG6iwY2Hsp8Uy5MR` (기준 `dpl_A8yMdFNstmLKhs1GVr7oAavTd5dB`, 직전 일치 확인, 사용자가 직접 실행, 배포 파일 대조·문법 검사 통과) | W-016 출석 글 방 범위(전 부서 = 화전단·목사교·금요 교사만, 그 외 모임 부서 방만), 금요 교사 교육 교역자 방 X·#24부서 카드, 부서 전체 방 지역 글 표 중복 삭제 | 사용자 지시 |
