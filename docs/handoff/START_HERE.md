@@ -1,4 +1,6 @@
 # 교사광장 현재 기준
+
+**최신 운영 상태:** [Supabase 구독 취소·원본 프로젝트 삭제](changes/20261211-supabase-cancellation.md) 완료. 현재 업무 DB·백업·예약은 자체 서버·R2다. 옛 Supabase 원본 프로젝트는 삭제됐으므로 아래 전환 당시의 “쓰기 차단 상태” 설명은 역사다. 기존 암호화/초대 키는 계속 유지한다.
 최신 운영 의존성은 [Supabase 백업·예약 이전 기록](changes/20261211-supabase-runtime-exit.md)을 따른다. 업무 DB·백업 Storage·HTTP 예약의 Supabase 실행 의존성은 이전했으며 앱 호스팅은 Vercel에 남아 있다. 기존 키와 새 R2 설정을 유지하고 옛 cron을 다시 켜지 않는다.
 전체 사용자의 Next.js 전환과 HTML A 서비스 종료가 현재 목표/운영 기준이다. 자세한 실제 배포 결과는 [전환 기록](changes/20261210-next-only-cutover.md)을 읽는다. 과거 A/B 동시 개발 지침은 종료 전 역사다.
 ## 소스와 환경

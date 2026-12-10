@@ -1,5 +1,7 @@
 # 자체 호스팅 이전 계획
 
+**최신 운영 상태:** [Supabase 구독 취소·원본 프로젝트 삭제](changes/20261211-supabase-cancellation.md) 완료. 현재 업무 DB·백업·예약은 자체 서버·R2다. 옛 Supabase 원본 프로젝트는 삭제됐으므로 아래 전환 당시의 “쓰기 차단 상태” 설명은 역사다. 기존 암호화/초대 키는 계속 유지한다.
+
 **최신 추가:** [Supabase 실행 의존성 이전](changes/20261211-supabase-runtime-exit.md)을 완료했다. 업무 DB는 자체 PostgreSQL, 관리자 백업은 암호화 R2, HTTP 예약 4개는 서버 systemd다. 아래 준비 기록보다 이 최신 상태가 우선한다. 앱 `/teachers` 호스팅과 자동 배포는 남아 있다. 구독 취소·팀 탈퇴는 사용자 결정이며 다른 프로그램 영향도 별도로 확인한다.
 
 **최신 운영 상태 — 2026-12-11 06:43 KST:** [업무 DB 자체 PostgreSQL 전환](changes/20261211-production-db-cutover.md)을 완료했다. 기존 Vercel 주소에서 새 DB로 로그인·저장·엑셀·백업/외부 복원을 확인했다. 아래 준비 단계 기록은 당시 상태다. 앱 `/teachers` 호스팅·예약·기존 Storage·자동 배포 이전은 남아 있으며 Supabase 프로젝트를 종료하지 않는다.
