@@ -4,7 +4,7 @@
 - 공동 기준: `codex/ab-education-baseline-20261116`. 전환 작업 브랜치: `codex/next-only-cutover-20261210`.
 - 화면: `next-app/app`, `next-app/components`; API: `api/index.js`, `server/`; 업무 표시 계산: `shared/`, `next-app/lib`.
 - 이전 HTML 주소는 Next.js 호환 진입점이다. 정적 공개 자료 생성은 `tools/prepare-next-legacy.mjs`, 실제 앱 워커는 `next-app/worker/`.
-- 운영 주소/기존 DB/비공개 설정은 유지한다. 새 개발 환경에는 비밀값이나 운영 덤프를 복사하지 않는다.
+- 운영 주소는 유지하며 업무 DB는 2026-12-11 자체 PostgreSQL로 전환했다. [운영 DB 전환 기록](changes/20261211-production-db-cutover.md)을 먼저 읽는다. 옛 Supabase 업무 DB는 쓰기 차단 상태이며 Storage/HTTP 예약은 남아 있다. 새 개발 환경에 운영 덤프·비밀값을 복사하지 않는다.
 - 기능 개발/배포 전 [DB 이전 공동 기준](DATABASE_OPERATIONS.md)을 읽는다. 자체 DB 시험 성공과 운영 전환을 구분하고, 전환 후에는 최신 접속 분리 코드를 받은 상태에서 작업한다.
 ## 개발
 Node.js 24.x에서 루트와 next-app의 npm 의존성을 각각 설치한다. `npm run check:handoff`, `npm run test:handoff`, `npm run build:handoff`가 현재의 DB 없는 검증이다.

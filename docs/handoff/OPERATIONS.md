@@ -6,17 +6,17 @@ Claude와 Codex는 공통 저장소의 개별 기능 브랜치에서 개발한�
 
 ## 현재 작업과 후속 확인
 
-DB 우선 이전의 최신 준비는 [12월 11일 운영 후보·복구 시험](changes/20261211-db-cutover-preparation.md)에 정리했다. 새 후보와 백업의 `prepared` 상태를 실제 운영 연결로 해석하지 않는다. 운영은 아직 Supabase이며 최종 점검/동기화·접속 전환은 별도 검토 대상이다.
+DB 우선 이전은 **2026-12-11 06:43 KST 운영 반영**했다. [실제 운영 DB 전환 기록](changes/20261211-production-db-cutover.md)과 [현재 DB 연결 기준](DATABASE_OPERATIONS.md)을 먼저 읽는다. 사용자 화면은 기존 Vercel 주소, 업무 DB는 자체 PostgreSQL이며 기존 Storage/HTTP 예약은 아직 Supabase에 남아 있다. 앞선 `prepared` 후보와 실제 `active` 운영을 구분한다.
 
 | 업무 | 상태·다음 확인 |
 | --- | --- |
 | 전체 사용자 Next.js 전환 | 12월 10일 운영 반영. 기존 운영 주소와 DB·계정·자료를 유지했다. A 실행 화면과 배정 UI는 제거했다. [전체 전환 기록](changes/20261210-next-only-cutover.md) 참조. |
 | 잔여 A 보조 코드와 개발 지침 정리 | 로컬 검증과 Git 공유 대상. 이 정리만으로 새 운영 배포를 수행하지 않는다. |
-| DB 우선 이전 | [현재 상태와 Claude 협업 규칙](DATABASE_OPERATIONS.md) 참조. HTTPS·보호된 Vercel 후보의 복원 DB 검증은 통과했으며, 실제 운영은 기존 Supabase DB다. 최신 자료 이관·운영 설정/백업/감시·단일 쓰기/복귀를 준비한 뒤 별도 검토한다. |
-| 자체 호스팅 이전 | 김근희님과 Codex 담당. [내부 서버 준비](changes/20261210-self-hosting-preparation.md) 후 복원 DB 연결과 HTTPS/Vercel 후보의 기능 검증을 완료했다. [현재 DB 상태](DATABASE_OPERATIONS.md)를 따른다. 실제 운영 DB 전환과 앱 호스팅/외부 연동 이전은 아직이다. Claude는 기능 개발의 경로 호환 규칙만 따른다. |
-| 독립 운영·자동 배포 | 최종 목표는 Vercel·Supabase 클라우드 의존성을 종료하고 자체 서버 Next.js·PostgreSQL과 검증된 변경의 자동 배포로 운영하는 것. [완료 조건](SELF_HOSTING.md)을 따른다. DB 이전·자동 배포 활성화·기존 서비스 해지는 아직 실행하지 않았다. |
-| PostgreSQL 격리 복원 | [88개 업무 표·62,023행의 복원/재복원·권한·정렬·복구 검증](changes/20261211-postgres-restore-rehearsal.md) 완료. DB는 외부 네트워크·TCP 수신이 없고 운영 앱에 연결하지 않았다. 원본은 고정 시점이며 실제 전환 전 최신 자료를 다시 맞춘다. |
-| 서버 백업·R2 | [공동 Git·외부 정기 감시·실제 부팅 복구](changes/20261211-shared-git-watch-boot.md) 확인. 시간별 외부 예약 활성화와 수동 조회 성공, 실제 재부팅 뒤 자료/서비스 복구·백업/R2 보관을 확인했다. 첫 실제 예약 관찰은 해당 기록을 따른다. 운영 DB 전환은 미실행이며 사진·첨부는 R2 유지다. |
+| DB 우선 이전 | [운영 전환 완료](changes/20261211-production-db-cutover.md). 최신 88표·62,075행과 시퀀스 73개 보존, 새 DB 쓰기/실제 Chrome·엑셀·백업/외부 복원 확인. 옛 업무 DB 쓰기는 차단 유지. |
+| 자체 호스팅 이전 | 김근희님과 Codex 담당. [내부 서버 준비](changes/20261210-self-hosting-preparation.md) 후 복원 DB 연결과 HTTPS/Vercel 후보의 기능 검증을 완료했다. [현재 DB 상태](DATABASE_OPERATIONS.md)를 따른다. 업무 DB 전환은 완료했고 앱 호스팅/외부 연동 이전은 별도다. Claude는 기능 개발의 경로 호환 규칙만 따른다. |
+| 독립 운영·자동 배포 | 최종 목표는 Vercel·Supabase 클라우드 의존성을 종료하고 자체 서버 Next.js·PostgreSQL과 검증된 변경의 자동 배포로 운영하는 것. [완료 조건](SELF_HOSTING.md)을 따른다. 업무 DB 이전은 완료했다. 앱 호스팅·예약/Storage 이전·자동 배포 활성화·기존 서비스 해지는 남아 있다. |
+| PostgreSQL 격리 복원 | [88개 업무 표·62,023행의 복원/재복원·권한·정렬·복구 검증](changes/20261211-postgres-restore-rehearsal.md) 완료. DB는 외부 네트워크·TCP 수신이 없고 운영 앱에 연결하지 않았다. 이후 최종 원본은 운영 전환 기록에서 별도로 확인한다. |
+| 서버 백업·R2 | [공동 Git·외부 정기 감시·실제 부팅 복구](changes/20261211-shared-git-watch-boot.md) 확인. 시간별 외부 예약 활성화와 수동 조회 성공, 실제 재부팅 뒤 자료/서비스 복구·백업/R2 보관을 확인했다. 실제 운영 프로필의 백업·R2 복원/외부 조회도 전환 기록에서 확인한다. 첫 GitHub 자동 예약 관찰은 별도이며 사진·첨부는 R2 유지다. |
 | 목요 보고 실제 수신 | 12월 10일 최종 보고의 부녀회 05지역 한 건은 실제 수신 확인이 필요하다. 확인 전 완료 처리·삭제·재전송하지 않는다. 과거 오전 보고 보완도 실제 수신과 발송 이력을 대조한 뒤 결정한다. |
 | 기존 휴대전화 PWA | 실기기 확인 3건은 미확인으로 유지한다. 브라우저·코드 검사를 실기기 완료로 기록하지 않는다. |
 
