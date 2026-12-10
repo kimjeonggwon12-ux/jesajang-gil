@@ -1,0 +1,9 @@
+{
+  "ubuntuImage": "docker.io/library/ubuntu@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486",
+  "postgresEntrypointImage": "docker.io/library/postgres@sha256:e711be2c7ff64c9eb8883fc87571621be6caa2f943d825a49e5d20ac5b0221d7",
+  "expectedPostgresVersion": "17.12",
+  "expectedIcuMajor": "74",
+  "localeProvider": "icu",
+  "locale": "en-US",
+  "expectedCollationVersion": "153.121"
+}

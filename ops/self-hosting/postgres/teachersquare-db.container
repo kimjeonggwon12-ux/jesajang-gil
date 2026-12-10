@@ -1,0 +1,46 @@
+[Unit]
+Description=TeacherSquare isolated PostgreSQL restoration
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Container]
+# 실제 등록 시 검증한 로컬 이미지 ID로 고정한다.
+Image=localhost/scj-postgres:17-icu74
+ContainerName=teachersquare-db
+Pull=never
+Network=none
+UserNS=keep-id:uid=999,gid=999
+User=999:999
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=all
+PidsLimit=256
+Volume=teachersquare-pgdata-icu74:/var/lib/postgresql/data:U
+Volume=/srv/scj/db/teachersquare/config/postgres-password:/run/secrets/postgres-password:ro
+Tmpfs=/var/run/postgresql:rw,size=16m,mode=1777
+Tmpfs=/tmp:rw,size=64m,mode=1777
+Environment=POSTGRES_USER=scj_restore_admin
+Environment=POSTGRES_DB=postgres
+Environment=POSTGRES_PASSWORD_FILE=/run/secrets/postgres-password
+Environment="POSTGRES_INITDB_ARGS=--data-checksums --locale-provider=icu --icu-locale=en-US --locale=en_US.UTF-8"
+Exec=postgres -c listen_addresses= -c max_connections=30 -c shared_buffers=256MB -c work_mem=8MB -c maintenance_work_mem=128MB -c timezone=UTC -c log_min_error_statement=panic -c log_error_verbosity=terse -c idle_in_transaction_session_timeout=180000 -c statement_timeout=120000
+StopTimeout=90
+HealthCmd=pg_isready -U scj_restore_admin -d postgres
+HealthInterval=60s
+HealthStartPeriod=60s
+HealthRetries=3
+HealthOnFailure=kill
+LogDriver=journald
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=180
+TimeoutStopSec=120
+MemoryHigh=3G
+MemoryMax=4G
+CPUQuota=200%
+TasksMax=512
+
+[Install]
+WantedBy=default.target

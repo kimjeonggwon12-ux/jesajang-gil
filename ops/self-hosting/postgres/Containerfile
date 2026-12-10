@@ -1,0 +1,30 @@
+# 빌드 시 두 이미지를 검증한 digest로 지정한다. 원본 DB 정렬 버전과 대조한다.
+ARG POSTGRES_ENTRYPOINT_IMAGE
+ARG UBUNTU_IMAGE
+FROM ${POSTGRES_ENTRYPOINT_IMAGE} AS entrypoint
+FROM ${UBUNTU_IMAGE}
+ARG EXPECTED_PG_VERSION=17.12
+ENV DEBIAN_FRONTEND=noninteractive
+RUN groupadd --gid 999 postgres && useradd --uid 999 --gid 999 --home-dir /var/lib/postgresql --shell /bin/bash postgres \
+ && apt-get update && apt-get install --no-install-recommends -y ca-certificates curl gpg locales \
+ && install -d /usr/share/postgresql-common/pgdg /etc/postgresql-common \
+ && curl --fail --silent --show-error --location https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+ && test "$(gpg --batch --with-colons --show-keys /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc | awk -F: '$1=="fpr"{print $10; exit}')" = B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8 \
+ && printf '%s\n' 'deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' > /etc/apt/sources.list.d/pgdg.list \
+ && printf '%s\n' 'create_main_cluster = false' > /etc/postgresql-common/createcluster.conf \
+ && printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d && chmod 755 /usr/sbin/policy-rc.d \
+ && apt-get update && apt-get install --no-install-recommends -y postgresql-17 libicu74 \
+ && test "$(/usr/lib/postgresql/17/bin/postgres --version | awk '{print $3}')" = "$EXPECTED_PG_VERSION" \
+ && test -f /usr/share/postgresql/17/extension/pgcrypto.control && test -f /usr/share/postgresql/17/extension/uuid-ossp.control \
+ && printf '%s\n' 'en_US.UTF-8 UTF-8' > /etc/locale.gen && locale-gen \
+ && install -d -o postgres -g postgres -m 700 /var/lib/postgresql/data \
+ && install -d -o postgres -g postgres -m 3777 /var/run/postgresql \
+ && install -d /usr/share/scj && dpkg-query -W > /usr/share/scj/db-packages.txt \
+ && rm -f /usr/sbin/policy-rc.d && rm -rf /var/lib/apt/lists/*
+COPY --from=entrypoint /usr/local/bin/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN install -d -m 755 /docker-entrypoint-initdb.d
+ENV PATH=/usr/lib/postgresql/17/bin:$PATH PGDATA=/var/lib/postgresql/data LANG=en_US.UTF-8 PG_MAJOR=17
+USER 999:999
+VOLUME /var/lib/postgresql/data
+ENTRYPOINT ["docker-entrypoint.sh"]
+CMD ["postgres"]
