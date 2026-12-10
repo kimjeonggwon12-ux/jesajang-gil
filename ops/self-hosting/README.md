@@ -1,6 +1,6 @@
 # 공용 서버 준비와 교사광장 실행
 
-현재 운영 업무 DB는 2026-12-11 전환한 `teachers_live_20261211`이다. [운영 전환 기록](../../docs/handoff/changes/20261211-production-db-cutover.md)과 [DB 공동 기준](../../docs/handoff/DATABASE_OPERATIONS.md)을 먼저 확인한다. 아래 준비/시험 명령을 운영 DB에서 다시 실행하지 않는다. 앱 호스팅·기존 Storage/HTTP 예약 이전은 별도다.
+현재 운영 업무 DB는 2026-12-11 전환한 `teachers_live_20261211`이다. [운영 전환 기록](../../docs/handoff/changes/20261211-production-db-cutover.md)과 [DB 공동 기준](../../docs/handoff/DATABASE_OPERATIONS.md)을 먼저 확인한다. 아래 준비/시험 명령을 운영 DB에서 다시 실행하지 않는다. 백업/예약 이전도 완료했다. 앱 호스팅은 Vercel에 남았고 [현재 서버 후보·원본 설정 요청](../../docs/handoff/changes/20261211-app-host-migration-readiness.md)을 따른다.
 
 
 담당은 김근희님과 Codex다. Claude의 일반 기능 개발 지침과 별개다. 현재 운영 Vercel·DB·봇·첨부는 유지한다.
@@ -60,3 +60,5 @@ R2 허용 출처와 첨부, 실제 AI/Telegram·예약 주소·중복 방지, TL
 후보에 문제가 있으면 그 프로그램 서비스만 중지하고 해당 Caddy 조각을 비활성화한다. 데이터·볼륨·운영 DB는 삭제하지 않는다. 기존 Vercel 운영은 이 준비와 독립되어 계속 동작한다. 상세 변경·검증과 남은 항목은 해당 변경 기록을 따른다.
 
 DB 우선 이전은 [접속 분리와 보호된 API 준비](database-api/README.md)를 따른다. API 후보는 교육부 공통 호스트의 `/teachers/_db`이며 현재 운영 URL/DB는 유지한다. 접속 분리와 [HTTPS·Vercel 시험 후보](database-api/HTTPS_REVIEW.md)의 44개 완료 체크를 확인했다. 공개 DB API는 시험 복원본만 연결하며 운영 DB 적용은 아직이다.
+
+현재 이미지의 Next 빌드 캐시는 약 254MB다. 시험 실행에서도 `.next/cache`는 위 Quadlet처럼 별도 캐시 볼륨/폴더로 연결한다. 128MiB tmpfs에 기존 캐시가 복사되면 OCI 생성 중 공간 부족 오류가 발생한다. 서버 디스크 부족으로 오인하거나 전역 정리를 하지 않는다.

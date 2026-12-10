@@ -8,15 +8,17 @@ Claude와 Codex는 공통 저장소의 개별 기능 브랜치에서 개발한�
 
 ## 현재 작업과 후속 확인
 
+Supabase 팀 탈퇴와 최신 `/teachers` 서버 후보 빌드·기동 차단 검사를 마쳤다. [현재 앱 이전 상태와 남은 순서](changes/20261211-app-host-migration-readiness.md), [받아야 할 원본 설정 파일](SERVER_MIGRATION_ENV_REQUEST.md)을 따른다. 실제 Vercel 운영과 봇·예약 호출 URL은 아직 유지한다.
+
 **최신 추가:** [Supabase 백업·예약 실행 의존성 이전](changes/20261211-supabase-runtime-exit.md) 완료. 관리자 백업은 암호화 R2, HTTP 예약 4개는 서버 systemd다. 아래 DB 전환 당시의 “Storage/예약이 Supabase에 남음” 설명은 당시 기록이며 현재 적용하지 않는다. 앱 Vercel 호스팅·자동 배포는 후속 작업이다. 기존 키와 새 R2 설정을 유지한다.
 
-DB 우선 이전은 **2026-12-11 06:43 KST 운영 반영**했다. [실제 운영 DB 전환 기록](changes/20261211-production-db-cutover.md)과 [현재 DB 연결 기준](DATABASE_OPERATIONS.md)을 먼저 읽는다. 사용자 화면은 기존 Vercel 주소, 업무 DB는 자체 PostgreSQL이며 기존 Storage/HTTP 예약은 아직 Supabase에 남아 있다. 앞선 `prepared` 후보와 실제 `active` 운영을 구분한다.
+DB 우선 이전은 **2026-12-11 06:43 KST 운영 반영**했다. [실제 운영 DB 전환 기록](changes/20261211-production-db-cutover.md)과 [현재 DB 연결 기준](DATABASE_OPERATIONS.md)을 먼저 읽는다. 사용자 화면은 기존 Vercel 주소, 업무 DB는 자체 PostgreSQL이며 백업은 R2, 예약 실행자는 자체 서버로 이전했다. 앞선 `prepared` 후보와 실제 `active` 운영을 구분한다.
 
 | 업무 | 상태·다음 확인 |
 | --- | --- |
 | 전체 사용자 Next.js 전환 | 12월 10일 운영 반영. 기존 운영 주소와 DB·계정·자료를 유지했다. A 실행 화면과 배정 UI는 제거했다. [전체 전환 기록](changes/20261210-next-only-cutover.md) 참조. |
 | 잔여 A 보조 코드와 개발 지침 정리 | 로컬 검증과 Git 공유 대상. 이 정리만으로 새 운영 배포를 수행하지 않는다. |
-| DB 우선 이전 | [운영 전환 완료](changes/20261211-production-db-cutover.md). 최신 88표·62,075행과 시퀀스 73개 보존, 새 DB 쓰기/실제 Chrome·엑셀·백업/외부 복원 확인. 옛 업무 DB 쓰기는 차단 유지. |
+| DB 우선 이전 | [운영 전환 완료](changes/20261211-production-db-cutover.md). 최신 88표·62,075행과 시퀀스 73개 보존, 새 DB 쓰기/실제 Chrome·엑셀·백업/외부 복원 확인. 옛 Supabase 원본은 보관 검증 후 삭제 완료. |
 | 자체 호스팅 이전 | 김근희님과 Codex 담당. [내부 서버 준비](changes/20261210-self-hosting-preparation.md) 후 복원 DB 연결과 HTTPS/Vercel 후보의 기능 검증을 완료했다. [현재 DB 상태](DATABASE_OPERATIONS.md)를 따른다. 업무 DB 전환은 완료했고 앱 호스팅/외부 연동 이전은 별도다. Claude는 기능 개발의 경로 호환 규칙만 따른다. |
 | 독립 운영·자동 배포 | 최종 목표는 Vercel·Supabase 클라우드 의존성을 종료하고 자체 서버 Next.js·PostgreSQL과 검증된 변경의 자동 배포로 운영하는 것. [완료 조건](SELF_HOSTING.md)을 따른다. 업무 DB 이전은 완료했다. 앱 호스팅·예약/Storage 이전·자동 배포 활성화·기존 서비스 해지는 남아 있다. |
 | PostgreSQL 격리 복원 | [88개 업무 표·62,023행의 복원/재복원·권한·정렬·복구 검증](changes/20261211-postgres-restore-rehearsal.md) 완료. DB는 외부 네트워크·TCP 수신이 없고 운영 앱에 연결하지 않았다. 이후 최종 원본은 운영 전환 기록에서 별도로 확인한다. |

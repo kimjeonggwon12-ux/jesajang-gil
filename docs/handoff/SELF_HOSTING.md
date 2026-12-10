@@ -1,5 +1,7 @@
 # 자체 호스팅 이전 계획
 
+**앱 이전 재개:** [최신 후보 빌드·10개 기동 확인·팀 탈퇴·남은 순서](changes/20261211-app-host-migration-readiness.md). [원본 운영 설정 파일 요청](SERVER_MIGRATION_ENV_REQUEST.md)이 현재 실제 연동 전제다. R2/DB/예약 인증은 이미 확보했다.
+
 **최신 운영 상태:** [Supabase 구독 취소·원본 프로젝트 삭제](changes/20261211-supabase-cancellation.md) 완료. 현재 업무 DB·백업·예약은 자체 서버·R2다. 옛 Supabase 원본 프로젝트는 삭제됐으므로 아래 전환 당시의 “쓰기 차단 상태” 설명은 역사다. 기존 암호화/초대 키는 계속 유지한다.
 
 **최신 추가:** [Supabase 실행 의존성 이전](changes/20261211-supabase-runtime-exit.md)을 완료했다. 업무 DB는 자체 PostgreSQL, 관리자 백업은 암호화 R2, HTTP 예약 4개는 서버 systemd다. 아래 준비 기록보다 이 최신 상태가 우선한다. 앱 `/teachers` 호스팅과 자동 배포는 남아 있다. 구독 취소·팀 탈퇴는 사용자 결정이며 다른 프로그램 영향도 별도로 확인한다.
