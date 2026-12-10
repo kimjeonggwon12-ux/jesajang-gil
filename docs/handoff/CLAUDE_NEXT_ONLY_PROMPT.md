@@ -11,7 +11,7 @@
 4. docs/handoff/changes/20261210-next-only-cutover.md
 5. 해당 작업의 EDUCATION.md / BOUNDARIES.md / next-app/AGENTS.md
 
-기존 운영 주소를 유지하며 실제 운영 업무 DB 대상은 `docs/handoff/DATABASE_OPERATIONS.md`의 최신 기록을 따릅니다. 2026-12-11 현재 운영은 기존 Supabase DB이고 자체 서버 DB는 별도 후보 검증을 통과한 상태입니다. 전환 완료 기록과 접속 분리 코드가 공유되기 전에 시험 DB를 운영에 연결하지 마세요. 회원·PIN·연락처·활동·상담·출석·첨부·권한·기기 초안을 초기화하거나 재생성하지 마세요. 새 기능도 기존 UI·동선·계산·권한을 보존하고 실제 저장, 실패, 취소 뒤 결과 화면과 복귀까지 검증하세요. 기존 HTML/QR/초대/설치 앱 주소는 Next.js 호환 진입점입니다. 원래 A 파일을 복구하지 마세요.
+기존 운영 주소를 유지하며 실제 운영 업무 DB 대상은 `docs/handoff/DATABASE_OPERATIONS.md`의 최신 기록을 따릅니다. 2026-12-11 06:43 KST에 운영 업무 DB를 자체 서버 PostgreSQL로 전환했습니다. `docs/handoff/changes/20261211-production-db-cutover.md`를 먼저 읽고 최신 공통 접속 코드를 받으세요. `DATABASE_API_URL`·`DATABASE_API_KEY`를 유지하고 이전 Supabase 업무 DB의 쓰기 차단을 풀거나 옛 SQL Editor로 변경하지 마세요. 앱은 Vercel이며 기존 백업 Storage와 HTTP 예약은 아직 Supabase를 사용하므로 기존 키/프로젝트를 삭제하거나 예약을 중복 실행하지 마세요. 회원·PIN·연락처·활동·상담·출석·첨부·권한·기기 초안을 초기화하거나 재생성하지 마세요. 새 기능도 기존 UI·동선·계산·권한을 보존하고 실제 저장, 실패, 취소 뒤 결과 화면과 복귀까지 검증하세요. 기존 HTML/QR/초대/설치 앱 주소는 Next.js 호환 진입점입니다. 원래 A 파일을 복구하지 마세요.
 
 Node 24.x와 루트/next-app의 의존성을 준비하고, 새 환경의 공개 자료는 `node tools/fetch-operating-assets.mjs`로 해시 검증 후 준비하세요. check:handoff, test:handoff, build:handoff를 실행하세요. 과거 A 원문 비교 검사는 역사로 보존됐으며 운영 DB를 연결해 실패를 우회하지 않습니다.
 

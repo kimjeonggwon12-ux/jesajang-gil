@@ -1,5 +1,8 @@
 # 공용 서버 준비와 교사광장 실행
 
+현재 운영 업무 DB는 2026-12-11 전환한 `teachers_live_20261211`이다. [운영 전환 기록](../../docs/handoff/changes/20261211-production-db-cutover.md)과 [DB 공동 기준](../../docs/handoff/DATABASE_OPERATIONS.md)을 먼저 확인한다. 아래 준비/시험 명령을 운영 DB에서 다시 실행하지 않는다. 앱 호스팅·기존 Storage/HTTP 예약 이전은 별도다.
+
+
 담당은 김근희님과 Codex다. Claude의 일반 기능 개발 지침과 별개다. 현재 운영 Vercel·DB·봇·첨부는 유지한다.
 
 ## 주소와 분리

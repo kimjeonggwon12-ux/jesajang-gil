@@ -9,5 +9,5 @@
 7. 기능 개발에서는 기존 루트 주소와 `/teachers` 빌드의 호환을 유지하세요. 내부 주소·기기 저장소는 공통 경로/저장 도구를 사용하고 불필요한 플랫폼 의존성을 줄이세요. 자체 호스팅 이전은 김근희님과 Codex의 별도 작업이며 현재 기능 개발 범위에 포함되지 않습니다.
 8. 기존 로컬 변경과 비밀 설정을 보존한 뒤 최신 Git을 새 폴더에 받아 기준을 교체하세요. 옛 폴더는 보관용이며 그 소스로 운영을 덮어쓰지 마세요.
 9. 최종 운영 목표는 Vercel·Supabase 클라우드 의존성 종료와 자체 서버 자동 배포입니다. 기능 개발은 계속 Git PR로 전달하세요. 검증된 운영 반영분을 서버에 자동 배포하는 연결은 김근희님과 Codex가 별도로 구축합니다. 현재 이 목표를 이유로 기존 서비스를 해지하거나 배포·DB 연결을 바꾸지 마세요.
-10. `docs/handoff/DATABASE_OPERATIONS.md`에서 실제 운영 DB와 이전 상태를 매번 확인하세요. 2026-12-11 현재 자체 DB의 HTTPS/Preview 검증은 통과했고 운영은 기존 Supabase DB입니다. 전환 완료 기록·최신 접속 분리 소스가 공유되기 전에 시험 DB를 운영에 연결하지 마세요. 전환 후에는 예전 Supabase 업무 DB나 옛 소스로 작업하지 말고, 공통 DB 연결·기존 암호화/초대 키·Storage·예약 분리 규칙을 따르세요.
+10. `docs/handoff/DATABASE_OPERATIONS.md`에서 실제 운영 DB와 이전 상태를 매번 확인하세요. 2026-12-11 06:43 KST부터 기존 Vercel 사이트의 업무 DB는 자체 서버 PostgreSQL입니다. 전환 기록 `docs/handoff/changes/20261211-production-db-cutover.md`를 먼저 읽고 최신 공동 소스를 받으세요. 예전 Supabase 업무 DB는 쓰기 차단 상태이므로 SQL Editor나 옛 로컬 접속으로 변경하지 마세요. `DATABASE_API_URL`·`DATABASE_API_KEY`와 기존 암호화/초대 키·Storage·예약 분리 규칙을 유지하세요. 앱 호스팅과 기존 Storage·HTTP 예약은 아직 이전하지 않았습니다.
 교육은 `EDUCATION.md`, 권한은 `BOUNDARIES.md`, Next.js는 `next-app/AGENTS.md`를 추가로 읽으세요. 운영 결과와 후속 문제는 전환 기록이 기준입니다.

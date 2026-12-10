@@ -1,5 +1,7 @@
 # 자체 호스팅 이전 계획
 
+**최신 운영 상태 — 2026-12-11 06:43 KST:** [업무 DB 자체 PostgreSQL 전환](changes/20261211-production-db-cutover.md)을 완료했다. 기존 Vercel 주소에서 새 DB로 로그인·저장·엑셀·백업/외부 복원을 확인했다. 아래 준비 단계 기록은 당시 상태다. 앱 `/teachers` 호스팅·예약·기존 Storage·자동 배포 이전은 남아 있으며 Supabase 프로젝트를 종료하지 않는다.
+
 2026-12-11 추가 결과: [공동 Git·외부 정기 감시·실제 부팅 복구](changes/20261211-shared-git-watch-boot.md). 시험 HTTPS를 자동 시작으로 바꾸고 실제 서버 재부팅에서 DB·API·방화벽·VPN·SSH와 자료 보존을 확인했다. 운영 Vercel/Supabase 연결은 유지하며 운영 HTTPS 활성화·최신 동기화/접속 전환은 별도다.
 
 최신 후속: [운영 DB 후보·암호화 외부 복원·쓰기 차단/복귀·부팅 준비](changes/20261211-db-cutover-preparation.md). 04:39 KST의 88개 표·62,047행 후보를 추가로 검증했으며 실제 운영은 아직 Supabase다. 후보 자동 백업은 준비 상태로 구분하고, 운영 HTTPS/외부 정기 감시 활성화·최종 동기화는 별도로 진행한다.
