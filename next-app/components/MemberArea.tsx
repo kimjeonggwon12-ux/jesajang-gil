@@ -14,6 +14,7 @@ import {requireCurrentSession,sameMemberAccess,useMemberSession} from '../lib/us
 import ClassicAdminFrame from './presentation/ClassicAdminFrame';
 import ClassicNavigation,{MobileMenuPlacement} from './presentation/ClassicNavigation';
 import ExcusedSelfCard from './home/ExcusedSelfCard';
+import FeedbackJoinPopup from './home/FeedbackJoinPopup';
 import legacySurfaceStyles from './entry/LegacySurfaces.module.css';
 
 type Request = <T>(action:string,body?:Record<string,unknown>)=>Promise<T>;
@@ -79,7 +80,7 @@ function VerifiedArea({session,logout,children,onRenewed,resetSessionView,notice
   if(!value)return verification;
   return <>{verifying?verification:null}<MemberContext.Provider value={value}><MobileMenuPlacement><ClassicIdentity name={value.access.name} tier={value.access.roster?.tier} logout={()=>logout()} openAccount={()=>setAccountOpen(true)}><div className="classic-ui" hidden={verifying} style={verifying?{display:'none'}:undefined}><ExitNotice token={session.token}/><a className="skip-link" href="#main-content">본문으로 이동</a>{!standalone&&<Suspense fallback={<div className="classic-nav-loading"/>}><ClassicNavigation name={value.access.name} tier={value.access.roster?.tier} isAdmin={value.access.isAdmin} logout={()=>logout()}/></Suspense>}<main id="main-content" className={'workspace classic-workspace'+(bibleOpen?' bible-workspace':'')+(standalone?' '+legacySurfaceStyles.workspace:'')}><AppToast message={verifying?'':notice} onDismiss={dismissNotice}/>
     {bibleOpen||bibleVisited?<section className="classic-bible-shell" hidden={!bibleOpen}><iframe title="성경" src="/bible/bible.html"/></section>:null}
-    <Suspense fallback={<p role="status">화면을 여는 중이에요.</p>}><ConnectionViewContext.Provider value={connectionViewValue}>{standalone?children:<ClassicAdminFrame isAdmin={value.access.isAdmin}>{children}</ClassicAdminFrame>}</ConnectionViewContext.Provider></Suspense></main>{accountOpen?<AccountSettings onClose={()=>setAccountOpen(false)}/>:null}</div></ClassicIdentity></MobileMenuPlacement></MemberContext.Provider></>;
+    <Suspense fallback={<p role="status">화면을 여는 중이에요.</p>}><ConnectionViewContext.Provider value={connectionViewValue}>{standalone?children:<ClassicAdminFrame isAdmin={value.access.isAdmin}>{children}</ClassicAdminFrame>}</ConnectionViewContext.Provider></Suspense></main>{accountOpen?<AccountSettings onClose={()=>setAccountOpen(false)}/>:null}{!standalone&&!verifying?<FeedbackJoinPopup/>:null}</div></ClassicIdentity></MobileMenuPlacement></MemberContext.Provider></>;
 }
 
 export default function MemberArea({children,allowEducationOnly=false,standalone=false}:{children:ReactNode;allowEducationOnly?:boolean;standalone?:boolean}) {
