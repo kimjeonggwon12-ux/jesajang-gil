@@ -11,6 +11,7 @@
 - 기존 URL·QR·초대·PWA를 Next.js로 잇는 호환 계층, 공통 업무 로직, 성경·교재·광고 자료와 검증 이력은 보존한다. A 전용 코드는 사용처 확인과 검증 후 제거한다.
 ## 먼저 읽기
 `CLAUDE.md`, `docs/handoff/START_HERE.md`, `docs/handoff/OPERATIONS.md`, `docs/handoff/changes/20261210-next-only-cutover.md`를 읽는다. 교육은 `EDUCATION.md`, 권한은 `BOUNDARIES.md`, Next.js는 `next-app/AGENTS.md`도 읽는다. 과거 문서의 A/B 동시 개발 지침보다 이 전환 기록이 우선한다.
+기능 개발·수정·배포 준비에서는 `docs/handoff/DATABASE_OPERATIONS.md`의 현재 DB 상태와 전환 전후 규칙도 확인한다. 시험 HTTPS 연결 성공을 운영 DB 전환 완료로 보지 않는다.
 자체 호스팅·공용 서버·도메인 이전은 김근희님과 Codex가 담당한다. 그 작업을 수행할 때만 `docs/handoff/SELF_HOSTING.md`를 추가로 읽는다. 일반 기능 개발에 이전 작업을 포함하지 않는다.
 ## 운영 보호·협업
 - 작업 전 브랜치·HEAD·미커밋·원격 차이를 기록하고 출처 불명 변경을 덮어쓰지 않는다. 수정과 검증은 기능 단위로 묶는다.
