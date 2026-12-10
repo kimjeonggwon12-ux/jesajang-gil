@@ -1,0 +1,23 @@
+.body { max-width: 760px; margin: 0 auto; padding: 14px 12px 40px; }
+.bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.bar input { flex: 1 1 140px; width: auto; min-width: 0; height: 44px; min-height: 44px; margin: 0; border-color: #d6dbd8; border-radius: 10px; }
+.bar button { min-height: 44px; padding: 0 16px; border-radius: 10px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.bar button:global(.secondary) { border-color: #00ae82; color: #00875f; background: #fff; }
+.heading { margin: 18px 0 2px; padding-top: 16px; border-top: 1px solid #e3e8e5; font-size: 15px; }
+.note, .error { margin: 12px 2px; color: #6b7772; font-size: 14px; line-height: 1.5; }
+.error { color: #c0392b; }
+:global(.classic-ui) .logSheet h3 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.5; }
+
+.body :global(.roster-result) {
+  display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 12px 14px;
+  border: 1px solid #e3e8e5; border-radius: 12px; text-align: left;
+}
+.body .resultPerson { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.resultPerson strong { font-size: 16px; }
+.resultPerson span { font-size: 13px; color: #6b7772; overflow-wrap: anywhere; }
+.adminTag,.tierTag,.outTag {
+  flex: none; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 700;
+}
+.adminTag { background: #fff4cc; color: #8a6200; }
+.tierTag { background: #e3f6ef; color: #00875f; }
+.outTag { background: #eee; color: #666; }

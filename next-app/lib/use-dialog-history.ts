@@ -1,7 +1,7 @@
 'use client';
 import {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import {DialogHistory,type DialogAddress} from './dialog-history';
-import {RootHistory,isHistoryInteraction,EXIT_NOTICE_MS} from './root-history';
+import {RootHistory,isHistoryInteraction,EXIT_NOTICE_MS,cameToDirectoryFromStatusTools,cameToReportsFromApp} from './root-history';
 import {loadSession} from './session';
 
 let browserHistory: {dialogs:DialogHistory;root:RootHistory} | undefined;
@@ -25,9 +25,22 @@ function historyForBrowser() {
   return browserHistory;
 }
 
+export function afterCurrentDialogCloses(action: () => void) {
+  const session = loadSession()?.token;
+  historyForBrowser().dialogs.afterCurrentDialogCloses(() => {
+    if (session && loadSession()?.token === session) action();
+  });
+}
+
 export function useRootHistory(token:string){
   const [message,setMessage]=useState('');
-  useLayoutEffect(()=>{if(window.self!==window.top)return;const {root}=historyForBrowser();const unsubscribe=root.subscribe(setMessage);root.enter(token);return unsubscribe;},[token]);
+  useLayoutEffect(()=>{
+    if(window.self!==window.top||cameToReportsFromApp(location.pathname,location.origin,document.referrer,history.length)||
+      cameToDirectoryFromStatusTools(location.pathname,location.search,location.origin,document.referrer,history.length))return;
+    const {root}=historyForBrowser(),unsubscribe=root.subscribe(setMessage);
+    root.enter(token);
+    return unsubscribe;
+  },[token]);
   useEffect(()=>{if(!message)return;const timer=setTimeout(()=>historyForBrowser().root.clearNotice(),EXIT_NOTICE_MS);return()=>clearTimeout(timer);},[message]);
   return message;
 }

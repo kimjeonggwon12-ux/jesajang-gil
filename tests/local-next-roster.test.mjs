@@ -1,7 +1,7 @@
 import {before,test} from 'node:test';
 import assert from 'node:assert/strict';
 import {seed,ids,PIN,sql} from './helpers/local-db.mjs';
-const base='http://127.0.0.1:58434';
+const base='http://127.0.0.1:58734';
 async function api(action,body={},token){const r=await fetch(base+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return {status:r.status,body:await r.json()};}
 async function reviewed(action,body,token){
  const mode=action==='removeRosterMember'?'remove':body.member.isNew?'create':'update',id=body.targetId||body.member.memberId;

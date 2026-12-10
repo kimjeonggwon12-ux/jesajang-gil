@@ -1,0 +1,54 @@
+.requests { padding: 20px; }
+.requests > section + section { margin-top: 22px; }
+.heading { padding: 16px 18px; margin-bottom: 14px; border-radius: 16px; background: linear-gradient(120deg,#eaf8f3,#d5f1e7); }
+.heading h2 { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: -.03em; }
+.heading p { margin: 3px 0 0; color: #505756; font-size: 12.5px; }
+.requestButton { width: 100%; margin-bottom: 14px; min-height: 52px; border-radius: 14px; }
+.list { margin-bottom: 14px; padding: 14px; border: 1.5px solid #fbdcc6; border-radius: 16px; background: #fff8f2; }
+.list h3 { margin: 0 0 6px; font-size: 15px; font-weight: 900; color: #c2410c; }
+.listHint { margin: 0 0 6px; font-size: 12px; color: #9a6b4f; }
+.entry { display: flex; gap: 10px; padding: 11px 0; }
+.entry + .entry { border-top: 1px solid #f5e3d5; }
+.entryBody { min-width: 0; flex: 1; }
+.entry h4, .entry p { margin: 0; overflow-wrap: anywhere; }
+.entry h4 { color: #111; font-size: 14px; font-weight: 800; line-height: 1.35; }
+.entry .meta { margin-top: 3px; font-size: 12px; color: #767676; }
+.meta strong { color: #00936e; }
+.thumbnail { flex: none; width: 96px; height: 54px; display: block; }
+.thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 8px; background: #111; }
+.status { display: inline-block; padding: 1px 7px; margin-left: 4px; border-radius: 6px; font-size: 11.5px; background: #ffedd5; color: #c2410c; font-weight: 800; }
+.thread { margin-top:8px; padding:8px 10px; border-radius:10px; background:#fff; border:1px solid #f0e4da; }
+.comment { padding:5px 0; font-size:13px; line-height:1.45; color:#333; }
+.comment + .comment { border-top:1px dashed #eee; }
+.comment strong { font-weight:800; color:#111; }
+.comment i { margin-left:2px; padding:0 5px; border-radius:5px; background:#e3f6ef; color:#0a7a5c; font-size:10.5px; font-style:normal; }
+.comment time { margin-left:6px; color:#777; font-size:11px; }
+.comment p { margin-top:1px; }
+.commentForm,.review { display:flex; align-items:center; gap:6px; margin-top:8px; }
+.commentForm input { min-width:0; width:auto; flex:1; margin:0; height:36px; min-height:36px; padding:0 11px; border:1.5px solid #e5e7eb; border-radius:9px; font-size:13.5px; }
+.commentForm button,.review button { flex:none; min-height:0; height:34px; padding:0 14px; border-radius:9px; font-size:13px; font-weight:800; }
+.commentForm button { height:36px; padding:0 12px; border:0; background:#111; color:white; }
+.review button { border:1.5px solid #dadde1; background:white; color:#555; }
+.review button:global(.primary) { border-color:#00ae82; background:#00ae82; color:white; }
+.contacts { display:inline-flex; flex-wrap:wrap; vertical-align:middle; gap:5px; }
+.contacts a { display:inline-flex; align-items:center; height:26px; padding:0 9px; border:1.5px solid #00ae82; border-radius:999px; background:white; color:#00775a; font-size:12px; font-weight:700; text-decoration:none; }
+.contacts a:last-child { border-color:#2aabee; background:#f2fafe; color:#1d78b5; }
+.status[data-inactive='true'] { background:#f3f4f6; color:#6b7280; }
+.duplicate { margin:8px 0 2px; padding:10px 12px; border:1px solid #f7d9a8; border-radius:10px; background:#fff4e5; color:#7a4b00; font-size:12.5px; line-height:1.5; }
+.duplicate.same { background:#fdecec; border-color:#f3b7b7; color:#8a1c1c; }
+.duplicate b { display:block; margin-bottom:2px; font-size:13px; font-weight:800; }
+.duplicate a { display:block; color:inherit; text-decoration:underline; }
+.choices { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
+.choices > button { min-height: 28px; height:28px; padding: 0 10px; border: 1.5px solid #dadde1; border-radius: 999px; background: #fff; font-size: 12.5px; font-weight: 700; color: #555; }
+.choices > button[aria-pressed='true'] { border-color: #00ae82; background: #e8f7f2; color: #00936e; }
+.noVideos { margin:0; padding:40px 16px; text-align:center; font-size:14px; line-height:1.7; color:#767676; background:#fff; border-radius:14px; border:1px dashed #DADDE1; }
+.form h3 { margin: 0 0 6px; font-size: 18px; }
+.form label, .choiceSet { margin-top: 12px; font-size: 13px; font-weight: 700; }
+.form > p { margin: 0; padding: 0; background: transparent; color: #666; }
+.form :is(input, textarea) { border-color: #e2e5ea; }
+.form small { color: #646c69; font-weight: 400; }
+.formActions > button:first-child { border-color: #00ae82; color: #008768; }
+.required { color: #c43530; }
+.preview { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.preview img { display: block; width: 96px; height: 54px; object-fit: cover; border-radius: 8px; }
+.formActions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 18px; }

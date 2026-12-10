@@ -84,6 +84,14 @@ function botToken() {
   if (!token) throw new Error('보고방 봇 설정(ATT_BOT_TOKEN)이 없습니다.');
   return token;
 }
+function confirmedRejection(response, reply) {
+  const code = reply?.error_code ?? response.status;
+  return reply?.ok === false && response.status < 500 && code >= 400 && code < 500 && code !== 408 && code !== 429;
+}
+function confirmedMessageId(result) {
+  if (!Number.isSafeInteger(result?.message_id) || result.message_id < 1) throw Object.assign(Error('메시지 수신 여부를 확인하지 못했어요.'),{telegramReceiptMissing:true});
+  return result.message_id;
+}
 async function tg(method, body, token = botToken()) {
   const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -91,6 +99,10 @@ async function tg(method, body, token = botToken()) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.ok !== true) {
     const err = new Error('보고방에 올리지 못했습니다: ' + (j.description || r.status));
+    err.rejected = confirmedRejection(r, j);
+    err.telegramStatus = r.status;
+    err.telegramCode = j.error_code;
+    err.telegramRetryAfter = j.parameters?.retry_after;
     err.migrateTo = j.parameters && j.parameters.migrate_to_chat_id;   // 일반 그룹 → 슈퍼그룹으로 바뀐 방의 새 번호
     throw err;
   }
@@ -117,13 +129,13 @@ async function healed(chatId, send) {
     const next = String(e.migrateTo) + (th ? '/' + th : '');
     MOVED[String(chatId)] = next;
     await run(db().from('report_rooms').update({ chat_id: next }).eq('chat_id', id)).catch(() => {});
-    console.log(`보고방 번호 바뀜: ${chatId} → ${next}`);
+    console.log('[report-room] stored_chat_migrated');
     return send(next);
   }
 }
 async function sendText(chatId, text, reply) {
   const res = await healed(chatId, (c) => tg('sendMessage', { ...target(c), text: String(text).slice(0, 4096), parse_mode: 'HTML', ...replyTo(reply) }, tokenFor(c)));
-  return res.message_id;
+  return confirmedMessageId(res);
 }
 // ── 11/3(사용자): 보고 길이를 역할로 나눈다 — 교사는 서식 전부, 인도자·섬김이는 섭외자 정보·단계(필수) + 적은 칸만, 협력은 협력 항목만 ──
 const RP_LINE = '━━━━━━━━━━━━━━';
@@ -490,7 +502,12 @@ export async function buildSummaryReports(date, onlyKey = '') {
 // 방 열쇠 → 주제 이름에 든 글자(띄어쓰기 빼고)
 const TOPIC_OF_ROOM = { '청년회/06지역': '전도', '청년회/03지역': '보고', '부녀회#총합:회장단': '전도활동', '부녀회/기타': '전도활동', '부녀회/기타#출결': '출결',
   // 11/2(사용자): 교역자 방이 주제 방으로 바뀜(공지·기본(교사어플)…) — 보고는 '기본(교사어플)' 주제로
-  '교역자': '교사어플' };
+  '교역자': '교사어플', '청년회#교육': '교육' };
+export const EDU_STAT_ROOMS = { '청년회#교육': '청년회' };
+export const EARLY_NEWS_ROOMS = ['장년회', '부녀회', '청년회#교육'];
+export const attendanceAlert = dept => ['장년회', '청년회'].includes(dept) ? `${dept}는 출석 대책회의 필요!` : '';
+export const eduStatDeptOff = (key) => Object.values(EDU_STAT_ROOMS)
+  .some(dept => key === dept || key.startsWith(dept + '/') || key.startsWith(dept + '#'));
 // 주제 번호를 배우기 전에도 지금처럼 일반 주제로 계속 보내는 방(이미 보고가 오가던 방이라 끊기지 않게)
 const TOPIC_FALLBACK_OK = ['교역자'];
 /** 정한 주제가 있는 방인데 아직 주제 번호를 모르면(그 주제에 아무도 글을 안 씀) 보내지 않는다 — 일반 주제로 새지 않게. */
@@ -591,11 +608,15 @@ async function sendDaily(r, pre = '', strict = false) {
       form.set('photo', new Blob([r.png], { type: 'image/png' }), 'summary.png');
       const response = await fetch(`https://api.telegram.org/bot${tokenFor(r.room.chat_id)}/sendPhoto`, { method: 'POST', body: form });
       const j = strict ? await response.json() : await response.json().catch(() => ({}));
-      if (strict && (typeof j.ok !== 'boolean' || (!response.ok && j.ok))) throw Error('사진 전송 응답을 확인하지 못했어요.');
-      if (response.ok && j.ok) { r.via = '사진'; return j.result.message_id; }
+      if (response.ok && j.ok === true) {
+        const id = strict ? confirmedMessageId(j.result) : j.result.message_id;
+        r.via = '사진';
+        return id;
+      }
+      if (strict && !confirmedRejection(response, j)) throw Error('사진 전송 응답을 확인하지 못했어요.');
       r.photoError = j.description || '';
-      console.log('총합 사진 실패, 글로 보냄: ' + r.photoError);
-    } catch (e) { if (strict) throw Error('사진 수신 여부를 확인하지 못했어요.'); r.photoError = e.message; console.log('총합 사진 실패, 글로 보냄: ' + e.message); }
+      console.log('[report-room] photo_rejected_text_fallback');
+    } catch (e) { if (strict) throw Error('사진 수신 여부를 확인하지 못했어요.'); r.photoError = e.message; console.log('[report-room] photo_failed_text_fallback'); }
   }
   return sendText(r.room.chat_id, pre + (r.html ? r.text : esc(r.text)));
 }
@@ -755,6 +776,7 @@ export async function reportRoomsAdmin(body) {
   }
   if (!(await isApprover(body.memberId))) return { error: '보고방은 교육·전도 담당 관리자만 연결할 수 있어요.' };
   const op = String(body.op || 'list');
+  if (op === 'check') return (await import('./room-health.js')).checkStoredReportRoom(body.key);
   if (body.requireReview && ['set','off'].includes(op)) {
     const current = await selectAll(() => db().from('report_rooms').select('*').order('dept'));
     if (body.confirmed !== true || body.review !== roomRevision(current)) return {error:'보고방 연결이 바뀌었어요. 확인 내용을 다시 열어 주세요.'};
@@ -803,4 +825,35 @@ export async function reportRoomsAdmin(body) {
     edus: series.filter((x) => !String(x.title).startsWith('[TEST]')).map((x) => ({ key: '#교육:' + x.series_id, title: x.title })),
     depts: Object.values(slots).map((s) => ({ dept: s.dept, n: s.n, regions: Object.entries(s.regions).map(([region, n]) => ({ region, n })).sort((a, b) => a.region.localeCompare(b.region, 'ko', { numeric: true })) })),
   };
+}
+
+/**
+ * 11/17(사용자 "카드와 텍스트를 합체"): 출석 카드 + 실명 명단을 한 통으로.
+ * 사진 설명은 1024자까지라 명단이 안 들어감 → 카드를 R2 공개 주소에 올리고, 글(4096자) 위에 큰 미리보기로 붙인다.
+ * R2 가 안 되거나 실패하면 예전처럼 카드 사진 → 명단 글 두 통.
+ */
+export async function sendRoomCardText(room, png, text) {
+  if (png) {
+    let url;
+    try {
+      const { putImage, r2Configured } = await import('./images.js');
+      if (r2Configured()) url = await putImage(png, 'image/png', 'card');
+    } catch { /* 텔레그램에 요청하기 전이므로 사진 첨부로 전달할 수 있다. */ }
+    if (url) {
+      try {
+        const body = `<a href="${url}">&#8205;</a>` + text;
+        const result = await healed(room.chat_id, c => tg('sendMessage', {
+          ...target(c), text: body, parse_mode: 'HTML',
+          link_preview_options: {url, show_above_text:true, prefer_large_media:true},
+        }, tokenFor(c)));
+        return confirmedMessageId(result);
+      } catch (error) {
+        if (!error.rejected) throw error;
+      }
+    }
+    const r = {room, png, caption:'', text, html:true};
+    const id = await sendDaily(r, '', true);
+    if (r.via !== '사진') return id;   // 사진이 안 돼 이미 글로 보냄
+  }
+  return sendText(room.chat_id, text);
 }

@@ -66,3 +66,31 @@ test('기록 API가 차단돼도 등록·해제는 예외를 전파하거나 무
   const b=browser();let attempts=0;b.port.push=()=>{attempts++;throw Error('blocked');};
   const off=b.add('view');await tick();off();await tick();assert.equal(attempts,1);assert.deepEqual(b.moves,[]);
 });
+
+test('저장한 주로의 이동은 입력창의 뒤로 가기 처리가 끝난 뒤 한 번만 실행한다',async()=>{
+  const b=browser(),off=b.add('schedule');await tick();
+  let visits=0;
+  b.manager.afterCurrentDialogCloses(()=>{visits++;b.navigate('/next-week');});
+  off();await tick();assert.equal(visits,0);
+  await b.settle();assert.equal(visits,1);assert.equal(b.port.url(),'/next-week');
+  await b.travel(-1);assert.equal(b.port.url(),'/activities');assert.equal(visits,1);
+});
+test('저장한 주로의 이동 대기 중 다른 페이지로 떠나거나 새 창을 열면 취소한다',async()=>{
+  for(const next of ['navigate','dialog']){
+    const b=browser(),off=b.add('edit');await tick();
+    let visits=0;b.manager.afterCurrentDialogCloses(()=>{visits++;});
+    if(next==='navigate')b.navigate('/menu');
+    off();const closeNew=next==='dialog'?b.add('other'):null;
+    await tick();await b.settle();closeNew?.();await tick();await b.settle();
+    assert.equal(visits,0);
+  }
+});
+test('계정 창을 등급 안내로 바꾼 뒤 링크를 누르면 정리 후 목적지로 한 번 이동한다',async()=>{
+  const b=browser(),account=b.add('account');await tick();
+  account();const guide=b.add('growth');await tick();
+  let visits=0;b.manager.afterCurrentDialogCloses(()=>{visits++;b.navigate('/library');});
+  guide();await tick();assert.equal(b.port.url(),'/activities');
+  await b.settle();assert.equal(visits,1);assert.equal(b.port.url(),'/library');
+  assert.equal(b.entries[b.index-1].state[KEY].depth,0);
+  await b.settle();assert.equal(visits,1);
+});

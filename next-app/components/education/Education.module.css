@@ -1,0 +1,496 @@
+.courseList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.course {
+  --course-accent: #9aa5a0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 14px 14px 12px;
+  border: 1px solid #e3e8e5;
+  border-inline-start: 5px solid var(--course-accent);
+  border-radius: 14px;
+  text-align: start;
+  background: #fff;
+  color: #1f2a25;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 4%);
+  transition: box-shadow 150ms, transform 150ms;
+}
+
+.course[data-phase="live"] {
+  --course-accent: #e11d48;
+  background: linear-gradient(90deg, #fff1f3, #fff 60%);
+}
+
+.course[data-phase="soon"] {
+  --course-accent: #00ae82;
+}
+
+.course[data-phase="done"] {
+  opacity: 0.75;
+}
+
+@media (hover: hover) {
+  .course:hover {
+    box-shadow: 0 4px 14px rgb(0 0 0 / 8%);
+    transform: translateY(-1px);
+  }
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--course-accent) 14%, #fff);
+  font-size: 24px;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.title small {
+  display: inline-block;
+  margin-inline-end: 6px;
+  color: #6b7772;
+  font-size: 12px;
+}
+
+.course:is([data-phase="live"], [data-phase="soon"]) .title small {
+  color: var(--course-accent);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 5px;
+  font-size: 13px;
+  color: #5b6661;
+}
+
+.phase {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eee;
+  color: #666;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.phase[data-phase="live"] {
+  gap: 6px;
+  padding-inline: 8px 10px;
+  background: linear-gradient(135deg, #ff4d6d, #e11d48);
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 0 1px rgb(225 29 72 / 25%), 0 2px 8px rgb(225 29 72 / 35%);
+}
+
+.phase[data-phase="live"]::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px #fff;
+  animation: courseLive 1.4s ease-in-out infinite;
+}
+
+@keyframes courseLive {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .course { transition: none; }
+  .course:hover { transform: none; }
+  .phase[data-phase="live"]::before { animation: none; }
+}
+
+.courseHeading,
+.courseActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.courseHeading h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.courseDetail p {
+  margin-block: 0.375rem;
+}
+
+.courseActions {
+  margin-block: 0.625rem;
+}
+
+.courseTabs {
+  display: flex;
+  gap: 0.375rem;
+  margin-block: 0.875rem 0.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid #e3e8e5;
+}
+
+.courseTabs button {
+  flex: none;
+  padding: 0.625rem 0.875rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: #5b6661;
+  font-weight: 800;
+}
+
+.courseTabs button[aria-current="page"] {
+  color: #00875f;
+  border-bottom-color: #00ae82;
+}
+
+.courseReportTable {
+  max-height: 65vh;
+  margin-block: 0.5rem;
+  overflow: auto;
+  border: 1px solid #e3e8e5;
+  border-radius: 0.625rem;
+}
+
+.courseReportTable table {
+  min-width: 100%;
+  border-collapse: collapse;
+}
+
+.courseReportTable th,
+.courseReportTable td {
+  padding: 0.375rem 0.5rem;
+  border: 1px solid #e3e8e5;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.courseReportTable thead th {
+  position: sticky;
+  top: 0;
+  background: #e3f6ef;
+}
+
+.listNote {
+  margin: 12px 2px;
+  color: #6b7772;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.listHeading {
+  margin: 14px 0 2px;
+  padding-top: 16px;
+  border-top: 1px solid #e3e8e5;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+:global(.classic-ui .classic-admin-content) .list > .listHeading {
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.listActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.listControl,
+.createCourse {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #00ae82;
+  border-radius: 10px;
+  background: #fff;
+  color: #00875f;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.createCourse {
+  margin-top: 16px;
+  background: #00ae82;
+  color: #fff;
+}
+
+.newCourse .listHeading {
+  margin-top: 22px;
+}
+
+.newCourseForm fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.newCourseForm label {
+  display: block;
+  min-width: 0;
+  margin-top: 12px;
+  color: #4b5651;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.newCourseForm label input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  padding: 0 12px;
+  border: 1px solid #d6dbd8;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.courseContacts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.today {display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+.today > div {flex:1; min-width:120px; background:#e3f6ef; border-radius:12px; padding:10px 12px; font-size:13px; color:#4b5651}
+.today b {display:block; font-size:20px; color:#00875f}
+.reportHeading {margin:16px 0 0; padding:12px 14px; border-radius:12px; background:#e3f6ef; color:#0b5e44; font-size:18px; font-weight:800; line-height:1.35}
+.reportHeading small {display:block; font-size:13px; font-weight:600; color:#4b5651; margin-top:2px}
+.resultTable {overflow:auto; max-width:100%; margin-top:10px; border:1px solid #cfd6d2; border-radius:10px}
+.resultTable table {border-collapse:collapse; min-width:100%; table-layout:fixed}
+.resultTable thead th {background:#e3f6ef; font-size:13px; padding:8px 4px; border:1px solid #cfd6d2; white-space:nowrap; position:sticky; top:0}
+.resultTable td, .resultTable tbody th, .resultTable tfoot th {border:1px solid #e3e8e5; padding:6px 5px; font-size:12.5px; text-align:center; vertical-align:middle; min-width:44px; line-height:1.35}
+.resultTable .name {position:sticky; left:0; text-align:left; min-width:74px; width:74px; white-space:nowrap; background:#fafbfa; color:#4b5651; font-weight:700}
+.resultTable thead .name {z-index:2; background:#e3f6ef; text-align:center}
+.resultTable td button, .resultTable th button {min-width:0; min-height:0; border:0; padding:0; width:100%; background:none; color:inherit; font:inherit; cursor:pointer}
+.resultTable small {display:block; font-weight:400; color:#6b7772; font-size:11.5px}
+.resultTable .todayDate {background:#00ae82; color:white}
+.resultTable [data-rank="1"] {background:#ffe8a3}
+.resultTable [data-rank="2"] {background:#e6e9ec}
+.resultTable [data-rank="3"] {background:#f3d9c6}
+.resultTable [data-mark="present"], .resultTable .average {color:#00875f; font-weight:800}
+.resultTable [data-mark="absent"] {color:#c0392b}
+.resultTable [data-mark="late"] {color:#b7791f; font-size:11px}
+.resultTable [data-mark="partial"] {color:#d35400; font-size:11px}
+.resultTable [data-mark="pending"] {background:#fdeee6; color:#b5530b; font-weight:700}
+.resultTable .totals, .resultTable .totals .name {background:#e3f6ef; color:#0b5e44; font-weight:700}
+
+/* HTML 교육 과정의 본문은 760px 안에서 양쪽에 12px씩 여백을 둔다. */
+:global(.classic-ui) :global(.classic-admin-content):has(> .courseDetail),
+:global(.classic-ui) :global(.classic-admin-content):has(> .list) {
+  box-sizing:border-box;
+  width:100%;
+  max-width:760px;
+  margin-inline:auto;
+  padding:14px 12px 40px;
+  background:#fff;
+}
+:global(.classic-ui) :global(.classic-admin-content):has(> .courseDetail) > :global(.panel) {
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+.resultTable tbody td b, .resultTable tfoot td b {display:block; font-size:13px}
+.resultTable tfoot .name {text-align:center}
+.resultTable [data-mark="missing"] {color:#b0b8b4}
+
+.timetablePanel, .membersPanel, .settingsPanel {min-width:0; color:#27342d}
+.editActions, .weekBar {display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:12px}
+.weekBar {justify-content:space-between; text-align:center; gap:4px}
+.weekBar button, .studentOrder button {border:1px solid #00ae82; border-radius:8px; color:#00875f; background:white; font-weight:800; cursor:pointer}
+.weekBar button {width:44px; height:40px; border-color:#d6dbd8; border-radius:10px; font-size:18px; color:inherit}
+.weekBar b {flex:1; font-size:16px}
+.timetablePanel .resultTable td {min-width:110px}
+.timetablePanel .resultTable .name {text-align:center}
+.timetablePanel > :global(.edu-actions) button {min-height:34px; padding:4px 10px; font-size:13px}
+.courseDetail > p {font-size:13px; line-height:1.5}
+.weekBar button:disabled, .studentOrder button:disabled {opacity:.45; cursor:default}
+.weekBar small, .courseNote, .studentInfo small, .studentInfo div {font-size:13px; color:#6b7772}
+.timetablePanel .lesson {display:block; white-space:normal; overflow-wrap:anywhere; color:inherit}
+.lesson:disabled {opacity:1}
+.timetablePanel .emptyLesson {color:#9aa5a0}
+.weekMemo, .botGuide {margin-top:14px; padding:12px; border-radius:10px; background:#f6f2ff; font-size:14px}
+.weekMemo .lesson {border:0; background:none; text-align:left}
+.botGuide {background:#f3f5f4; line-height:1.7; font-size:13.5px}
+.editHeading {margin:28px 0 12px; padding-top:14px; border-top:2px solid #00ae82; font-size:17px; color:#00875f}
+.studentLine {display:flex; gap:8px; align-items:center; border-bottom:1px solid #eef1ef; padding:10px 0; font-size:14px; line-height:1.5}
+.studentOrder {display:flex; flex-direction:column; gap:2px}
+.studentOrder button {height:24px; min-height:24px; min-width:30px; padding:0 8px; font-size:11px}
+.studentInfo {flex:1; min-width:0; overflow-wrap:anywhere}
+.studentInfo div {margin-top:3px}
+.warningButton {padding:5px 12px; border:1px solid #e3b5ae; border-radius:9px; background:white; color:#b63b2d; font-weight:700}
+.settingsPanel .checkRow {display:flex; align-items:center; gap:8px; margin-top:10px; font-size:15px}
+.settingsPanel .checkRow input {width:20px; height:20px; margin:0}
+.settingsPanel h3, .membersPanel > h3:first-child {font-size:17px; margin:16px 0 6px}
+.settingsPanel details, .membersPanel details, .timetablePanel details {margin-top:16px}
+.settingsPanel summary, .membersPanel summary, .timetablePanel summary {cursor:pointer}
+.courseDetail .courseHeading button, .courseDetail .courseActions button {padding:4px 12px; border-radius:9px; min-height:34px; height:auto; font-size:14px}
+.courseDetail p + .courseActions button {min-height:44px}
+.courseDetail button:global(.secondary), .editActions button:global(.secondary), .timetablePanel > :global(.edu-actions) button:global(.secondary) {border:1px solid #00ae82; color:#00875f; background:white}
+.studentLine .warningButton {min-height:34px; height:34px; padding:0 10px; font-size:13px; border-radius:10px}
+.studentLine .warningButton[data-armed="true"] {background:#c0392b; border-color:#c0392b; color:white}
+.settingsPanel .editActions button, .timetablePanel .editActions button, .membersPanel > button:global(.primary) {min-height:44px; padding:0 16px; border-radius:10px; font-size:15px}
+
+:global(.classic-ui dialog.modal.classic-modal-sheet):has(> .sheetContent) {
+ position:fixed; inset:auto 0 0; margin:0 auto; box-sizing:border-box; width:100%; max-width:560px;
+ max-height:calc(92dvh - 66px); overflow-y:auto; border:0; border-radius:20px 20px 0 0;
+ padding:14px 16px calc(94px + env(safe-area-inset-bottom,0px));
+}
+:global(.classic-ui dialog.modal):has(> .sheetContent)::backdrop {background:rgba(0,0,0,.45)}
+:global(.classic-ui dialog.modal):has(> .sheetContent) > :global(.classic-sheet-back) {
+ height:auto; margin-bottom:10px; padding:13px 16px; font-size:15px;
+}
+:global(.classic-ui .classic-modal) .sheetContent h3 {margin:0; font-size:18px; font-weight:800}
+:global(.classic-ui .classic-modal) .sheetContent:has(> .attendanceCell) > :global(.classic-app-toast) {margin:0}
+:global(.classic-ui .classic-modal) .sheetContent fieldset {min-width:0; margin:0; border:0; padding:0}
+:global(.classic-ui .classic-modal) .sheetContent label {display:block; margin-top:12px; font-size:13px; font-weight:700; color:#4b5651}
+:global(.classic-ui .classic-modal) .sheetContent label input:not([type=checkbox]), :global(.classic-ui .classic-modal) .sheetContent select, :global(.classic-ui .classic-modal) .sheetContent textarea {
+ display:block; box-sizing:border-box; width:100%; min-width:0; height:44px; margin-top:4px; padding:0 12px;
+ border:1px solid #d6dbd8; border-radius:10px; background:white; color:#202622; line-height:1.4; font-family:inherit; font-size:16px; font-weight:400;
+}
+:global(.classic-ui .classic-modal) .sheetContent textarea {height:auto; padding:10px 12px; font-size:15px; line-height:1.5}
+:global(.classic-ui .classic-modal) .sheetContent .sheetCheck {display:flex; align-items:center; gap:8px; font-size:14px}
+.sheetCheck input {width:18px; height:18px; margin:0}
+:global(.classic-ui .classic-modal) .sheetContent :global(.edu-date-list) {display:flex; flex-wrap:wrap; gap:6px; max-height:150px; overflow:auto; margin:12px 0 0}
+:global(.classic-ui .classic-modal) .sheetContent :global(.edu-date-list) legend {font-size:13px; font-weight:700}
+:global(.classic-ui .classic-modal) .sheetContent :global(.edu-date-list) label {position:relative; margin:0; padding:0 8px; min-height:40px; display:inline-flex; align-items:center; cursor:pointer; border:1px solid #d6dbd8; border-radius:10px}
+:global(.classic-ui .classic-modal) .sheetContent :global(.edu-date-list) input {position:absolute; width:1px; height:1px; opacity:0}
+:global(.classic-ui .classic-modal) .sheetContent :global(.edu-date-list) label:has(input:focus-visible) {outline:2px solid #135dbe}
+:global(.classic-ui .classic-modal) .sheetContent :global(.edu-date-list) label:has(input:checked) {background:#00ae82; border-color:#00ae82; color:white}
+:global(.classic-ui .classic-modal) .sheetContent .editActions button {padding:0 16px; min-height:44px; border-radius:10px; font-size:15px}
+:global(.classic-ui .classic-modal) .sheetContent .courseNote {margin:12px 2px; font-size:14px; line-height:1.5}
+:global(.classic-ui .classic-modal) .sheetContent .editActions {margin-top:16px}
+:global(.classic-ui .classic-modal) .sheetContent input[readonly] {background:#f3f5f4; color:#6b7772}
+.importLine {border-bottom:1px solid #eef1ef; padding:6px 0; font-size:14px; line-height:1.5}
+.importLine small {color:#6b7772}
+
+.boardActions {display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 0}
+.boardActions button:global(.secondary), .boardDownload {display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:0 10px; border:1px solid #00ae82; border-radius:10px; background:#fff; color:#00875f; font-size:13px; font-weight:700; text-decoration:none}
+.boardImage {display:block; width:100%; height:auto; border:1px solid #e3e8e5; border-radius:10px; margin-top:8px}
+.boardNote {margin:12px 2px; font-size:14px; line-height:1.5; color:#6b7772}
+.boardDownload {margin-top:12px}
+
+@media (max-width:1023px) {
+ :global(.classic-ui:has(dialog[open])) .boardMenuSlot :global(#bottomTabBar) {visibility:visible}
+}
+.attendanceHeading {margin:18px 0 6px; font-size:17px}
+.attendanceHeading small, .absenceLine small, .absenceLine div {color:#6b7772; font-weight:400}
+.absenceLine {border-bottom:1px solid #eef1ef; padding:8px 0; font-size:14px}
+.absenceLine div {margin-top:3px; font-size:13px}
+.absencePresets {display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+.absencePresets button {border:1px solid #d6dbd8; border-radius:10px; padding:0 10px; min-height:40px; background:white; color:#4b5651; font-size:13px; font-weight:700}
+
+:global(.classic-ui .classic-modal) .sheetContent .attendanceCell > .editActions:first-child {margin-top:4px}
+.attendanceRoutine > fieldset {min-width:0; padding:0; border:0; margin:0}
+.attendanceRoutine :global(.edu-days) {display:flex; gap:6px; flex-wrap:wrap}
+.attendanceRoutine :global(.edu-days) legend {margin-bottom:5px; font-size:13px; font-weight:700; color:#4b5651}
+.attendanceRoutine :global(.edu-days) label {display:inline-flex; align-items:center; justify-content:center; margin:0; position:relative; width:40px; min-height:40px; border:1px solid #d6dbd8; border-radius:10px; cursor:pointer}
+.attendanceRoutine :global(.edu-days) label:has(input:checked) {background:#00ae82; color:white; border-color:#00ae82}
+.attendanceRoutine :global(.edu-days) label:has(input:focus-visible) {outline:2px solid #135dbe}
+.attendanceRoutine :global(.edu-days) input {position:absolute; width:1px; height:1px; opacity:0}
+
+.routineHeading {margin:22px 0 2px; padding-top:16px; border-top:1px solid #e3e8e5; font-size:15px; font-weight:800}
+.routineCard {background:#fff; border:1px solid #e3e8e5; border-radius:12px; padding:12px 14px; margin-top:10px}
+.routineSummary {flex:1; min-width:0; overflow-wrap:anywhere}
+.routineCard[data-kind="exam"], .routineTitle {display:flex; align-items:center; gap:8px}
+.routineTitle b {flex:1; font-size:16px}
+.routineTitle span {border-radius:999px; font-size:12px; font-weight:700; padding:3px 9px; background:#e3f6ef; color:#00875f}
+.routineTitle span[data-closed="true"] {background:#f3f5f4; color:#6b7772}
+.routineDescription {margin-top:4px; white-space:pre-wrap; font-size:14px}
+.routineActions, .routineModes {display:flex; align-items:center; flex-wrap:wrap; gap:8px}
+.routineCard[data-kind="assignment"] .routineActions {margin-top:8px}
+.courseDetail .routineActions button {min-height:34px; padding:0 10px; border-radius:10px; border:1px solid #00ae82; background:white; color:#00875f; font-size:13px; font-weight:700}
+.courseDetail .routineActions .routineDelete {border-color:#f0b9b3; color:#c0392b}
+.routineEditor {scroll-margin-block-start:90px}
+.routineEditor .routineField {display:block; margin-top:12px; font-size:13px; font-weight:700; color:#4b5651}
+.routineEditor .routineField input, .routineEditor .routineField textarea {display:block; width:100%; box-sizing:border-box; margin-top:4px; min-height:44px; padding:8px 12px; border:1px solid #d6dbd8; border-radius:10px; color:#202622; font:inherit; font-size:16px; font-weight:400}
+.routineModes {gap:6px; margin-top:12px}
+.routineModes label, .routineEditor :global(.edu-days) button {position:relative; display:inline-flex; align-items:center; justify-content:center; min-height:40px; margin:0; padding:0 12px; border-radius:10px; border:1px solid #d6dbd8; cursor:pointer; color:#4b5651; background:white; font-size:13px; font-weight:700}
+.routineModes input {position:absolute; width:1px; height:1px; opacity:0}
+.routineModes label:has(input:checked) {background:#00ae82; color:white; border-color:#00ae82}
+.routineModes label:has(input:focus-visible) {outline:2px solid #135dbe}
+.routineEditor :global(.edu-days) {min-width:0; border:0; margin:12px 0 0; padding:0}
+.routineEditor :global(.edu-date-list) {max-height:150px; overflow:auto}
+.routineEditor :global(.edu-date-list) label {width:auto; padding:0 8px; font-size:13px}
+.routineGuide {background:#f3f5f4; border-radius:10px; padding:10px 12px; line-height:1.7; font-size:13.5px; color:#4b5651; margin-top:10px}
+.submissionRow {border-bottom:1px solid #eef1ef; padding:10px 0; font-size:14px; line-height:1.5; overflow-wrap:anywhere}
+.submissionRow small {color:#6b7772}
+.submissionRow div {white-space:pre-wrap; margin-top:4px}
+.submissionMeta {margin-top:2px; color:#6b7772; font-size:13px}
+
+/* 기존 교육 담당자 양식의 줄 간격과 기본 선택 상자를 동일하게 유지한다. */
+:global(.classic-ui .classic-modal) .sheetContent:has(.delegationSelector, .telegramStatus) h3,
+:global(.classic-ui .classic-modal) .sheetContent .telegramStatus {font-size:16px; font-weight:400; line-height:1.5; margin:0}
+:global(.classic-ui .classic-modal) .sheetContent .delegationSelector select {
+ display:inline-block; vertical-align:baseline; width:auto; max-width:100%; height:auto; min-height:0;
+ margin:0; border:0; border-radius:0; padding:0; background:transparent; color:inherit; font:inherit; appearance:auto;
+}
+:global(.classic-ui .classic-modal) .sheetContent:has(.delegationSelector) form {margin:0}
+:global(.classic-ui .classic-modal) .sheetContent:has(.delegationSelector) .courseNote + form label:first-child {margin-top:0}
+:global(.classic-ui .classic-modal) .sheetContent label.delegationCheck {
+ display:block; margin:0; padding:8px; color:inherit; font-size:16px; font-weight:400; line-height:1.5;
+}
+.delegationCheck input {width:13px; height:13px; margin:0 4px 0 0; vertical-align:baseline}
+.delegationHeading {margin:22px 0 2px; padding-top:16px; border-top:1px solid #e3e8e5; font-size:15px; font-weight:800}
+.delegationRow {margin:0; font-size:16px; line-height:1.5}
+.delegationSave button, .delegationRow button {height:44px; border-radius:10px; padding:0 16px; font-size:15px; font-weight:700}
+.delegationRow button {background:white; border:1px solid #00ae82; color:#00875f}
+.courseReportTable {margin:0}
+.courseReportTable td, .courseReportTable tbody th {font-size:13px; line-height:1.5}
+.courseReportTable thead th {font-size:12px; line-height:1.5; border-color:#d6dbd8}
+
+/* 2026-12-09 A 과정 상단의 작은 연락처/설명 줄 및 버튼 간격 */
+.courseDetail > p {margin:6px 0 0}
+.courseDetail > :global(.classic-course-contact) {margin-top:4px}
+.courseDetail > :global(.classic-course-contact) button {min-height:0;padding:0;border:0;background:none;color:#00875f;font:inherit;font-weight:800;text-decoration:underline}
+.courseDetail > :global(.classic-course-tasks) {margin:12px 2px;color:#6b7772;font-size:14px;line-height:1.5}
+.courseActions {margin:10px 0 0}
+.courseDetail > :global(.classic-course-tasks) + .courseActions {margin-top:16px}
+.courseDetail .courseHeading button, .courseDetail .courseActions button {font-size:13px;padding:4px 10px;border-radius:10px}
+.courseDetail > :global(.classic-course-tasks) + .courseActions button {height:44px;min-height:44px;padding:0 16px;font-size:15px}
+.courseTabs button {font-size:15px;line-height:1.5;color:#6b7772}
+.courseExtras {margin:12px 2px;color:#6b7772;font-size:14px;line-height:1.5}
+.courseExtras summary {cursor:pointer}
+.courseExtras input {display:block;width:100%;margin-top:4px}
+.scoreCaption {border-top:1px solid #e3e8e5;margin-top:22px;padding-top:16px;font-size:13px}
+.scoreCaption b {font-size:14px}.scoreCaption small {color:#6b7772}

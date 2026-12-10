@@ -14,3 +14,32 @@ test('이름 공모·댓글 순서·태그 처리에서 원본 배열과 기존 
 test('모자이크 누르기와 역방향 드래그는 사진 밖으로 나가지 않는다',()=>{
  assert.deepEqual(mosaicRect(1000,800,{x:500,y:400},{x:500,y:400},true),{x:436,y:336,w:128,h:128});assert.deepEqual(mosaicRect(1000,800,{x:900,y:700},{x:100,y:50},false),{x:100,y:50,w:800,h:650});assert.deepEqual(mosaicRect(1000,800,{x:999,y:799},{x:999,y:799},true),{x:935,y:735,w:65,h:65});
 });
+
+test('함께에서 소감을 저장하고 이전 불편신고와 함께 읽는다', async t => {
+  const fake = await import('./helpers/fake-db.mjs');
+  t.mock.module('../server/lib/db.js', {exports: {
+    db: fake.db, run: fake.run, selectAll: fake.selectAll, isDuplicate: fake.isDuplicate,
+  }});
+  const scrub = await import('../server/lib/name-scrub.js');
+  t.mock.module('../server/lib/name-scrub.js', {exports: {
+    ...scrub, targetNamesByOwner: async () => new Map(),
+  }});
+  const {default: plaza} = await import('../server/actions/plaza.js');
+  fake.reset();
+  const author = {memberId: '9900000000001', name: '연습교사'};
+  const posts = new Map();
+  for (const category of ['질문', '불편신고', '소감']) {
+    const data = {category, title: category + ' 제목', body: category + ' 본문'};
+    const saved = await plaza.savePlazaPost({...author, data});
+    assert.equal(saved.ok, true, saved.error);
+    posts.set(category, saved.postId);
+  }
+  // 실제 DB는 새 글의 공감 목록을 빈 배열로 초기화한다.
+  for (const row of fake.rows.plaza_posts) row.likes ??= [];
+  const feed = await plaza.listPlazaPosts({...author, category: '소감'});
+  assert.deepEqual(new Set(feed.rows.map(post => post.postId)),
+    new Set([posts.get('소감'), posts.get('불편신고')]));
+  for (const post of feed.rows) {
+    assert.equal(post.summary, post.category + ' 본문');
+  }
+});

@@ -46,14 +46,81 @@ function meeting() {
   fake.rows.attend_meetings.push({ id: sequence, meeting_id: id, title: '[TEST] 가상 모임', date: kstDate(), start_time: '', end_time: '', status: '열림', org: '전체', questions: [], ask_district: false, ask_dept: false, slots: [] });
   return id;
 }
+test('교재 영상 목록은 게시된 영상의 검색과 해당 영상의 완료 요약을 유지한다', async () => {
+  fake.rows.videos.push(
+    {id:1,video_key:'FAKE-OLDER',youtube_id:'FAKEVID0001',title:'상담 기초',parts:['상담'],status:'',upload_date:'2026-11-20'},
+    {id:2,video_key:'FAKE-NEWER',youtube_id:'FAKEVID0002',title:'복음방 시작',parts:['복음방'],status:'',upload_date:'2026-11-21'},
+    {id:3,video_key:'FAKE-PENDING',youtube_id:'FAKEVID0003',title:'가상 신청',parts:['상담'],status:'신청',upload_date:'2026-11-24'},
+    {id:4,video_key:'FAKE-DELETED',youtube_id:'FAKEVID0004',title:'가상 삭제',parts:['복음방'],status:'삭제',upload_date:'2026-11-25'},
+  );
+  fake.rows.video_transcripts.push(
+    {id:1,video_key:'FAKE-OLDER',youtube_id:'FAKEVID0001',status:'완료',summary:'상담 영상의 기존 요약'},
+    {id:2,video_key:'FAKE-NEWER',youtube_id:'ANOTHERVID1',status:'완료',summary:'교체 전 영상의 낡은 요약'},
+  );
+  const token=session(M);
+  const all=await request('getVideos',{},token);
+  assert.equal(all.status,200);
+  assert.deepEqual(all.body.videos.map(v=>[v.id,v.title,v.sum]),[
+    ['FAKE-NEWER','복음방 시작',undefined],['FAKE-OLDER','상담 기초','상담 영상의 기존 요약'],
+  ]);
+  const filtered=await request('getVideos',{part:'상담'},token);
+  assert.deepEqual(filtered.body.videos.map(v=>v.id),['FAKE-OLDER']);
+  assert.equal(fake.rows.videos.length,4);
+});
+
 test('명단 로그인은 만료가 있는 서로 다른 로그인 표를 발급한다', async () => {
   const a = await login(), b = await login();
   assert.equal(a.body.ok, true); assert.notEqual(a.body.token,b.body.token);
   assert.equal(tokenInfo(a.body.token).nid, M);
   assert.ok(tokenInfo(a.body.token).expiresAt <= Date.now()/1000 + 43200);
 });
+test('기존 4~5자리 PIN으로 입장할 수 있고 새 PIN은 6자리만 등록한다', async () => {
+  const stored = fake.rows.member_pins.find(row => row.nid === M);
+  for (const pin of ['6842', '68429']) {
+    stored.pin_hash = scryptSync(pin, stored.salt, 32).toString('hex');
+    const { body } = await login(M, {pin});
+    assert.equal(body.ok, true);
+    const change = await request('setPin', {oldPin:pin,pin}, body.token);
+    assert.match(change.body.error,/6자리/);
+  }
+});
 test('잘못된 이름·부서에는 로그인 표를 주지 않는다', async () => {
   for (const extra of [{ name: '다른사람' }, { dept: '장년회' }]) assert.equal((await login(M,extra)).body.token, undefined);
+});
+test('목요 재적에만 있는 사명자는 본인 공무만 조회·신고·취소할 수 있다',async()=>{
+  const id='9900000000080';
+  const previous=process.env.EDU_MGMT_ENABLED;
+  process.env.EDU_MGMT_ENABLED='1';
+  try {
+    fake.rows.edu_roster=[{nid:id,member_id:id,name:'가짜사명자',dept:'청년회',region:'01지역',roster_key:'목요사명자',position:'담당'}];
+    fake.rows.edu_excused_self=[];
+    const credentials={memberId:id,name:'가짜사명자',dept:'장년회'};
+    assert.equal((await request('verifyLogin',{...credentials,name:'다른이름'})).body.token,undefined);
+    const {body}=await request('verifyLogin',credentials);
+    assert.equal(body.eduOnly,true);
+    assert.equal(tokenInfo(body.token).eduOnly,true);
+    assert.ok(tokenInfo(body.token).expiresAt <= Date.now()/1000 + 7200);
+    const card=(await request('getMyExcused',{},body.token)).body;
+    assert.deepEqual(card.kinds.map(k=>k.kind),['화전단','목사교']);
+    const upcoming=card.kinds[0].dates.find(row=>!row.ended);
+    const report={kind:'화전단',date:upcoming.date,reason:'부서업무'};
+    assert.equal((await request('submitMyExcused',{...report,memberId:V},body.token)).status,403);
+    assert.match((await request('submitMyExcused',{...report,kind:'금요교사'},body.token)).body.error,/교사 명단/);
+    assert.equal((await request('submitMyExcused',report,body.token)).body.ok,true);
+    assert.equal(fake.rows.edu_excused_self[0].nid,id);
+    assert.equal(fake.rows.edu_excused_self[0].dept,'청년회');
+    assert.equal((await request('getMyExcused',{},body.token)).body.kinds[0].dates.find(row=>row.date===upcoming.date).mine.reason,'부서업무');
+    assert.equal((await request('cancelMyExcused',report,body.token)).body.ok,true);
+    assert.equal(fake.rows.edu_excused_self[0].active,false);
+    for(const action of ['checkAdmin','getRoster','getPilotAdmin','setPin','listMyRooms','getTargetRoom']){
+      assert.equal((await request(action,{},body.token)).status,403,action);
+    }
+    fake.rows.edu_roster=[];
+    assert.equal((await request('getMyExcused',{},body.token)).status,401);
+  } finally {
+    if(previous===undefined)delete process.env.EDU_MGMT_ENABLED;
+    else process.env.EDU_MGMT_ENABLED=previous;
+  }
 });
 test('PIN 조회 장애 시 로그인은 닫히고 내부 오류는 노출되지 않는다', async () => {
   fake.faults.add('member_pins'); const r = await login();
@@ -276,10 +343,6 @@ test('겸직한 교관의 부서·지역 조합을 합치되 교차한 범위를
   for(const p of [people[0],people[4],fake.rows.teachers.at(-1)]) fake.rows.feedbacks.push({id:fake.rows.feedbacks.length+1,member_id:p.member_id,nid:p.nid,source:'교관요청',status:'대기'});
   const r=await request('getCoachFeedbacks',{},session(C));
   assert.deepEqual(r.body.pending.map(p=>p.name).sort(),['테스트교사','테스트장년2'].sort());
-  fake.rows.center_referrals.push(...[['청년회','1지역'],['장년회','2지역'],['장년회','1지역']].map(([dept,region],i)=>({id:i+1,dept,region,status:'요청',teacher_nid:M})));
-  const center=await request('getCenterDesk',{},session(C));assert.deepEqual(center.body.rows.map(r=>r.id).sort(),[1,2]);
-  fake.rows.admins.find(r=>r.id===8).region='';
-  const noFallback=await request('getCenterDesk',{},session(C));assert.deepEqual(noFallback.body.rows.map(r=>r.id),[1]);
 });
 test('교관의 다른 부서 답변과 지역 공란 현황 조회를 거절한다', async () => {
   fake.rows.feedbacks.push({id:1,receipt_no:'OTHER-FB',member_id:O,nid:O,source:'교관요청',status:'대기'});
@@ -290,10 +353,40 @@ test('손님은 정상 초대 입장·메시지 전송이 가능하고 탈퇴 �
   const guest='99000999', token=tokenFor(guest,'g',{roomId:'TEST-ROOM',name:'테스트손님'});
   fake.rows.targets.push({target_id:'TEST-ROOM',target_name:'테스트섭외자',creator_id:O,creator_nid:O,stage:'섭외'});
   fake.rows.target_room_invites.push({id:1,code:'TESTCODE',target_id:'TEST-ROOM',revoked:false,expires_at:'2099-01-01 00:00:00',uses:0,max_uses:10});
+  const check={targetId:'TEST-ROOM',accessOnly:true};
+  assert.deepEqual((await request('getTargetRoom',check,session(O))).body,{ok:true});
+  assert.deepEqual(fake.rows.target_room_members,[]);
   assert.equal((await request('joinRoomByCode',{code:'TESTCODE'},token)).body.ok,true);
   const first=await request('getTargetRoom',{targetId:'TEST-ROOM',afterId:1},token);assert.equal(first.body.ok,true);assert.equal(first.body.canManage,false);
   assert.equal((await request('sendRoomMessage',{targetId:'TEST-ROOM',text:'테스트 대화'},token)).body.ok,true);
-  fake.rows.target_room_members=[];assert.ok((await request('getTargetRoom',{targetId:'TEST-ROOM'},token)).body.error);
+  const before=structuredClone(fake.rows.target_room_members);
+  assert.deepEqual((await request('getTargetRoom',check,token)).body,{ok:true});
+  assert.deepEqual(fake.rows.target_room_members,before);
+  assert.equal((await request('getTargetRoom',{...check,targetId:'OTHER-ROOM'},token)).status,403);
+  fake.rows.target_room_members=[];
+  assert.equal((await request('getTargetRoom',check,token)).body.code,'ROOM_ACCESS_DENIED');
+  assert.ok((await request('getTargetRoom',{targetId:'TEST-ROOM'},token)).body.error);
+  assert.deepEqual((await request('listMyRooms',{},token)).body,{rows:[]});
+});
+test('초대 손님은 자기 방의 수업 계획을 저장하고 회수·범위 밖 요청은 거절된다', async () => {
+  const guest='99000999', targetId='TEST-LESSON', otherId='TEST-OTHER-LESSON';
+  const token=tokenFor(guest,'g',{roomId:targetId,name:'테스트손님'});
+  for(const id of [targetId,otherId])fake.rows.targets.push({target_id:id,target_name:'시험대상',creator_id:O,creator_nid:O,stage:'상담2'});
+  fake.rows.target_room_members.push({target_id:targetId,member_id:guest,nid:guest,role:'초대'});
+  const payload={targetId,date:'2026-12-14',title:'가상 수업',plan:'가상 계획 노트'};
+  const saved=await request('saveLessonPlan',payload,token);
+  assert.equal(saved.body.ok,true);
+  assert.equal(saved.body.canEdit,true);
+  assert.equal(saved.body.items[0].plan,payload.plan);
+  assert.equal(saved.body.items[0].by,'테스트손님');
+  assert.equal((await request('getLessonPlan',{targetId,view:'room'},token)).body.canEdit,false);
+  assert.equal((await request('saveLessonPlan',{...payload,targetId:otherId},token)).status,403);
+  assert.ok((await request('saveLessonPlan',payload,session(M))).body.error);
+  assert.equal((await request('saveLessonPlan',payload)).status,401);
+  fake.rows.target_room_members=[];
+  assert.ok((await request('saveLessonPlan',{...payload,plan:'회수 후 변경'},token)).body.error);
+  assert.equal(fake.rows.target_ai_notes.length,1);
+  assert.equal(JSON.parse(fake.rows.target_ai_notes[0].text).plan,payload.plan);
 });
 test('손님은 입력 번호가 담당자와 같아도 방 관리 권한을 얻지 않는다', async () => {
   const guest='99000999',token=tokenFor(guest,'g',{roomId:'TEST-ROOM',name:'테스트손님'});
@@ -343,72 +436,6 @@ test('격려 메시지는 받은 사람만 읽음으로 바꿀 수 있다',async
   assert.equal((await request('markEncouragementRead',{messageId:M+'::'+at},session(M))).body.ok,true);
   assert.equal(fake.rows.encouragements[1].is_read,true);
 });
-function centerRows(status='요청') {
-  fake.rows.centers=[{id:77,name:'가짜센터',active:true,staff:[{memberId:M,name:'테스트교사',role:'담당'},{memberId:C,name:'테스트교관',role:'전도사'}]}];
-  fake.rows.center_referrals=[['청년회','1지역'],['장년회','1지역'],['청년회','2지역'],['장년회','2지역']].map(([dept,region],i)=>({id:i+1,target_id:'LOCAL-TARGET-'+i,target_name:'가짜대상'+i,teacher_id:O,teacher_nid:O,teacher_name:'테스트대상',dept,region,status,stage:'복음방',snapshot:{},center_id:status==='전달'?77:null,assignee_id:'',assignee_name:''}));
-}
-test('센터 승인은 일반 교사에게 거절하고 겸직 부서·지역 조합 안에서만 합산한다',async()=>{
-  centerRows();
-  assert.ok((await request('decideCenterReferral',{ids:[1,2,3,4],decision:'승인'},session(M))).body.error);
-  let r=await request('decideCenterReferral',{ids:[1,2,3,4],decision:'승인'},session(C));
-  assert.equal(r.body.done,1);assert.equal(r.body.skipped,3);assert.equal(fake.rows.center_referrals[0].status,'승인');
-  centerRows();fake.rows.admins.push({...people[3],id:9,dept:'장년회',region:'2지역',position:'지역장'});
-  r=await request('decideCenterReferral',{ids:[1,2,3,4],decision:'승인'},session(C));
-  assert.equal(r.body.done,2);assert.deepEqual(fake.rows.center_referrals.map(r=>r.status),['승인','요청','요청','승인']);
-});
-test('회장·총무·총교관·서기는 자기 부서 전체를 처리하고 다른 부서를 섞지 않는다',async()=>{
-  for(const position of ['회장','총무','총교관','서기']) {
-    centerRows();Object.assign(fake.rows.admins.find(r=>r.nid===C),{position,region:''});
-    const r=await request('decideCenterReferral',{ids:[1,2,3,4],decision:'반려',note:'검증용'},session(C));
-    assert.equal(r.body.done,2,position);assert.deepEqual(fake.rows.center_referrals.map(r=>r.status),['반려','요청','반려','요청']);
-  }
-});
-test('교관 지역 공란은 다른 보직의 지역으로 채우지 않으며 회수된 권한도 즉시 거절한다',async()=>{
-  centerRows();fake.rows.admins.find(r=>r.nid===C).region='';
-  assert.ok((await request('decideCenterReferral',{ids:[1],decision:'승인'},session(C))).body.error);
-  fake.rows.admins.find(r=>r.nid===C).region='1지역';const token=session(C);
-  fake.rows.admins=fake.rows.admins.filter(r=>r.nid!==C);
-  assert.ok((await request('decideCenterReferral',{ids:[1],decision:'승인'},token)).body.error);
-  assert.ok(fake.rows.center_referrals.every(r=>r.status==='요청'));
-});
-test('센터 전달은 동의 확인·담당 범위를 검사하고 담당 기수만 배정한다',async()=>{
-  centerRows('승인');
-  assert.ok((await request('sendToCenter',{ids:[1],centerId:77},session(C))).body.error);
-  const r=await request('sendToCenter',{ids:[1,2],centerId:77,cardDone:true},session(C));
-  assert.equal(r.body.done,1);assert.equal(r.body.skipped,1);
-  assert.equal((await request('assignCenterReferral',{id:1,assignee:C},session(M))).body.ok,true);
-  fake.rows.center_referrals[1].status='전달';fake.rows.center_referrals[1].center_id=88;
-  assert.ok((await request('assignCenterReferral',{id:2,assignee:C},session(M))).body.error);
-});
-test('센터 처리 중 상태가 바뀌면 덮어쓰지 않고 실제 성공 건수만 반환한다',async()=>{
-  const cases=[
-    ['cancelCenterRequest','요청','승인',O,{id:1}],
-    ['decideCenterReferral','요청','반려',C,{ids:[1],decision:'승인'}],
-    ['sendToCenter','승인','요청',C,{ids:[1],centerId:77,cardDone:true}],
-    ['approveAndSend','요청','승인',C,{ids:[1],centerId:77,cardDone:true}],
-    ['reopenCenterReferral','전달','취소',C,{id:1}],
-    ['assignCenterReferral','전달','승인',M,{id:1,assignee:C}],
-  ];
-  for(const [action,previous,next,actor,body] of cases) {
-    centerRows(previous);fake.beforeQuery.length=0;let changed=false;
-    fake.beforeQuery.push(q=>{if(!changed && q.table==='center_referrals' && q.operation==='update'){changed=true;fake.rows.center_referrals[0].status=next;}});
-    const r=await request(action,body,session(actor));
-    assert.ok(changed,action);assert.equal(fake.rows.center_referrals[0].status,next,action);
-    assert.equal(fake.rows.center_referrals[0].assignee_id,'',action);
-    if('done' in r.body){assert.equal(r.body.done,0,action);assert.equal(r.body.skipped,1,action);}else assert.ok(r.body.error,action);
-  }
-});
-test('센터 처리 중 부서·지역이나 담당 기수가 바뀌면 이전 권한으로 수정하지 않는다',async()=>{
-  centerRows();let changed=false;
-  fake.beforeQuery.push(q=>{if(!changed && q.table==='center_referrals' && q.operation==='update'){changed=true;fake.rows.center_referrals[0].dept='장년회';}});
-  const r=await request('decideCenterReferral',{ids:[1],decision:'승인'},session(C));
-  assert.equal(r.body.done,0);assert.equal(fake.rows.center_referrals[0].status,'요청');
-  centerRows('전달');fake.beforeQuery.length=0;changed=false;
-  fake.beforeQuery.push(q=>{if(!changed && q.table==='center_referrals' && q.operation==='update'){changed=true;fake.rows.center_referrals[0].center_id=88;}});
-  assert.ok((await request('assignCenterReferral',{id:1,assignee:C},session(M))).body.error);
-  assert.equal(fake.rows.center_referrals[0].assignee_id,'');
-});
-
 test('다운로드 생성 중 권한/PIN 변경 또는 감사 실패 시 파일을 반환하지 않는다',async()=>{
   for(const kind of ['role','pin','audit']){
     const savedAdmins=structuredClone(fake.rows.admins),savedTeachers=structuredClone(fake.rows.teachers),savedPins=structuredClone(fake.rows.member_pins);

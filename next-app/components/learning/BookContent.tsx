@@ -1,10 +1,69 @@
 import type {ReactNode} from 'react';
 import {TBX_BOOKS,TBX_REF,tbxJoin} from '../../lib/learning-content.mjs';
-export function bookInline(s:string){const re=new RegExp('(\\((?:대답\\s*듣기|대답|질문|읽기|함께\\s*읽기|잠시\\s*멈춤|판서|칠판|사진|그림|영상)[^)]{0,20}\\)|\\((?:'+TBX_BOOKS+')\\s*\\d+:\\d+[^)]{0,30}\\))','g');return s.split(re).map((p,i)=>i%2?<span className={/\d+:\d+/.test(p)?'tbx-ref-s':'tbx-cue'} key={i}>{p}</span>:p);}
-export default function BookContent({text}:{text:string}){
- const out:ReactNode[]=[];let box:{title:string;items:string[]}|null=null,list:ReactNode[]=[];
- const closeBox=()=>{if(box){out.push(<div className="tbx-box" key={out.length}><strong>{box.title}</strong>{box.items.length?<ol>{box.items.map((x,i)=><li key={i}>{bookInline(x)}</li>)}</ol>:null}</div>);box=null;}};
- const closeList=()=>{if(list.length){out.push(<div className="tbx-verses" key={out.length}>{list}</div>);list=[];}};
- for(const line of tbxJoin(text) as string[]){if(!line){closeBox();closeList();continue;}let m:RegExpMatchArray|null;if((m=line.match(/^\|\s*(.+?)\s*\|?$/))){closeBox();closeList();box={title:m[1].replace(/\|/g,'').trim(),items:[]};continue;}if(box&&(m=line.match(/^\d+[.)]\s*(.+)/))){box.items.push(m[1]);continue;}closeBox();if((m=line.match(/^[⚫•▪]\s*(.+)/))){const body=m[1].trim(),r=body.match(TBX_REF);list.push(<div className="tbx-verse" key={list.length}><span className={r?'tbx-ref':'tbx-dot'}>{r?r[0].replace(/\s+/g,' '):'•'}</span><span>{bookInline(r?body.slice(r[0].length).trim():body)}</span></div>);continue;}closeList();const k=out.length;if((m=line.match(/^제목\s*:\s*(.+)/)))out.push(<h3 className="tbx-title" key={k}>{m[1]}</h3>);else if((m=line.match(/^●\s*(.+)/)))out.push(<h4 className="tbx-sec" key={k}>{m[1]}</h4>);else if((m=line.match(/^(\d+)\.\s*(.+)/))&&m[2].length<=70)out.push(<h4 className="tbx-h" key={k}><b>{m[1]}</b><span>{bookInline(m[2])}</span></h4>);else if((m=line.match(/^(\d+)\)\s*(.+)/))&&m[2].length<=70)out.push(<h5 className="tbx-h2" key={k}>{m[1]}) {bookInline(m[2])}</h5>);else if((m=line.match(TBX_REF))&&line.length>m[0].length+4)out.push(<blockquote className="tbx-quote" key={k}><span className="tbx-ref">{m[0].replace(/\s+/g,' ')}</span>{bookInline(line.slice(m[0].length).trim())}</blockquote>);else out.push(<p className="tbx-p" key={k}>{bookInline(line)}</p>);}
- closeBox();closeList();return <div className="tbx">{out}</div>;
+
+const inlinePattern = new RegExp(
+  '(\\((?:대답\\s*듣기|대답|질문|읽기|함께\\s*읽기|잠시\\s*멈춤|판서|칠판|사진|그림|영상)[^)]{0,20}\\)|\\((?:'+TBX_BOOKS+')\\s*\\d+:\\d+[^)]{0,30}\\))',
+  'g'
+);
+export function bookInline(text:string) {
+  return text.split(inlinePattern).map((piece,index) => {
+    if (index % 2 === 0) return piece;
+    return <span key={index} className={TBX_REF.test(piece.slice(1))?'tbx-ref-s':'tbx-cue'}>{piece}</span>;
+  });
+}
+
+export default function BookContent({text}:{text:string}) {
+  const blocks:ReactNode[]=[];
+  let box:{title:string;items:string[]}|null=null;
+  let verses:ReactNode[]=[];
+
+  function closeBox() {
+    if (!box) return;
+    blocks.push(<div className="tbx-box" key={blocks.length}>
+      <div className="tbx-box-h">{box.title}</div>
+      {box.items.length>0&&<ol>{box.items.map((item,i)=><li key={i}>{bookInline(item)}</li>)}</ol>}
+    </div>);
+    box=null;
+  }
+  function closeVerses() {
+    if (!verses.length) return;
+    blocks.push(<div className="tbx-verses" key={blocks.length}>{verses}</div>);
+    verses=[];
+  }
+
+  for (const line of tbxJoin(text) as string[]) {
+    if (!line) {closeBox(); closeVerses(); continue;}
+    let match=line.match(/^\|\s*(.+?)\s*\|?$/);
+    if (match) {
+      closeBox(); closeVerses();
+      box={title:match[1].replace(/\|/g,'').trim(),items:[]};
+      continue;
+    }
+    if (box&&(match=line.match(/^\d+[.)]\s*(.+)/))) {box.items.push(match[1]);continue;}
+    closeBox();
+    if ((match=line.match(/^[⚫•▪]\s*(.+)/))) {
+      const body=match[1].trim(),ref=body.match(TBX_REF)?.[0];
+      verses.push(<div className="tbx-verse" key={verses.length}>
+        {ref?<span className="tbx-ref">{ref.replace(/\s+/g,' ')}</span>:<span className="tbx-dot">•</span>}
+        <span>{bookInline(ref?body.slice(ref.length).trim():body)}</span>
+      </div>);
+      continue;
+    }
+    closeVerses();
+    const key=blocks.length;
+    if ((match=line.match(/^제목\s*:\s*(.+)/))) blocks.push(<h3 className="tbx-title" key={key}>{match[1]}</h3>);
+    else if ((match=line.match(/^●\s*(.+)/))) blocks.push(<h4 className="tbx-sec" key={key}>{match[1]}</h4>);
+    else if ((match=line.match(/^(\d+)\.\s*(.+)/))&&match[2].length<=70) blocks.push(
+      <h4 className="tbx-h" key={key}><b>{match[1]}</b><span>{bookInline(match[2])}</span></h4>
+    );
+    else if ((match=line.match(/^(\d+)\)\s*(.+)/))&&match[2].length<=70) blocks.push(
+      <h5 className="tbx-h2" key={key}><b>{match[1]})</b> {bookInline(match[2])}</h5>
+    );
+    else if ((match=line.match(TBX_REF))&&line.length>match[0].length+4) blocks.push(
+      <blockquote className="tbx-quote" key={key}><span className="tbx-ref">{match[0].replace(/\s+/g,' ')}</span>{bookInline(line.slice(match[0].length).trim())}</blockquote>
+    );
+    else blocks.push(<p className="tbx-p" key={key}>{bookInline(line)}</p>);
+  }
+  closeBox(); closeVerses();
+  return <div className="tbx">{blocks}</div>;
 }

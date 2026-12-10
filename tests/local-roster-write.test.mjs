@@ -104,6 +104,6 @@ test('서버가 대조한 뒤 DB 함수에 도착하기 전의 상태·권한·P
 test('조회/쓰기 함수는 비공개 invoker이고 일반 두 역할의 직접 호출을 거절한다',async()=>{
  for(const name of ['roster_member_state','roster_member_apply']){
   assert.equal(sql(`select prosecdef from pg_proc where proname=${quote(name)}`),'f');
-  for(const role of ['anon','authenticated']){const r=await fetch('http://127.0.0.1:58432/rpc/'+name,{method:'POST',headers:{authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify(name==='roster_member_state'?{p_nids:[ids.other]}:{p:{}})});assert.ok([401,403].includes(r.status));}
+  for(const role of ['anon','authenticated']){const r=await fetch('http://127.0.0.1:58732/rpc/'+name,{method:'POST',headers:{authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify(name==='roster_member_state'?{p_nids:[ids.other]}:{p:{}})});assert.ok([401,403].includes(r.status));}
  }
 });

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-function sql(text,which){assert.ok(['before','after'].includes(which));return execFileSync('/opt/homebrew/bin/psql',['-h','/tmp/jesajang-auth-pg-socket','-p','58431','-U','postgres','-d','jesajang_compat_'+which+'_20261114','-qAt','-v','ON_ERROR_STOP=1'],{input:'begin read only;set local statement_timeout=\'3s\';'+text+';rollback;',encoding:'utf8',maxBuffer:16*1024*1024,stdio:['pipe','pipe','pipe']}).trim();}
+function sql(text,which){assert.ok(['before','after'].includes(which));return execFileSync('/opt/homebrew/bin/psql',['-h','127.0.0.1','-p','58731','-U','postgres','-d','jesajang_compat_'+which+'_20261114','-qAt','-v','ON_ERROR_STOP=1'],{input:'begin read only;set local statement_timeout=\'3s\';'+text+';rollback;',encoding:'utf8',maxBuffer:16*1024*1024,stdio:['pipe','pipe','pipe']}).trim();}
 const json=(q,db)=>JSON.parse(sql(q,db)),ident=x=>{assert.match(x,/^[a-z_][a-z0-9_]*$/);return '"'+x+'"';};
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 test('업무 전환 뒤 기존 65표의 원래 행을 모두 유지하며 의도한 두 칸만 변경',()=>{

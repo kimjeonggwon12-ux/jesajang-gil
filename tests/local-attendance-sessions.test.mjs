@@ -88,14 +88,14 @@ test('같은 고유번호로 두 번 제출한 실제 저장 결과가 교육 �
 
 test('DB에서 마감을 진행 중인 요청은 잠금이 끝난 뒤 새 상태를 확인하며 추가 출석을 저장하지 않는다',async()=>{
  await submit();at('18:00');await findMeeting(MEETING,{fresh:true});
- const child=spawn('/opt/homebrew/bin/psql',['-h','/tmp/jesajang-auth-pg-socket','-p','58431','-U','postgres','-d','jesajang_auth_local','-v','ON_ERROR_STOP=1','-At'],{stdio:['pipe','pipe','pipe']});
+ const child=spawn('/opt/homebrew/bin/psql',['-h','127.0.0.1','-p','58731','-U','postgres','-d','teacher_synth_parity_20261209','-v','ON_ERROR_STOP=1','-At'],{stdio:['pipe','pipe','pipe']});
  let out='';const ready=new Promise((resolve,reject)=>{child.stdout.on('data',chunk=>{out+=chunk;if(out.includes('LOCKED'))resolve();});child.on('error',reject);child.on('exit',code=>{if(!out.includes('LOCKED'))reject(Error('로컬 잠금 준비 실패 '+code));});});
  const closed=new Promise(resolve=>child.on('exit',resolve));
  child.stdin.write(`begin; update attend_meetings set status='닫힘' where meeting_id='${MEETING}';\n\\echo LOCKED\n`);
  await ready;let pending;
  try{
   pending=submit('차단되어야 할 저녁');let waiting=false;
-  for(let i=0;i<60;i++){if(sql("select count(*) from pg_stat_activity where datname='jesajang_auth_local' and wait_event_type='Lock' and query like '%attendance_session_submit%'")!=='0'){waiting=true;break;}await new Promise(resolve=>setTimeout(resolve,20));}
+  for(let i=0;i<60;i++){if(sql("select count(*) from pg_stat_activity where datname='teacher_synth_parity_20261209' and wait_event_type='Lock' and query like '%attendance_session_submit%'")!=='0'){waiting=true;break;}await new Promise(resolve=>setTimeout(resolve,20));}
   assert.equal(waiting,true,'요청이 실제 DB 잠금에서 대기한다');
  }finally{child.stdin.end('commit;\n');await closed;}
  assert.ok((await pending).error);assert.equal(row().additional_records.length,0);

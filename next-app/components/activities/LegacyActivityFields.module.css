@@ -1,0 +1,134 @@
+.card {
+ margin: 0 0 20px;
+ padding: 16px;
+ font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+ color: #1f2937;
+ background: #fff;
+ border-radius: 16px;
+ box-shadow: 0 2px 12px rgb(0 0 0 / 8%);
+}
+
+.heading {
+ margin-bottom: 16px;
+ min-height: 20px;
+}
+
+.heading h2 {
+ margin: 0;
+ font-size: 14px;
+ font-weight: 700;
+ line-height: 20px;
+}
+
+.form fieldset {
+ min-width: 0;
+ margin: 0;
+ padding: 0;
+ border: 0;
+}
+
+.form .fields {
+ display: grid;
+ gap: 16px;
+}
+
+.form .fields > div > label,
+.form .fields legend,
+.label {
+ display: block;
+ margin: 0 0 4px;
+ color: #666680;
+ font-size: 12px;
+ font-weight: 700;
+ line-height: 16px;
+}
+
+.form input:not([type='checkbox'], [type='radio']),
+.form select,
+.form textarea {
+ display: block;
+ width: 100%;
+ min-width: 0;
+ min-height: 48px;
+ padding: 0 12px;
+ color: inherit;
+ background: #fff;
+ border: 1px solid #d1d5db;
+ border-radius: 12px;
+ font: inherit;
+ font-size: 14px;
+ line-height: 32px;
+}
+
+.form textarea { padding: 4px 12px; }
+.form select:disabled { color: #666680; background: #f3f4f6; }
+.form :is(input, select, textarea, button):focus-visible { outline: 2px solid #5b4fcf; outline-offset: 2px; }
+
+.roles {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 8px;
+}
+
+.form .role,
+.form .reaction label {
+ display: flex;
+ align-items: center;
+ gap: 4px;
+ margin: 0;
+ font-size: 12px;
+ line-height: 16px;
+ cursor: pointer;
+}
+
+.form .role {
+ flex: 1 1 0%;
+ gap: 6px;
+ justify-content: center;
+ padding: 8px;
+ border: 1px solid #e5e7eb;
+ border-radius: 12px;
+}
+
+.role:has(input:checked) {
+ color: #5b4fcf;
+ background: #ede9ff;
+ border-color: #5b4fcf;
+ font-weight: 700;
+}
+
+.form .roles input[type='checkbox'],
+.form .reaction input[type='radio'] {
+ width: 16px;
+ height: 16px;
+ margin: 0;
+ accent-color: #5b4fcf;
+}
+
+.form .section {
+ display: grid;
+ gap: 8px;
+ padding-top: 12px;
+ border-top: 1px solid #f3f4f6;
+}
+.section > .label { margin: 0; }
+.section > textarea + textarea { margin-top: 6px; }
+
+.form .reaction { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.twoColumns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wide { grid-column: 1 / -1; }
+.privacy { margin: 2px 0 0; color: #666680; font-size: 10px; line-height: 15px; }
+
+.register,
+.coach {
+ align-self: start;
+ padding: 4px;
+ border-radius: 12px;
+ font-weight: 700;
+ cursor: pointer;
+}
+
+.register { min-height: 52px; color: #fff; background: #5b4fcf; border: 0; font-size: 16px; }
+.coach { min-height: 44px; color: #5b4fcf; background: #fff; border: 1.5px solid #5b4fcf; font-size: 14px; }
+.register:disabled,
+.coach:disabled { opacity: .6; cursor: default; }

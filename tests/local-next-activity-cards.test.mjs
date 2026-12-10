@@ -10,7 +10,7 @@ const digest=()=>sql("select md5(string_agg(row_to_json(a)::text,'|' order by id
 const ok=async(action,body)=>{const r=await api(action,body,token);assert.equal(r.status,200);assert.ok(!r.body.error,r.body.error);return r.body;};
 const prefix=text=>{let end=0;for(const c of text||''){if(end+c.length>160)break;end+=c.length;}return (text||'').slice(0,end);};
 const expectedCard=a=>({id:a.id,submittedAt:a.submittedAt,activities:a.activities,roles:a.roles,targetName:a.targetName,targetStage:a.targetStage,sequence:a.sequence,preview:a.report?.lesson||a.gospelSubject||a.consultTitle||prefix(a.todayWork),hasAiFeedback:!!a.aiFeedback});
-const metrics=async reset=>(await fetch('http://127.0.0.1:58433/__local_metrics',{method:reset?'POST':'GET'})).json();
+const metrics=async reset=>(await fetch('http://127.0.0.1:58733/__local_metrics',{method:reset?'POST':'GET'})).json();
 before(async()=>{
  seedLists();
  sql("update activities set report='{}',gospel_subject='',consult_title='' where id<=5; update activities set gospel_subject='복음방 제목' where id=1; update activities set consult_title='상담 제목' where id=2; update activities set today_work=repeat('😀한',120) where id=3; update activities set today_work='' where id=4; update activities set report=jsonb_build_object('lesson',' ') where id=5;");
@@ -68,7 +68,7 @@ test('신원 고정·공개 DB 역할 거절을 유지하고 잘못된 요청과
  assert.equal(sql(`select prosecdef from pg_proc where oid='${signature}'::regprocedure`),'f');
  for(const role of ['anon','authenticated']){
   assert.equal(sql(`select has_function_privilege('${role}','${signature}','execute')`),'f');
-  const r=await fetch('http://127.0.0.1:58432/rpc/my_activity_card_page',{method:'POST',headers:{authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify({p_nid:ids.member,p_query:'',p_target:null,p_page:1,p_limit:20,p_through:null,p_feedback:false})});
+  const r=await fetch('http://127.0.0.1:58732/rpc/my_activity_card_page',{method:'POST',headers:{authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify({p_nid:ids.member,p_query:'',p_target:null,p_page:1,p_limit:20,p_through:null,p_feedback:false})});
   assert.ok(r.status>=400);
  }
  assert.equal(digest(),originalDigest,'조회 전후 활동 원문 불변');

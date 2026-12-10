@@ -42,7 +42,8 @@ async function putImageObject(bytes, type, name) {
   const e = env();
   const r = await r2().fetch(`https://${e.account}.r2.cloudflarestorage.com/${e.bucket}/${name}`, {
     method: 'PUT', body: bytes,
-    headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=31536000, immutable' },
+    // Next.js가 서명된 요청의 본문을 스트림으로 전달해도 R2에 실제 크기가 도착해야 한다.
+    headers: { 'Content-Type': type, 'Content-Length': String(bytes.byteLength), 'Cache-Control': 'public, max-age=31536000, immutable' },
   });
   if (!r.ok) throw new Error(`R2 업로드 실패 HTTP ${r.status}`);
   return `${e.base}/${name}`;
@@ -88,7 +89,7 @@ export async function putDoc(bytes, name, folder) {
   const ext = docExt(name), key = docKey(folder, ext);
   const r = await r2().fetch(objUrl(key), {
     method: 'PUT', body: bytes,
-    headers: { 'Content-Type': DOC_TYPES[ext], 'Content-Disposition': disposition(name), 'Cache-Control': 'public, max-age=31536000, immutable' },
+    headers: { 'Content-Type': DOC_TYPES[ext], 'Content-Length': String(bytes.byteLength), 'Content-Disposition': disposition(name), 'Cache-Control': 'public, max-age=31536000, immutable' },
   });
   if (!r.ok) throw new Error(`R2 업로드 실패 HTTP ${r.status}`);
   return `${env().base}/${key}`;

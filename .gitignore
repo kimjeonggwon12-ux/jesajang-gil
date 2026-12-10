@@ -47,3 +47,15 @@ backups/
 .next/
 next-app/public/
 next-app/next-env.d.ts
+
+# Local dependencies, build output and verified public resources
+/node_modules
+/next-app/node_modules
+/next-app/.next/
+/next-app/public/
+/next-app/next-env.d.ts
+/.live-deployment
+/bible/
+/assets/gospel/
+/assets/guide/
+/교사광장 광고/

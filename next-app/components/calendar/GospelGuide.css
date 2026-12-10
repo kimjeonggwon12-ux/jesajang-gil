@@ -1,0 +1,47 @@
+
+    /* 12/8(사용자): 일정·광고 서브탭(일정·광고 / 복음방 지침) — 일정·광고 쪽에서만 보임 */
+    #pzBoardTabs,#pzGuide{display:none;padding:10px 12px;gap:8px;box-sizing:border-box}
+
+    #sec-calendar:has(.pz-wrap[data-page="board"]) #pzBoardTabs{display:flex}
+
+    #pzBoardTabs,#pzGuide{max-width:640px;margin:0 auto}
+
+    html.pz-dk #pzBoardTabs,html.pz-dk #pzGuide{max-width:1200px;padding-left:32px;padding-right:32px}
+   /* PC: 일정·광고(.pz-wrap)와 같은 폭 */
+    #pzBoardTabs button{flex:1;height:36px;border-radius:10px;border:1px solid #E5E7EB;background:#fff;color:#374151;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}
+
+    #pzBoardTabs button.on{background:#00AE82;border-color:#00AE82;color:#fff}
+
+    .pz-gcard{min-width:0;background:#fff;border:1px solid #E5E7EB;border-radius:14px;overflow:hidden}
+
+    .pz-gcard summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px;list-style:none;cursor:pointer}
+
+    .pz-gcard summary::-webkit-details-marker{display:none}
+
+    .pz-gcard summary::after{content:'▾';color:#9CA3AF;transition:transform .2s}
+
+    .pz-gcard[open] summary::after{transform:rotate(180deg)}
+
+    .pz-gcard .t{font-size:16px;font-weight:800;color:#111827}
+
+    .pz-gcard .s{font-size:13px;color:#4B5563;margin-top:2px}
+
+    .pz-gcard .d{font-size:12px;color:#6B7280;margin-top:4px}
+
+    .pz-gimgs{display:flex;flex-direction:column;gap:10px;padding:0 12px 12px}
+
+    .pz-gimgs img{display:block;width:100%;height:auto;border-radius:10px}
+
+    .pz-gcard .no{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:6px;background:#E6F7F2;color:#00805F;font-size:12px;font-weight:800;vertical-align:2px}
+
+    .gd-post{padding:0 14px 14px;font-size:15px;line-height:1.65;color:#1F2937;word-break:keep-all}
+
+    .gd-post p{margin:6px 0}
+
+    .gd-post ul,.gd-post ol{margin:6px 0;padding-left:22px}
+.gd-post li{margin:3px 0}
+
+    .gd-slides{margin:16px 0 0;border-top:1px dashed #D1D5DB;padding-top:10px}
+
+    .gd-slides summary{cursor:pointer;color:#6B7280;font-size:13px;font-weight:700}
+.classic-ui #pzBoardTabs {display:flex;} .classic-ui #pzGuide{display:block;}

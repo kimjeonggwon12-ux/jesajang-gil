@@ -32,6 +32,11 @@ export async function withPrivacy(body, fn) {
         .or(`creator_nid.eq.${nid},leader_nid.eq.${nid},helper_nid.eq.${nid}`).limit(1000));
       rows.forEach((r) => add(r.target_name));
     }
+    // 11/30: 피드백방에 초대된 분(담당 아님)이 불러도 그 섭외자 이름은 가림
+    if (body && body.targetId) {
+      const tr = await run(db().from('targets').select('target_name').eq('target_id', String(body.targetId)).limit(1));
+      tr.forEach((r) => add(r.target_name));
+    }
   } catch (e) { console.log('AI 가명 처리 이름 읽기 실패: ' + e.message); }
   const list = [...names].sort((a, b) => b.length - a.length);
   return privacy.run({ list, map: new Map() }, fn);

@@ -6,6 +6,7 @@ import { normId, str, kstDateTime, fmtTs } from '../lib/util.js';
 import { tokenFor, pinVersion } from '../lib/auth.js';
 import { currentActor } from '../lib/request-context.js';
 import { pinRow, checkPin } from './pins.js';
+import { educationOnlyRows } from '../lib/education-only.js';
 import { LOGIN_DEPTS } from '../../shared/login-options.js';
 export { LOGIN_DEPTS } from '../../shared/login-options.js';
 
@@ -24,6 +25,12 @@ async function verifyLogin(body) {
   if (id.replace(/\D/g, '').length < 8 || !name) return { error: '고유번호와 이름을 확인해 주세요.', notListed: true };
   if (!dept) return { error: '부서를 골라 주세요.', needDept: true, depts: LOGIN_DEPTS };
   const rows = await rosterRows(normId(id));
+  if (!rows.length && process.env.EDU_MGMT_ENABLED === '1') {
+    const education = await educationOnlyRows(normId(id));
+    const match = education.find(row => bare(row.name) === name);
+    if (match) return { ok: true, token: tokenFor(match.member_id, 'e'), name: str(match.name), eduOnly: true };
+    if (education.length) return { error: '고유번호와 이름이 사명자 명단과 맞지 않아요.', mismatch: 'name' };
+  }
   if (!rows.length) return { error: '교사명단에 등록된 고유번호가 아니에요. 고유번호를 확인해 주세요.\n(출석 QR이나 대화방 초대 링크로 오신 분은 손님으로 들어올 수 있어요.)', notListed: true };
   const named = rows.filter((r) => bare(r.name) === name);
   if (!named.length) return { error: '고유번호와 이름이 명단과 맞지 않아요. 이름을 확인해 주세요.', mismatch: 'name' };
@@ -31,6 +38,12 @@ async function verifyLogin(body) {
   if (!hit) return { error: '부서가 명단과 맞지 않아요. 부서를 확인해 주세요.', mismatch: 'dept' };
   // 핀번호를 정한 사람(관리자 등)은 서버에서 핀까지 맞아야 입장 — 앱 소스에 적힌 번호를 알아도 못 들어옴
   const pr = await pinRow(hit.member_id);
+  if (pr?.reenrollment_required && !pr.pin_hash) {
+    const error = pr.self_reenrollment_allowed
+      ? '본인 휴대전화 번호와 새 PIN을 함께 등록해 주세요.'
+      : 'PIN을 새로 등록해 주세요. 이전에 등록한 전화번호 또는 명단의 전화번호를 입력해 주세요.';
+    return { error, needsRegistration:true };
+  }
   if (!pr?.pin_hash) return { error: pr ? '담당자에게 본인 확인 후 복구 코드를 받아 주세요.' : '처음 이용하실 때는 휴대전화 번호와 PIN을 등록해 주세요.', ...(pr ? { needsRecovery: true } : { needsRegistration: true }) };
   if (pr?.pin_hash) {
     if (!str(body.pin)) return { error: '핀번호를 정해 두셨어요. 핀번호를 넣어 주세요.', needPin: true };

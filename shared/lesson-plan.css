@@ -1,0 +1,60 @@
+.lp { background:#fff; border:1px solid #ededed; border-radius:14px; padding:12px; }
+.lp-hd { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+.lp-hd b { font-size:16px; font-weight:900; }
+.lp button { cursor:pointer; font-family:inherit; }
+.lp button:disabled { cursor:wait; opacity:.65; }
+.lp-hd button { width:40px; height:40px; border-radius:50%; border:0; background:#e6f7f1; color:#007553; font-size:20px; font-weight:900; }
+.lp-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
+.lp-wd { text-align:center; font-size:12px; font-weight:800; color:#596274; }
+.lp-d { min-height:58px; padding:3px; border-radius:8px; border:1px solid #e8e8e8; background:#fafafa; text-align:left; display:flex; flex-direction:column; gap:2px; overflow:hidden; }
+.lp-d strong { font-size:12px; color:#374151; }
+.lp-d.today { border-color:#008c66; }
+.lp-d.has { background:#e6f7f1; border-color:#b8ead7; }
+.lp-d[aria-pressed="true"] { outline:2px solid #ca6c00; outline-offset:-1px; }
+.lp-d i { font-size:11px; font-style:normal; font-weight:700; line-height:1.25; color:#0b4d3a; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+.lp-day { margin-top:10px; padding:12px; border-radius:12px; background:#fff8ec; border:1px solid #ffe1b3; }
+.lp-day h4 { margin:0 0 8px; font-size:15px; font-weight:900; }
+.lp-day label { display:block; font-size:13px; font-weight:800; color:#4b5563; margin-top:8px; }
+.lp-day input,.lp-day textarea { display:block; width:100%; box-sizing:border-box; margin-top:4px; padding:9px 10px; border-radius:10px; border:1px solid #c4c7cd; font-family:inherit; font-size:16px; font-weight:400; color:#202828; background:#fff; }
+.lp-day textarea { min-height:70px; resize:vertical; }
+.lp-btns { display:flex; gap:6px; margin-top:10px; }
+.lp-btns button { flex:1; min-height:44px; border-radius:10px; border:1px solid #ddd; background:#fff; font-weight:900; }
+.lp-btns .save { background:#00845f; border-color:#00845f; color:#fff; }
+.lp-btns .del { flex:0 0 auto; padding:0 14px; color:#ad252e; border-color:#f3c4c6; }
+.lp-kv { margin-top:8px; }
+.lp-kv dt { font-size:13px; font-weight:800; color:#4b5563; }
+.lp-kv dd,.lp-row small { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.lp-list { margin-top:12px; }
+.lp-list h5 { margin:0 0 6px; font-size:14px; font-weight:900; }
+.lp-row { display:block; width:100%; min-height:44px; text-align:left; padding:8px 10px; margin-bottom:6px; border-radius:10px; border:1px solid #e4e4e4; background:#fff; overflow-wrap:anywhere; }
+.lp-row b { color:#007553; margin-right:6px; }
+.lp-row small { display:block; color:#596274; font-size:12px; }
+.lp-note,.lp-error { font-size:13px; margin:8px 0 0; }
+.lp-note { color:#596274; }
+.lp-error { color:#ad252e; }
+/* 11/30(사용자): 수업 계획표 달력이 눈에 확 들어오게 + 아래 '○월 계획 N건' 목록은 따로 구분 */
+.lp { border:2.5px solid #00AE82; border-radius:18px; padding:0 0 14px; overflow:hidden; box-shadow:0 4px 14px rgba(0,120,90,.13); }
+.lp-hd { margin:0 0 10px; padding:12px 12px; background:linear-gradient(135deg,#00AE82,#00936E); }
+.lp-hd b { font-size:18px; color:#fff; letter-spacing:-.03em; }
+.lp-hd button { background:rgba(255,255,255,.22); color:#fff; }
+.lp-grid { gap:4px; padding:0 10px; }
+.lp-wd { font-size:14px; font-weight:900; color:#374151; padding:4px 0 6px; border-bottom:2px solid #00AE82; margin-bottom:2px; }
+.lp-wd:nth-child(1) { color:#D94040; } .lp-wd:nth-child(7) { color:#2F6FDE; }
+.lp-d { min-height:62px; background:#fff; border-color:#E5E7EB; }
+.lp-d strong { font-size:13px; }
+.lp-d.today { border:2px solid #FF7A1A; }
+.lp-d.today strong { color:#FF7A1A; }
+.lp-d.has { background:#00AE82; border-color:#00936E; box-shadow:0 2px 5px rgba(0,147,110,.3); }
+.lp-d.has strong, .lp-d.has i { color:#fff; }
+.lp-day, .lp > .lp-note, .lp > .lp-error { margin-left:10px; margin-right:10px; }
+.lp-list { margin:16px 10px 0; padding:12px; border-radius:14px; background:#F3F6F9; border:1.5px solid #D5DEE7; }
+.lp-list h5 { display:inline-block; margin:0 0 10px; padding:6px 14px; border-radius:999px; background:#0B4D3A; color:#fff; font-size:14.5px; }
+.lp-row { display:flex; align-items:flex-start; gap:10px; background:#fff; border:1px solid #E1E7EE; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+.lp-row b { flex-shrink:0; min-width:46px; padding:3px 0; border-radius:8px; background:#E6F7F1; color:#007553; text-align:center; font-size:13px; margin:0; }
+.lp-row small { margin-top:2px; }
+/* 11/30(2차, 사용자): 계획 목록 = 제목 한 줄(날짜 칩 + 제목), 그 아래 요약(옆 칸으로 갈라지지 않게) */
+.lp-row { display:block; padding:10px 12px; }
+.lp-row b { display:inline-block; min-width:0; padding:2px 8px; margin:0 6px 0 0; vertical-align:1px; }
+.lp-row small { display:block; margin-top:5px; padding-top:5px; border-top:1px dashed #E1E7EE; }
+/* 12/1(사용자): 공통 학습 목표 1)~7) 묶음 제목 */
+.lp-grp { margin:16px 0 2px; padding:6px 10px; border-radius:8px; background:#0B4D3A; color:#fff; font-size:13.5px; font-weight:900; }

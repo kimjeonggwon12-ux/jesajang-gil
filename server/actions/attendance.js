@@ -1,18 +1,21 @@
-import {runReportBatch} from '../lib/report-delivery-batch.js';
+import {runReportBatch,reportFailureReason} from '../lib/report-delivery-batch.js';
 import {reportInstant} from '../lib/report-schedule.js';
 // QR 출석: 모임 · 출석 · 관리자 화면 · 마감 서머리
-import { currentActor, AccessError } from '../lib/request-context.js';
+import { currentActor, requireActor, AccessError } from '../lib/request-context.js';
 import { db, run, selectAll } from '../lib/db.js';
 import { normId, kstDate, kstDateTime, fmtTs } from '../lib/util.js';
 import { clip, pickList, newId, isDate } from '../lib/input.js';
 import { sendAttendText } from '../lib/attend-bot.js';
 import { runLater } from '../lib/background.js';
 import { memberInfo, isAdmin } from './roster.js';
-import { requireEducationOwner, requireEducationScope, requireMeetingTask, educationGrants, permits } from '../lib/education-access.js';
+import { requireEducationOwner, requireEducationCreator, grantCreatedEducation, isEducationCreator, requireEducationScope, requireMeetingTask, educationGrants, permits } from '../lib/education-access.js';
 import { closingBoxText, sendClosing } from './attendance-closing.js';
 import { cohortMember, notifyCohortAttendance, resolveCohortMeeting } from '../lib/cohort.js';
+import {
+  activeQuestions, retiredQuestions, describeAttendanceQuestion, editAttendanceQuestions, inheritAttendanceQuestions,
+  attendanceSurveyVersion, attendanceSurveyRevision, reviseAttendanceQuestions, changedAttendanceSurvey,
+} from '../lib/attendance-survey.js';
 
-const QUESTION_TYPES = ['choice', 'multi', 'text'];
 const ORG_OPTIONS = ['부녀', '장년', '청년', '자문', '교역자', '전체', '기타'];   // 모임의 부서
 const ORGS_WITH_DISTRICT = ['부녀', '장년', '청년', '자문'];                     // 지역이 있는 부서
 // 11/3(사용자): 부서마다 명단 지역 그대로 — 자문 1~10, 장년 1~13, 부녀 1~12·유아모, 청년 1~6, 네 부서 모두 '새신자' 지역
@@ -115,11 +118,12 @@ function toMeeting(r) {
   const district = cleanDistrict(r.org, r.district);
   const meeting = {
     meetingId: r.meeting_id, title: r.title, date: r.date, start: hhmm(r.start_time), end: hhmm(r.end_time),
-    place: r.place, openBefore: r.open_before >= 0 ? r.open_before : 30, questions: r.questions || [],
+    place: r.place, openBefore: r.open_before >= 0 ? r.open_before : 30, questions: activeQuestions(r.questions),
     status: r.status || '열림', createdBy: r.created_by, createdAt: fmtTs(r.created_at),
     org: r.org, district: district === '' ? null : district,
     askDistrict: r.ask_district, askDept: r.ask_dept, start2: hhmm(r.start2),
     slots: cleanSlots(r.slots), cohortId: r.cohort_id || '', seriesId: r.series_id || '',
+    selfCheck: !!r.self_check, attendCode: String(r.attend_code || ''),   // 11/30: 줌·단회 모임 — 나의교실 버튼 출석 + 출석 번호
   };
   Object.defineProperty(meeting, '_attendanceState', { value: Object.fromEntries(
     ['date','start_time','end_time','open_before','questions','status','slots','cohort_id','series_id','org','district','ask_district','ask_dept','start2'].map(key => [key,r[key]])
@@ -195,10 +199,16 @@ function attendWindow(m) {
 }
 
 /** 참석자에게 보여 주는 모임 정보. */
-function toPublic(m) {
-  const { meetingId, title, date, start, end, place, openBefore, questions, status, org, district, askDistrict, askDept, slots } = m;
+function toPublic(m, pastAnswers = []) {
+  const { meetingId, title, date, start, end, place, openBefore, questions, status, org, district, askDistrict, askDept, slots, selfCheck } = m;
   const slot = attendanceSlot(m, kstDateTime());
-  return { meetingId, title, date, start, end, place, openBefore, questions, status, org, district, askDistrict, askDept, slots, ...(slot ? {sessionStart:slot.start,sessionLabel: `${slotLabel(slot.start)} ${slot.start}~${slot.end}`} : {}), ...attendWindow(m) };
+  const past = retiredQuestions(m._attendanceState.questions)
+    .filter(({id}) => pastAnswers === true || pastAnswers.some(answers => {
+      const answer = answers?.[id];
+      return Array.isArray(answer) ? answer.some(value => String(value).trim()) : !!String(answer ?? '').trim();
+    }))
+    .map(describeAttendanceQuestion);
+  return { meetingId, title, date, start, end, place, openBefore, questions:questions.map(describeAttendanceQuestion), surveyVersion:attendanceSurveyVersion(questions), ...(past.length ? {retiredQuestions:past} : {}), status, org, district, askDistrict, askDept, slots, selfCheck: !!selfCheck, needCode: !!m.attendCode, ...(slot ? {sessionStart:slot.start,sessionLabel: `${slotLabel(slot.start)} ${slot.start}~${slot.end}`} : {}), ...attendWindow(m) };
 }
 
 // ── 출석 기록 ──
@@ -288,12 +298,14 @@ const canReadOwnAttendance = (id) => {
   const actor = currentActor();
   return !!actor && !actor.guest && actor.nid === normId(id);
 };
+const surveyChanged = {surveyChanged:true, error:'출석 설문이 바뀌었어요. 현재 문항을 다시 확인해 주세요.'};
 
 async function getAttendMeeting(body) {
   // 2026-10-16: 교육 과정 고정 QR(#attend=CH…)이면 오늘 그 과정의 출석 모임으로
-  const pick = await resolveMeetingId(clip(body.meetingId, 40), { create: true });
+  const fresh = body.fresh === true;
+  const pick = await resolveMeetingId(clip(body.meetingId, 40), { create: true, fresh });
   if (pick.error) return { error: pick.error };
-  const m = await findMeeting(pick.meetingId);
+  const m = await findMeeting(pick.meetingId, { fresh });
   if (!m) return { error: '출석 모임을 찾을 수 없어요. QR을 다시 확인해 주세요.' };
   if (!body.memberId || !body.name) return { meeting: toPublic(m), mine: null };
   const nid = normId(body.memberId);
@@ -304,11 +316,12 @@ async function getAttendMeeting(body) {
   if (who.badLogin) return { badLogin: true, error: who.error };
   const p = who.person;
   const mine = currentAttendance(m, mineRows[0]);
+  const myAnswers = mine && canReadOwnAttendance(body.memberId) ? [mine.answers] : [];
   if (who.guest) {
     // 같은 이름의 교사가 명단에 있으면 "번호를 잘못 넣은 교사"일 수 있어 화면에서 알려 준다.
     const same = p.name ? await run(db().from('teachers').select('dept, region').eq('name', p.name).limit(3)) : [];
     return {
-      meeting: toPublic(m), mine: mine ? toRecord(mine) : null,
+      meeting: toPublic(m, myAnswers), mine: mine ? toRecord(mine) : null,
       me: { guest: true, name: p.name, position: GUEST_POSITION, sameName: same.map((t) => [t.dept, t.region].filter(Boolean).join(' ')),
         late: m.date === kstDate() ? lateText(m, kstDateTime()) : '' },
     };
@@ -316,7 +329,7 @@ async function getAttendMeeting(body) {
   const org = orgFromDept(p.rosterDept || p.dept);
   const district = districtFromRegion(org, p.region);
   return {
-    meeting: toPublic(m),
+    meeting: toPublic(m, myAnswers),
     mine: mine ? toRecord(mine) : null,
     me: {
       dept: p.dept || '', region: p.region || '', position: p.position || '', org, district,
@@ -392,10 +405,12 @@ async function submitAttendance(body) {
   // 2026-10-16: 교육 과정 고정 QR(#attend=CH…)이면 오늘 그 과정의 출석 모임으로
   const pick = await resolveMeetingId(clip(body.meetingId, 40), { create: true });
   if (pick.error) return { error: pick.error };
-  const m = await findMeeting(pick.meetingId);
+  const m = await findMeeting(pick.meetingId, { fresh: true });
   if (!m) return { error: '출석 모임을 찾을 수 없어요.' };
   const window = attendWindow(m);
   if (!window.open) return { error: window.reason };
+  // 11/30: 출석 번호가 있는 모임(줌 등)은 사회자가 알려 준 번호가 맞아야 출석된다(결석자·호기심에 누른 사람 거르기).
+  if (m.attendCode && String(body.code || '').replace(/\D/g, '') !== m.attendCode) return { error: '출석 번호가 맞지 않아요. 사회자가 알려 준 번호를 넣어 주세요.', badCode: true };
   const who = await checkIdentity(mid, body.name, true, m.cohortId);
   if (who.badLogin) return { badLogin: true, error: who.error };
   const nid = normId(mid);
@@ -411,6 +426,9 @@ async function submitAttendance(body) {
 
   // 이미 출석했는지는 미리 묻지 않는다 — 저장할 때 DB 가 "한 사람 한 번"으로 걸러 준다.
   // (입력이 잘못됐을 때만, 이미 출석한 사람에게 오류 대신 출석 기록을 보여 주려고 확인한다.)
+  if (changedAttendanceSurvey(m._attendanceState.questions, body.surveyVersion, body.answers)) {
+    return (await alreadyDone()) || surveyChanged;
+  }
   const read = readAnswers(m.questions, body.answers || {});
   if (read.error) return (await alreadyDone()) || read;
   const picks = readPicks(m, body);
@@ -436,7 +454,7 @@ async function submitAttendance(body) {
   const row = {
     record_id: newId('AT') + nid.slice(-4), meeting_id: m.meetingId, member_id: mid,
     name: person.name || clip(body.name, 40), dept: person.dept || '', position: person.position || '',
-    answers: read.answers, at, method: body.method === 'scan' ? '앱스캔' : 'QR',
+    answers: read.answers, at, method: body.method === 'scan' ? '앱스캔' : body.method === 'self' ? '앱버튼' : 'QR',
     pick_org: picks.pickOrg, pick_district: String(picks.pickDistrict), dept24: picks.dept24, late: lateText(m, at),
   };
   const multi = m.slots.length > 1;
@@ -446,6 +464,10 @@ async function submitAttendance(body) {
   const {error} = result;
   if (multi && result.data?.errorCode) {
     forgetMeeting(m.meetingId);
+    if (result.data.errorCode === 'meeting_changed') {
+      const latest = await findMeeting(m.meetingId, {fresh:true});
+      if (latest && changedAttendanceSurvey(latest._attendanceState.questions, body.surveyVersion, body.answers)) return (await alreadyDone()) || surveyChanged;
+    }
     return {error: result.data.errorCode === 'session_limit' ? '모임의 타임 설정을 담당자에게 확인해 주세요.' : '모임 설정이 바뀌었어요. 출석 시간을 다시 확인해 주세요.'};
   }
   if (error) {
@@ -510,31 +532,39 @@ async function getMyAttendance(body) {
   const today = kstDate();
   const [meetings, records] = await Promise.all([loadMeetings(), loadRecords((q) => q.eq('nid', nid))]);
   // 2026-10-22: 개인 화면엔 출석한 모임만 — 안 간 모임을 '결석'으로 띄우지 않는다(대상 아닌 교육·동시에 열리는 교육이 많음)
-  const came = new Set(records.map((r) => r.meetingId));
-  return { meetings: meetings.filter((m) => m.date <= today && came.has(m.meetingId)).map(toPublic), records };
+  const came = new Map(records.map((r) => [r.meetingId, [r.answers, ...(r.additionalRecords || []).map(time => time.answers)]]));
+  return { meetings: meetings.filter((m) => m.date <= today && came.has(m.meetingId)).map((m) => toPublic(m, came.get(m.meetingId))), records };
 }
 
-/** 설문 질문 다듬기: 20개까지, 선택형은 보기가 있어야 한다. */
-const cleanQuestions = (qs) => (Array.isArray(qs) ? qs : []).slice(0, 20).map((q, i) => {
-  const type = QUESTION_TYPES.includes(String(q?.type)) ? String(q.type) : 'text';
-  return {
-    id: 'q' + (i + 1), label: clip(q?.label, 120), type,
-    options: type === 'text' ? [] : pickList(q?.options, null, 20).map((o) => o.slice(0, 60)), required: !!q?.required,
-  };
-}).filter((q) => q.label && (q.type === 'text' || q.options.length));
+/** 11/30: 나의교실 '출석' 칸 — 오늘 앱 버튼 출석을 받는 모임(로그인한 사람 모두에게 보임). */
+async function getSelfCheckMeetings(body) {
+  const actor = requireActor(); const nid = normId(actor.nid), today = kstDate();
+  const list = (await loadMeetings()).filter((m) => m.selfCheck && m.date === today && !['삭제'].includes(m.status) && !String(m.title || '').startsWith('[TEST]'));
+  if (!list.length) return { meetings: [] };
+  const mine = await run(db().from('attend_records').select('meeting_id, at').eq('nid', nid).in('meeting_id', list.map((m) => m.meetingId)));
+  const done = new Map(mine.map((r) => [r.meeting_id, fmtTs(r.at)]));
+  return { meetings: list.map((m) => { const w = attendWindow(m); return { meetingId: m.meetingId, title: m.title, date: m.date, start: m.start, end: m.end, place: m.place,
+    open: w.open, reason: w.reason, closesAt: w.closesAt, ended: !w.open && kstDateTime().slice(0, 16) > w.closesAt, needCode: !!m.attendCode, doneAt: done.get(m.meetingId) || '' }; }) };
+}
 
 const requireAdmin = async (body, message) => {
   const mid = clip(body.memberId, 40);
   return mid && (await isAdmin(mid)) ? null : { error: message };
 };
 
+function matchSurveyRevision(query, questions) {
+  const revision = attendanceSurveyRevision(questions);
+  return revision === null ? query.is('questions->0->>surveyRevision', null) : query.eq('questions->0->>surveyRevision', revision);
+}
+
 async function saveAttendMeeting(body) {
   const denied = await requireAdmin(body, '모임은 관리자만 만들 수 있어요.');
   if (denied) return denied;
   const m = body.meeting || {};
-  if (m.meetingId) await requireMeetingTask(String(m.meetingId)); else requireEducationOwner();
+  if (m.meetingId) await requireMeetingTask(String(m.meetingId)); else requireEducationCreator();
   const previous = m.meetingId ? await findMeeting(clip(m.meetingId, 40), { fresh: true }) : null;
   if (m.meetingId && !previous) return { error: '모임을 찾을 수 없어요.' };
+  if (previous && changedAttendanceSurvey(previous._attendanceState.questions,m.surveyVersion)) return {error:'출석 설문이 바뀌었어요. 모임을 다시 열어 저장해 주세요.'};
   const title = clip(m.title, 80);
   const date = clip(m.date, 10);
   if (!title) return { error: '모임 이름을 입력해 주세요.' };
@@ -557,19 +587,25 @@ async function saveAttendMeeting(body) {
   const now = kstDateTime();
   const fields = {
     title, date, start_time: start, end_time: end, place: clip(m.place, 80),
-    open_before: Math.max(0, Math.min(600, Number(m.openBefore) || 0)), questions: cleanQuestions(m.questions),
+    open_before: Math.max(0, Math.min(600, Number(m.openBefore) || 0)),
+    ...(m.questions !== undefined || !previous ? {questions:reviseAttendanceQuestions(editAttendanceQuestions(m.questions, previous?._attendanceState.questions))} : {}),
     status: m.status === '집계완료' && previous?.status === '집계완료' ? '집계완료' : ['열림', '닫힘'].includes(String(m.status)) ? String(m.status) : '열림',
     org, district: String(cleanDistrict(org, m.district)), ask_district: !!m.askDistrict, ask_dept: !!m.askDept,
     ...(slots ? { slots } : {}),
+    ...(m.selfCheck != null ? { self_check: !!m.selfCheck, attend_code: String(m.attendCode || '').replace(/\D/g, '').slice(0, 6) } : {}),
   };
+  if (fields.self_check && fields.attend_code && fields.attend_code.length < 4) return { error: '출석 번호는 숫자 4~6자리로 넣어 주세요.' };
   const meetingId = clip(m.meetingId, 40);
   if (meetingId) {
-    await run(db().from('attend_meetings').update({ ...fields, updated_at: now }).eq('meeting_id', meetingId));
+    let update = db().from('attend_meetings').update({ ...fields, updated_at: now }).eq('meeting_id', meetingId);
+    if (fields.questions) update = matchSurveyRevision(update, previous._attendanceState.questions);
+    if (!(await run(update.select('meeting_id'))).length) return {error:'출석 설문이 바뀌었어요. 모임을 다시 열어 저장해 주세요.'};
     forgetMeeting(meetingId);
     return { ok: true, meetingId };
   }
   const fresh = newId('MT');
   await run(db().from('attend_meetings').insert({ meeting_id: fresh, ...fields, created_by: clip(body.memberId, 40), created_at: now }));
+  await grantCreatedEducation('meeting', fresh);
   return { ok: true, meetingId: fresh };
 }
 
@@ -611,12 +647,18 @@ async function getAttendAdmin(body) {
   for (const r of records) counts.set(r.meetingId, (counts.get(r.meetingId) || 0) + 1);
   const series = (exportId ? [] : await selectAll(() => db().from('attend_series').select('*').neq('status', '삭제').order('id'))).map(toSeries)
     .filter(x => permits(grants,'series',x.seriesId,'view'))
-    .filter((x) => (!org || x.org === org) && (district == null || String(x.district == null ? '' : x.district) === district));
+    // 화면의 부서·지역 필터는 날짜별 모임에 적용한다. 고정 QR은 권한 범위에서 계속 표시한다.
+    .filter((x) => body.includeUnfilteredSeries === true || ((!org || x.org === org)
+      && (district == null || String(x.district == null ? '' : x.district) === district)));
   return {
-    canCreate: grants === null,
-    meetings: meetings.map((m) => ({ permissions: ['attendance','reports'].filter(task => permits(grants,m.cohortId ? 'cohort' : m.seriesId ? 'series' : 'meeting',m.cohortId || m.seriesId || m.meetingId,task)), ...toPublic(m), count: counts.get(m.meetingId) || 0, createdAt: m.createdAt, cohortId: m.cohortId, seriesId: m.seriesId })),
+    canCreate: grants === null || isEducationCreator(requireActor().nid),
+    canAssign: grants === null,   // 11/30: 담당자 지정은 앱 관리자만
+    meetings: meetings.map((m) => ({ attendCode: m.attendCode, permissions: ['attendance','reports'].filter(task => permits(grants,m.cohortId ? 'cohort' : m.seriesId ? 'series' : 'meeting',m.cohortId || m.seriesId || m.meetingId,task)), ...toPublic(m, true), count: counts.get(m.meetingId) || 0, createdAt: m.createdAt, cohortId: m.cohortId, seriesId: m.seriesId })),
     records,
-    series: series.map((x) => ({ ...x, permissions: ['attendance','reports'].filter(task => permits(grants,'series',x.seriesId,task)), ...seriesToday(x) })),
+    series: series.map((x) => {
+      const questions = activeQuestions(x.questions).map(describeAttendanceQuestion);
+      return { ...x, questions, surveyVersion:attendanceSurveyVersion(questions), permissions: ['attendance','reports'].filter(task => permits(grants,'series',x.seriesId,task)), ...seriesToday(x) };
+    }),
   };
 }
 
@@ -698,39 +740,62 @@ async function findSeries(seriesId, { fresh = false } = {}) {
 /** 정기 교육 설정 → 그날 출석 모임의 칸(상태·날짜 빼고). 타임이 하나면 시작·끝만. */
 const seriesFields = (x) => ({
   title: x.title, start_time: x.slots[0]?.start || '', end_time: x.slots.at(-1)?.end || '', slots: x.slots.length > 1 ? x.slots : [],
-  place: x.place, open_before: x.openBefore, questions: x.questions, org: x.org, district: String(x.district == null ? '' : x.district),
+  place: x.place, open_before: x.openBefore, questions: activeQuestions(x.questions), org: x.org, district: String(x.district == null ? '' : x.district),
   ask_district: !!x.askDistrict, ask_dept: !!x.askDept,
 });
 
 const dayMeetingCache = new Map();   // 'RS…|날짜' → meetingId
 async function seriesDayMeeting(x, date, create) {
   const key = x.seriesId + '|' + date;
-  if (dayMeetingCache.has(key)) return dayMeetingCache.get(key);
+  if (dayMeetingCache.has(key)) return {meetingId:dayMeetingCache.get(key)};
   const pickRow = async () => (await run(db().from('attend_meetings').select('meeting_id').eq('series_id', x.seriesId).eq('date', date).neq('status', '삭제').order('id').limit(1)))[0];
   let row = await pickRow();
   if (!row && create) {
+    const changed = {meetingId:'', error:'정기 교육 설정이 바뀌었어요. 출석 정보를 다시 확인해 주세요.'};
+    const source = await findSeries(x.seriesId, {fresh:true});
+    if (!source || source.status !== '열림' || !seriesToday(source,date).todayOn) return changed;
+    const originalFields = seriesFields(source);
     // 처음 찍은 사람이 그날 모임을 만든다(동시에 여럿이 찍어도 유일 색인이 하나만 받는다)
-    const { error } = await db().from('attend_meetings').insert({
-      meeting_id: newId('MT'), series_id: x.seriesId, date, status: '열림', ...seriesFields(x), created_by: x.createdBy, created_at: kstDateTime(),
-    });
+    const { data, error } = await db().from('attend_meetings').insert({
+      meeting_id: newId('MT'), series_id: x.seriesId, date, status: '열림', ...originalFields, created_by: source.createdBy, created_at: kstDateTime(),
+    }).select('meeting_id,questions');
     if (error && !/duplicate|unique/i.test(error.message)) throw new Error(error.message);
-    row = await pickRow();
+    row = data?.[0] || await pickRow();
+    if (data?.[0]) {
+      // 다른 인스턴스의 수정이 방금 생긴 회차를 열거하기 전에 끝났을 수도 있다.
+      const latest = await findSeries(x.seriesId, {fresh:true});
+      if (!latest || latest.status !== '열림' || !seriesToday(latest,date).todayOn) return changed;
+      const latestFields = seriesFields(latest);
+      if (JSON.stringify(originalFields) !== JSON.stringify(latestFields)) {
+        const questions = reviseAttendanceQuestions(inheritAttendanceQuestions(latest.questions,source.questions,row.questions));
+        const sync = matchSurveyRevision(
+          db().from('attend_meetings').update({...latestFields,questions,updated_at:kstDateTime()})
+            .eq('meeting_id',row.meeting_id).not('status','in','("삭제","집계완료")'),
+          row.questions,
+        ).select('meeting_id');
+        if (!(await run(sync)).length) return changed;
+        forgetMeeting(row.meeting_id);
+        const checked = await findSeries(x.seriesId, {fresh:true});
+        if (!checked || checked.status !== '열림' || !seriesToday(checked,date).todayOn ||
+          JSON.stringify(seriesFields(checked)) !== JSON.stringify(latestFields)) return changed;
+      }
+    }
   }
-  if (!row) return '';
+  if (!row) return {meetingId:''};
   dayMeetingCache.set(key, row.meeting_id);
   setTimeout(() => dayMeetingCache.delete(key), MEETING_TTL_MS);
-  return row.meeting_id;
+  return {meetingId:row.meeting_id};
 }
 
 /** QR 번호 → 오늘의 출석 모임 번호. 교육 과정(CH…)·정기 교육(RS…)이 아니면 그대로. */
-export async function resolveMeetingId(id, { create = false } = {}) {
+export async function resolveMeetingId(id, { create = false, fresh = false } = {}) {
   // 기존 MT QR이 정기 교육에 연결되어 있으면 다른 날짜에는 오늘 모임으로 연결한다.
   if (/^MT/.test(String(id || ''))) {
-    const linked = await findMeeting(id);
-    if (linked?.seriesId && linked.date !== kstDate()) return resolveMeetingId(linked.seriesId, { create });
+    const linked = await findMeeting(id, {fresh});
+    if (linked?.seriesId && linked.date !== kstDate()) return resolveMeetingId(linked.seriesId, { create, fresh });
   }
   if (!isSeriesId(id)) return resolveCohortMeeting(id);
-  const x = await findSeries(id);
+  const x = await findSeries(id, {fresh});
   if (!x) return { meetingId: '', error: '출석 QR을 찾을 수 없어요. 관리자에게 새 QR을 받아 주세요.' };
   if (x.status === '멈춤') return { meetingId: '', error: `'${x.title}'은(는) 지금 쉬는 중이에요(관리자가 반복을 멈췄어요).` };
   const today = kstDate();
@@ -739,14 +804,14 @@ export async function resolveMeetingId(id, { create = false } = {}) {
     const nd = next ? `${next.slice(5).replace('-', '/')}(${WEEKDAYS[weekdayOf(next)]})` : '';
     return { meetingId: '', error: `오늘은 '${x.title}' 날이 아니에요.\n${seriesWhen(x)}${nd ? ` — 다음 교육은 ${nd}이에요.` : ''}` };
   }
-  return { meetingId: await seriesDayMeeting(x, today, create) };
+  return seriesDayMeeting(x, today, create);
 }
 
 async function saveAttendSeries(body) {
   const denied = await requireAdmin(body, '정기 교육은 관리자만 만들 수 있어요.');
   if (denied) return denied;
   const x = body.series || {};
-  if (x.seriesId) await requireEducationScope('series',String(x.seriesId),'attendance'); else requireEducationOwner();
+  if (x.seriesId) await requireEducationScope('series',String(x.seriesId),'attendance'); else requireEducationCreator();
   const title = clip(x.title, 80);
   if (!title) return { error: '교육 이름을 입력해 주세요.' };
   const weekdays = cleanWeekdays(x.weekdays);
@@ -757,31 +822,66 @@ async function saveAttendSeries(body) {
   const slots = cleanSlots(raw);
   if (slots.some((t, i) => i && t.start < slots[i - 1].end)) return { error: '타임끼리 시간이 겹쳐요. 앞 타임이 끝난 뒤에 다음 타임을 넣어 주세요.' };
   const org = x.org && ORG_OPTIONS.includes(String(x.org)) ? String(x.org) : '';
+  const seriesId = clip(x.seriesId, 40);
+  const previous = seriesId && isSeriesId(seriesId) ? await findSeries(seriesId, { fresh: true }) : null;
+  if (seriesId && !previous) return { error: '정기 교육을 찾을 수 없어요.' };
+  if (previous && changedAttendanceSurvey(previous.questions,x.surveyVersion)) return {error:'출석 설문이 바뀌었어요. 정기 교육을 다시 열어 저장해 주세요.'};
   const now = kstDateTime();
   const fields = {
     title, weekdays, slots, place: clip(x.place, 80),
-    open_before: Math.max(0, Math.min(600, Number(x.openBefore) || 0)), questions: cleanQuestions(x.questions),
+    open_before: Math.max(0, Math.min(600, Number(x.openBefore) || 0)),
+    questions: reviseAttendanceQuestions(x.questions === undefined && previous ? previous.questions : editAttendanceQuestions(x.questions, previous?.questions)),
     org, district: String(cleanDistrict(org, x.district)), ask_district: !!x.askDistrict, ask_dept: !!x.askDept,
     status: SERIES_STATUS.includes(String(x.status)) ? String(x.status) : '열림',
   };
-  const seriesId = clip(x.seriesId, 40);
   if (seriesId) {
-    if (!isSeriesId(seriesId) || !(await findSeries(seriesId, { fresh: true }))) return { error: '정기 교육을 찾을 수 없어요.' };
-    await run(db().from('attend_series').update({ ...fields, updated_at: now }).eq('series_id', seriesId));
+    const update = matchSurveyRevision(db().from('attend_series').update({ ...fields, updated_at: now }).eq('series_id', seriesId), previous.questions).select('series_id');
+    if (!(await run(update)).length) return {error:'출석 설문이 바뀌었어요. 정기 교육을 다시 열어 저장해 주세요.'};
     seriesCache.delete(seriesId);
     // 오늘·앞으로의 모임(아직 마감 전)에도 바뀐 시간·설정을 반영한다
     const saved = toSeries({ ...fields, series_id: seriesId });
-    const upcoming = await selectAll(() => db().from('attend_meetings').select('meeting_id').eq('series_id', seriesId).gte('date', kstDate()).not('status', 'in', '("삭제","집계완료")').order('id'));
-    if (upcoming.length) {
-      for (let start = 0; start < upcoming.length; start += 200) {
-        await run(db().from('attend_meetings').update({ ...seriesFields(saved), updated_at: now }).in('meeting_id', upcoming.slice(start, start + 200).map((r) => r.meeting_id)));
+    const stillCurrent = async () => {
+      const latest = await findSeries(seriesId, {fresh:true});
+      return latest && attendanceSurveyRevision(latest.questions) === attendanceSurveyRevision(saved.questions);
+    };
+    const eligible = () => db().from('attend_meetings').select('meeting_id,questions').eq('series_id', seriesId).gte('date', kstDate()).not('status', 'in', '("삭제","집계완료")');
+    const upcoming = await selectAll(() => eligible().order('id'));
+    const seriesConflict = {error:'정기 교육은 저장했어요. 동시에 변경된 회차가 있으니 교육을 다시 열어 반영 상태를 확인해 주세요.'};
+    if (upcoming.length && !(await stillCurrent())) return seriesConflict;
+    const changes = seriesFields(saved);
+    const groups = new Map();
+    const apply = async (rooms) => {
+      const current = rooms[0].questions;
+      const questions = reviseAttendanceQuestions(inheritAttendanceQuestions(saved.questions, previous.questions, current));
+      const update = matchSurveyRevision(
+        db().from('attend_meetings').update({...changes, questions, updated_at:now})
+          .in('meeting_id', rooms.map(row => row.meeting_id)).not('status', 'in', '("삭제","집계완료")'),
+        current,
+      ).select('meeting_id');
+      const updated = new Set((await run(update)).map(row => row.meeting_id));
+      updated.forEach(forgetMeeting);
+      return rooms.filter(row => !updated.has(row.meeting_id));
+    };
+    for (const row of upcoming) {
+      const key = JSON.stringify(row.questions);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    }
+    const conflicted = [];
+    for (const group of groups.values()) {
+      for (let start = 0; start < group.length; start += 200) {
+        conflicted.push(...await apply(group.slice(start, start + 200)));
       }
-      upcoming.forEach((r) => forgetMeeting(r.meeting_id));
+    }
+    for (const row of conflicted) {
+      const [fresh] = await run(eligible().eq('meeting_id', row.meeting_id));
+      if (fresh && (!(await stillCurrent()) || (await apply([fresh])).length)) return seriesConflict;
     }
     return { ok: true, seriesId };
   }
   const fresh = newId('RS');
   await run(db().from('attend_series').insert({ series_id: fresh, ...fields, created_by: clip(body.memberId, 40), created_at: now }));
+  await grantCreatedEducation('series', fresh);
   return { ok: true, seriesId: fresh };
 }
 
@@ -896,7 +996,8 @@ async function attAutoSummary(body) {
       // 11/2: 회장단 등 멤버 출결 취합(멤버 전원 대비 출석) → 그 방의 '출결' 주제
       try { await (await import('../lib/report-room.js')).postRollCalls(m, records, failures); } catch { failures.push({scope:'#roll-call',ref:m.meetingId,state:'review'}); }
       // 11/3: 지역 방·교역자 방·부서 총합/전체 방마다 그 방 사람 총 참석(교사는 등록 지역, 비교사는 적은 지역)
-      try { await (await import('../lib/room-attendance.js')).postRoomAttendance(m, '최종', '', failures); } catch { failures.push({scope:'#room-att',ref:m.meetingId,state:'review'}); }
+      try { await (await import('../lib/room-attendance.js')).postRoomAttendance(m, '최종', '', failures); }
+      catch (error) { failures.push({scope:'#room-att',ref:m.meetingId,date:m.date,phase:'최종',state:'review',reason:reportFailureReason(error)}); }
     }
     if(failures.length===failureStart){await run(db().from('attend_meetings').update({status:'집계완료',updated_at:kstDateTime()}).eq('meeting_id',m.meetingId).eq('status','닫힘'));closed.push(m.meetingId);}
     } catch {failures.push({scope:'#attendance-close',ref:m.meetingId,state:'review'});}
@@ -917,11 +1018,17 @@ async function attAutoSummary(body) {
   let tier = null;
   try { tier = await (await import('./tiers.js')).autoRestTick(); } catch (e) { tier={pending:true}; console.log('등급 자동 전환 오류: ' + e); }
   if(Object.values(summary).some(x=>x?.error||x?.ok===false&&!x.skipped))failures.push({scope:'summary',state:'review'});
-  return { ok: failures.length===0, closed, roomAm, cohort, daily, summary, tier, failures };
+  for (const failure of failures) {
+    if (failure.reason) console.warn('[attendance-report]', JSON.stringify(failure));
+  }
+  // 2026-11-19: 오후 2시 '내일의양식' 방 글(11/30 되살림 — 11/25 이후 운영본에서 빠졌음. 운영자 지시 예외, 집계 로직과 무관)
+  let bread = null;
+  try { bread = await (await import('../lib/daily-bread.js')).dailyBreadTick(); } catch (e) { console.log('내일의양식 오류: ' + e); }
+  return { ok: failures.length===0, closed, roomAm, cohort, daily, summary, tier, bread, failures };
 }
 
 export default {
   getAttendMeeting, submitAttendance, getMyAttendance, saveAttendMeeting, deleteAttendMeeting,
   getAttendAdmin, getAttendCount, deleteAttendRecord, attSetEveningStart, attTestCleanup, attAutoSummary,
-  saveAttendSeries, setAttendSeriesStatus,
+  saveAttendSeries, setAttendSeriesStatus, getSelfCheckMeetings,
 };

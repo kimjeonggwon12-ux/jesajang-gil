@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {stripTypeScriptTypes} from 'node:module';
 const html = fs.readFileSync(new URL('../app.html',import.meta.url),'utf8');
 function between(start,end) { const a=html.indexOf(start),b=html.indexOf(end,a); assert.ok(a>=0 && b>a); return html.slice(a,b); }
 function storage(initial={}) {
@@ -13,7 +14,11 @@ function storage(initial={}) {
 }
 function context(extra={}) {
   const events=[];
-  return vm.createContext({Event,events,window:{dispatchEvent:event=>{events.push(event.type);return true;}},App:{PROXY_URL:'/api'},localStorage:storage(),sessionStorage:storage(),atob:s=>Buffer.from(s,'base64').toString('binary'),setTimeout,clearTimeout,PD_KEY:'test-account',location:{pathname:'/app.html',replace(){}},...extra});
+  const listeners={};
+  return vm.createContext({Event,events,listeners,window:{
+    dispatchEvent:event=>{events.push(event.type);return true;},
+    addEventListener:(name,handler)=>{listeners[name]=handler;}
+  },document:{addEventListener(){}},App:{PROXY_URL:'/api'},localStorage:storage(),sessionStorage:storage(),atob:s=>Buffer.from(s,'base64').toString('binary'),setTimeout,clearTimeout,PD_KEY:'test-account',location:{pathname:'/app.html',replace(){}},...extra});
 }
 const authCode=between("    const PD_TK =",'    function toast(');
 const pinCode=between("    const PD_PIN_KEY =",'    function pinCover(');
@@ -30,7 +35,7 @@ test('메인 화면의 모든 인라인 스크립트를 문법 검사한다',()=
 });
 test('기존 PIN 평문은 제거하고 새 PIN도 기기에 저장하지 않는다',()=>{
   const c=context({localStorage:storage({podo_pin:JSON.stringify({id:'9900000000001',ver:'old',pin:'5829'})})});
-  vm.runInContext(pinCode,c);
+  vm.runInContext(authCode + pinCode,c);
   assert.equal(JSON.parse(c.localStorage.getItem('podo_pin')).pin,undefined);
   vm.runInContext("pinRemember('9900000000001','new','6938')",c);
   assert.deepEqual(JSON.parse(c.localStorage.getItem('podo_pin')),{id:'9900000000001',ver:'new'});
@@ -46,6 +51,26 @@ test('만료·이전 형식의 표를 미리 읽기에 사용하지 않는다',(
   const c=context();vm.runInContext(authCode,c);
   for(const value of ['m9900000000001.old',token('m',1),'malformed']) {c.localStorage.setItem('pd_tk_v1',value);assert.equal(vm.runInContext('pdTokenNow()',c),'');}
   c.localStorage.setItem('pd_tk_v1',token());assert.equal(vm.runInContext("pdTokenFor('9900000000001')",c),token());
+});
+test('다른 탭의 로그아웃과 이력 복귀는 기존 표시를 가리고 다시 입장시킨다',()=>{
+  for(const source of ['storage','pageshow']){
+    const previous=token(), style={}, calls=[];
+    const c=context({
+      localStorage:storage({pd_tk_v1:previous}),
+      sessionStorage:storage({pd_in:'1'}),
+      document:{documentElement:{style},addEventListener(){}},
+      Back:{stale:2},
+      location:{reload(){calls.push(style.display);}}
+    });
+    vm.runInContext(authCode+'\npdRenderedToken=pdTokenNow();',c);
+    c.listeners.storage({key:'unrelated'});assert.deepEqual(calls,[]);
+    c.localStorage.removeItem('pd_tk_v1');
+    if(source==='storage')c.listeners.storage({key:'pd_tk_v1'});
+    else c.listeners.pageshow({persisted:true});
+    assert.deepEqual(calls,['none']);
+    assert.equal(c.Back.stale,0);
+    assert.equal(c.sessionStorage.getItem('pd_in'),null);
+  }
 });
 test('PIN 변경 응답의 새 표를 저장하고 이전 요청의 결과는 적용하지 않는다',async()=>{
   const old=token(), next=token()+'new';
@@ -86,6 +111,7 @@ test('최초 등록·복구 화면은 입력 정보를 해당 API로 전달한�
     const fields={memberId:'9900000000006',name:'테스트등록',pdDept:'청년회',pdPhone:'01000000006',pdRecovery:'2345-6789-ABCD-EFGH',pdNewPin:'582946',pdNewPin2:'582946'};
     const elements=Object.fromEntries(Object.entries(fields).map(([k,value])=>[k,{value,style:{},classList:{add(){},remove(){}},focus(){}}]));
     for(const id of ['pdEnterBtn','pdLoading','pdLoadingText'])elements[id]={style:{},classList:{add(){},remove(){}}};
+    elements.pdPinOnly={hidden:true};
     let sent;
     const c=context({document:{getElementById:id=>elements[id]||null},pdAuthMode:mode,pdFixId:v=>v,pdLoginMsg(){},location:{hash:''},callApiOnce:async data=>{sent=data;return {error:'검증용 중단'};},setTimeout(){}});
     vm.runInContext(between('    function startSession()', "    let pdAuthMode = 'login';"),c);
@@ -93,6 +119,36 @@ test('최초 등록·복구 화면은 입력 정보를 해당 API로 전달한�
     assert.equal(sent.action,mode==='register'?'registerPin':'recoverPin');
     assert.equal(sent.pin,'582946');assert.equal(sent.memberId,fields.memberId);
     assert.equal(sent[mode==='register'?'phone':'code'],fields[mode==='register'?'pdPhone':'pdRecovery']);
+  }
+});
+
+test('기존 PIN 확인 응답은 PIN 칸만 비우고 최초 등록·복구·연결 실패는 입력을 보존한다',async()=>{
+  const component=fs.readFileSync(new URL('../next-app/components/LoginForm.tsx',import.meta.url),'utf8');
+  const start=component.indexOf('  async function submit(event:FormEvent<HTMLFormElement>)');
+  const end=component.indexOf('\n  return <div',start);
+  assert.ok(start>=0&&end>start);
+  const submitCode=stripTypeScriptTypes(component.slice(start,end));
+  class Input {constructor(value){this.value=value;}}
+  const wrong={needPin:true,error:'핀번호가 맞지 않아요. (4번 더 틀리면 10분 잠김)'};
+  for(const scenario of [{mode:'login',response:wrong},{mode:'login',connection:true},{mode:'register',response:{error:'번호 확인 필요'}},{mode:'recover',response:{error:'복구 코드 확인 필요'}}]){
+    const fields={memberId:'9900000000006',name:'테스트등록',dept:'청년회',phone:'01000000006',code:'2345-6789-ABCD-EFGH',pin:'582946',confirmPin:'582946'};
+    const inputs=Object.fromEntries(Object.entries(fields).map(([key,value])=>[key,new Input(value)]));
+    const form={elements:{namedItem:name=>inputs[name]}};
+    const calls=[],messages=[],busy=[],pinRequests=[];
+    const c=context({mode:scenario.mode,pinOnly:scenario.mode==='login',onAttendance:undefined,pending:{current:false},
+      HTMLInputElement:Input,FormData:class {get(name){return inputs[name]?.value;}},
+      setMessage:message=>messages.push(message),setBusy:value=>busy.push(value),setPinRequested:value=>pinRequests.push(value),
+      choose:()=>assert.fail('실패 시 입력 방식은 그대로다'),
+      callApi:async(action,body)=>{calls.push([action,body.pin]);if(scenario.connection)throw Error('격리 연결 실패');return scenario.response;},
+    });
+    const submit=vm.runInContext(`${submitCode}\nsubmit`,c);
+    await submit({preventDefault(){},currentTarget:form});
+    const action=scenario.mode==='register'?'registerPin':scenario.mode==='recover'?'recoverPin':'verifyLogin';
+    assert.deepEqual(calls,[[action,fields.pin]]);
+    assert.deepEqual(busy,[true,false]);
+    assert.equal(messages.at(-1),scenario.response?.error||'서버에 연결하지 못했어요. 잠시 후 다시 눌러 주세요.');
+    assert.deepEqual(pinRequests,scenario.response===wrong?[true]:[]);
+    for(const [name,value] of Object.entries(fields))assert.equal(inputs[name].value,name==='pin'&&scenario.response===wrong?'':value,name);
   }
 });
 

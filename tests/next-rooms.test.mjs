@@ -18,7 +18,7 @@ test('초대 코드·첨부 종류·50MB 경계는 기존 계약이며 초대 �
   for(const name of ['a.pdf','a.PPTX','a.pps','a.ppsx','a.hwp','a.hwpx'])assert.equal(roomFileError({name,type:'application/octet-stream',size:ROOM_FILE_MAX}),'');
   for(const file of [{name:'a.exe',type:'',size:1},{name:'a.pdf',type:'',size:0},{name:'a.pdf',type:'',size:ROOM_FILE_MAX+1}])assert.ok(roomFileError(file));
   assert.equal(roomFileError({name:'image.png',type:'image/png',size:ROOM_FILE_MAX+1}),'');
-  assert.match(roomInviteText('http://127.0.0.1:58434','ROOMTEST'),/\/rooms\?code=ROOMTEST/);assert.doesNotMatch(roomInviteText('http://127.0.0.1:58434','ROOMTEST'),/target=|990000/);
+  assert.match(roomInviteText('http://127.0.0.1:58734','ROOMTEST'),/\/rooms\?code=ROOMTEST/);assert.doesNotMatch(roomInviteText('http://127.0.0.1:58734','ROOMTEST'),/target=|990000/);
 });
 test('손님 저장은 서버 표의 별도 ID만 사용하고 일반 로그인 표와 PIN 저장을 섞지 않는다',()=>{
   const oldLocal=globalThis.localStorage,oldSession=globalThis.sessionStorage;const store=()=>{const rows=new Map();return {getItem:key=>rows.get(key)||null,setItem:(key,value)=>rows.set(key,value),removeItem:key=>rows.delete(key)};};
@@ -26,7 +26,7 @@ test('손님 저장은 서버 표의 별도 ID만 사용하고 일반 로그인 
 });
 test('로컬 직접 첨부 주소는 지정 가짜 버킷만 바꾸고 실제 주소는 건드리지 않는다',()=>{
   const real={put:'https://real.example.test/bucket/file.pdf'};assert.equal(localRoomUploadResult(real),real);
-  const fake={put:'https://local-image-fixture.r2.cloudflarestorage.com/fake-images/room-files/2026-11/f.pdf?X-Amz=FAKE',url:'fake-original'};assert.equal(localRoomUploadResult(fake).put,'http://127.0.0.1:58433/__local_image_fixture/room-files/2026-11/f.pdf');assert.equal(localRoomUploadResult(fake).url,'fake-original');
+  const fake={put:'https://local-image-fixture.r2.cloudflarestorage.com/fake-images/room-files/2026-11/f.pdf?X-Amz=FAKE',url:'fake-original'};assert.equal(localRoomUploadResult(fake).put,'http://127.0.0.1:58733/__local_image_fixture/room-files/2026-11/f.pdf');assert.equal(localRoomUploadResult(fake).url,'fake-original');
 });
 test('개강 목록은 기존 부서 묶음·복수 지역/단계·숫자 검색·방 유무·동률 정렬을 보존한다',()=>{
   const html=readFileSync(new URL('../app.html',import.meta.url),'utf8'),start=html.indexOf('    const ofbAdm ='),a=html.indexOf('      const MAIN =',start),b=html.indexOf('      function css()',a),c=html.indexOf('      const deptOf =',b),d=html.indexOf('      function card(',c);

@@ -1,0 +1,30 @@
+.org { margin:0 0 24px; padding:20px; background:white; border:1px solid #e2e5e6; border-radius:14px; box-shadow:0 1px 2px #0000000d; }
+.orgHead,.districtHead { display:flex; align-items:flex-start; gap:12px; }
+.orgHead { margin-bottom:16px; }
+.orgHead > span { display:grid; place-items:center; width:36px; height:36px; flex:none; border-radius:8px; background:#e5f5ef; color:var(--color-primary,#00875f); }
+.org .orgHead h2 { margin:0; font-size:16px; line-height:24px; font-weight:700; }
+.orgHead small { display:block; margin-top:2px; color:#9299a2; font-size:12px; line-height:16px; }
+.district { min-width:0; padding-block:12px 16px; }
+.districtHead { align-items:flex-start; gap:8px; margin-bottom:4px; }
+.district .districtHead h2 { flex:1; margin:0; padding:8px 12px; border-radius:8px; background:#f3fbf8; color:#1f3864; font-size:20px; line-height:26px; font-weight:900; }
+.actions { display:flex; justify-content:flex-end; margin-bottom:8px; }
+.org .trigger,.district .trigger { width:auto; min-height:24px; height:auto; display:inline-flex; align-items:center; gap:6px; padding:0 8px; background:white; color:var(--color-primary,#00875f); border:1px solid currentColor; border-radius:14px; font-size:12px; line-height:1; font-weight:700; }
+.district .trigger { margin-top:4px; }
+@media (hover:hover) {
+  .org .trigger:hover:enabled,.district .trigger:hover:enabled { background:color-mix(in oklab,var(--color-primary,#00875f) 90%,black); border-color:transparent; color:white; }
+}
+.trigger:disabled { opacity:.55; }
+.empty,.loading,.error,.plain,.results section { margin:0; border-radius:14px; line-height:1.625; }
+.empty,.loading { padding:16px; border:1px dashed #d5dbdb; color:#79818b; text-align:center; font-size:12px; }
+.loading { padding:24px; border-style:solid; }
+.error { display:grid;gap:16px;padding:8px 16px;border:1px solid oklch(.7576 .1525 74.86 / .2);background:oklch(.7576 .1525 74.86);font-size:14px;line-height:20px;color:oklch(0 0 0); }
+.results { display:grid; gap:8px; }
+.results section,.plain { padding:12px; border:1px solid #e2e5e6; background:white; box-shadow:0 1px 2px #0000000d; }
+.plain { padding:16px; font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.results section h3 { margin:0 0 12px; font-size:12px; font-weight:700; line-height:16px; }
+.results section p { margin:0; color:oklch(27.81% .0296 256.85 / .7); font-size:11px; line-height:1.625; white-space:pre-wrap; overflow-wrap:anywhere; }
+.org .results section h3 { font-size:13px; }
+.org .results section p { font-size:12.5px; }
+.results section,.plain { border-radius:16px; }
+.orgHead svg { width:18px; height:18px; }
+.org details { margin-top:8px; font-size:12px; }

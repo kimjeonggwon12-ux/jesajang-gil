@@ -4,7 +4,7 @@ import XLSX from 'xlsx';
 import {seedRemaining} from './helpers/remaining-fixture.mjs';
 import {ids,PIN,sql} from './helpers/local-db.mjs';
 import {nonParticipantSheets} from '../shared/non-participant-export.js';
-const base='http://127.0.0.1:58434',legacy='http://127.0.0.1:58433',password='local-only-export-password';
+const base='http://127.0.0.1:58734',legacy='http://127.0.0.1:58733',password='local-only-export-password';
 async function api(action,body={},token,origin=base){const r=await fetch(origin+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return {status:r.status,body:await r.json()};}
 let ordinary,education,evangel;
 before(async()=>{

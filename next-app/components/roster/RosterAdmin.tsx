@@ -1,36 +1,83 @@
 'use client';
-import Link from 'next/link';
-import {useSearchParams} from 'next/navigation';
-import {useState,type FormEvent} from 'react';
+
+import {useCallback,useId,useState,type FormEvent} from 'react';
 import {displayId,logDifference,type RosterLog,type RosterPerson} from '../../lib/roster-admin';
 import {useQuery} from '../../lib/use-query';
-import {useMember} from '../MemberArea';
-import {ErrorNote,Loading} from '../Ui';
-import RosterEditor from './RosterEditor';
-import PinRecovery from './PinRecovery';
-import RosterImport from './RosterImport';
+import {AppToast,Loading,Modal} from '../Ui';
 import RosterDataTools from './RosterDataTools';
+import RosterEditor from './RosterEditor';
+import RosterImport from './RosterImport';
+import styles from './RosterAdmin.module.css';
 
-function ChangeLog(){
+function ChangeLog({onClose}:{onClose:()=>void}){
  const result=useQuery<{rows:RosterLog[]}>('getRosterLog');
- return <section className="panel"><div className="section-heading"><h2>최근 변경 기록 100건</h2><button className="secondary" onClick={result.reload}>다시 불러오기</button></div><ErrorNote message={result.error} retry={result.reload}/>{result.loading?<Loading/>:null}
-  {result.data?.rows.map((row,index)=><article className="change-log" key={index}><h3>{row.kind} · {row.targetName}</h3><p>{logDifference(row)||'변경 내역 없음'}</p><small>{row.at} · {row.actor} {displayId(row.targetId)}</small></article>)}{result.data&&!result.data.rows.length?<p>아직 변경 기록이 없어요.</p>:null}
- </section>;
+ const heading=useId();
+ return <Modal variant="sheet" sheetTitleId={heading} title="변경 기록" onClose={onClose}>
+  <div className={styles.logSheet}>
+   <h3 id={heading}>변경 기록</h3>
+   <p className="ra-note" role={result.loading?'status':undefined}>{result.loading?'불러오는 중…':'최근 100건'}</p>
+   {result.error?<p className={styles.error} role="alert">{result.error}</p>:null}
+   {result.data?.rows.map((row,index)=>{
+    const targetId=displayId(row.targetId);
+    return <article className="ra-log" key={index}>
+     <b>{row.kind}</b> · {row.targetName} {targetId?<small>({targetId})</small>:null}
+     <div className="ra-diff">{logDifference(row)}</div>
+     <small>{row.at} · {row.actor}</small>
+    </article>;
+   })}
+   {result.data&&!result.data.rows.length?<p className="ra-note">아직 변경 기록이 없어요.</p>:null}
+  </div>
+ </Modal>;
 }
-function SearchRoster(){
- const [draft,setDraft]=useState(''),[query,setQuery]=useState(''),[editing,setEditing]=useState<RosterPerson|null|undefined>(),[message,setMessage]=useState('');
- const result=useQuery<{rows:RosterPerson[];hint?:string}>('searchRoster',{query},query.length>=2);
- function search(event:FormEvent){event.preventDefault();const next=draft.trim();setMessage('');if(next===query)result.reload();else setQuery(next);}
- return <><section className="panel"><h2>명단에서 찾기</h2><form onSubmit={search}><label htmlFor="roster-search">이름 또는 고유번호</label><div className="search-form"><input id="roster-search" minLength={2} maxLength={40} autoComplete="off" required value={draft} onChange={e=>setDraft(e.target.value)}/><button className="primary">찾기</button></div></form><div className="toolbar"><button className="secondary" onClick={()=>setEditing(null)}>교사 추가</button><Link href="/members">교사 명단·등급 변경·엑셀</Link></div><p className="muted">이름이나 번호 두 글자 이상으로 찾습니다. 교사·관리자 명단에서 각각 최대 30명까지 검색합니다.</p></section>
-  {message?<p className="notice" role="status">{message}</p>:null}<ErrorNote message={result.error} retry={result.reload}/>{result.loading?<Loading/>:null}
-  {result.data?.hint?<p>{result.data.hint}</p>:null}<div className="roster-results">{result.data?.rows.map(person=><button className="roster-result" key={person.memberId} onClick={()=>setEditing(person)}><strong>{person.name}</strong><span>{[person.dept,person.region,person.affiliation,displayId(person.memberId)].filter(Boolean).join(' · ')}</span><small>{person.inRoster?person.tier:'교사명단에 없음'}{person.admin?` · 관리자 ${person.admins?.length||1}개 보직: ${(person.admins||[person.admin]).map(a=>[a.dept,a.region,a.position].filter(Boolean).join(' ')).join(' / ')}`:''}</small></button>)}</div>
-  {result.data&&!result.data.hint&&!result.data.rows.length?<p className="empty">찾는 사람이 없어요. 이름이나 번호를 다시 확인해 주세요.</p>:null}
-  {editing!==undefined?<RosterEditor key={editing?.memberId||'new'} person={editing} onClose={()=>setEditing(undefined)} onReload={()=>{setEditing(undefined);result.reload();}} onSaved={(message,name)=>{setEditing(undefined);setMessage(message);if(!query){setDraft(name);setQuery(name);}else result.reload();}}/>:null}
- </>;
-}
+
 export default function RosterAdmin(){
- const {access}=useMember(),params=useSearchParams(),[selected,setSelected]=useState<string|null>(null);
- const tab=selected||(params.get('tab')==='data'?'data':'search'),setTab=setSelected;
- if(!access.permissions.canManageRoster)return <section className="panel"><h1>명단 관리</h1><p>교육·전도 담당자만 사용할 수 있어요.</p><Link href="/members">교사 명단으로</Link></section>;
- return <><div className="page-title"><div><p className="eyebrow">업무 관리</p><h1>명단 관리</h1><p className="muted">교사 정보와 관리자 지정, 계정 복구를 관리해요.</p></div></div><nav className="tabs" aria-label="명단 관리 메뉴">{[['search','명단 찾기'],['log','변경 기록'],['pin','PIN 복구'],['import','엑셀 가져오기'],['data','다운로드·백업']].map(([key,label])=><button key={key} className="secondary" aria-pressed={tab===key} onClick={()=>setTab(key)}>{label}</button>)}</nav>{tab==='search'?<SearchRoster/>:tab==='log'?<ChangeLog/>:tab==='pin'?<PinRecovery/>:tab==='import'?<RosterImport/>:<RosterDataTools/>}</>;
+ const [draft,setDraft]=useState(''),[query,setQuery]=useState<string|null>(null),[editing,setEditing]=useState<RosterPerson|null|undefined>();
+ const [message,setMessage]=useState(''),[dialog,setDialog]=useState(false);
+ const dismissMessage=useCallback(()=>setMessage(''),[]);
+ const result=useQuery<{rows:RosterPerson[];hint?:string}>('searchRoster',{query:query??''},query!==null);
+
+ function search(event:FormEvent){
+  event.preventDefault();
+  const next=draft.trim();
+  setMessage('');
+  if(next===query)result.reload();
+  else setQuery(next);
+ }
+
+ return <div className={styles.body}>
+  <form className={styles.bar} onSubmit={search}>
+   <input aria-label="이름 또는 고유번호" placeholder="이름 또는 고유번호" maxLength={40} autoComplete="off" value={draft} onChange={event=>setDraft(event.target.value)}/>
+   <button className="primary" disabled={result.loading}>{result.loading?'찾는 중…':'찾기'}</button>
+  </form>
+  <div className={styles.bar}>
+   <button className="secondary" type="button" onClick={()=>setEditing(null)}>+ 교사 추가</button>
+   <button className="secondary" type="button" onClick={()=>setDialog(true)}>변경 기록</button>
+  </div>
+  <h3 className={styles.heading} id="backup-tools">월별 엑셀 · 백업</h3>
+  <div className={styles.bar}><RosterImport onApplied={count=>{
+   setMessage(`명단에 반영했어요 — 교사 ${count.toLocaleString()}명`);
+   if(query)result.reload();
+  }}/><RosterDataTools/></div>
+  <p className={styles.note}>행정에서 받은 “교사관리” 엑셀을 올리면, 반영하기 전에 무엇이 바뀌는지 먼저 보여 줍니다.</p>
+  {(!query||result.data?.hint)&&!message&&!result.error?<p className={styles.note}>교사를 찾아 이름·부서·지역·직책을 고치거나, 관리자로 지정할 수 있어요.<br/>등급은 [교사] 탭에서 바꿉니다. 여기서 바꾼 내용은 모두 [변경 기록]에 남습니다.</p>:null}
+  <AppToast message={message} onDismiss={dismissMessage}/>
+  {result.error?<p className={styles.error} role="alert">{result.error}</p>:null}{result.loading?<Loading/>:null}
+  {result.data?.hint?<p className={styles.note}>{result.data.hint}</p>:null}
+  <div className="roster-results">{result.data?.rows.map(person=><button className="roster-result" key={person.memberId} onClick={()=>setEditing(person)}>
+   <span className={styles.resultPerson}>
+    <strong>{person.name}</strong>
+    <span>{[person.dept,person.region,person.affiliation,displayId(person.memberId)].filter(Boolean).join(' · ')}</span>
+   </span>
+   {person.admin?<small className={styles.adminTag}>관리자 · {person.admin.position}</small>:null}
+   <small className={person.inRoster?styles.tierTag:styles.outTag}>{person.inRoster?person.tier||'활동교사':'교사명단에 없음'}</small>
+  </button>)}</div>
+  {result.data&&!result.data.hint&&!result.data.rows.length?<p className={styles.note}>찾는 사람이 없어요. 이름이나 고유번호를 다시 확인해 주세요.</p>:null}
+  {dialog?<ChangeLog onClose={()=>setDialog(false)}/>:null}
+  {editing!==undefined?<RosterEditor key={editing?.memberId||'new'} person={editing} onClose={()=>setEditing(undefined)} onSaved={(notice,name)=>{
+   setEditing(undefined);
+   setMessage(notice);
+   if(query)result.reload();
+   else{setDraft(name);setQuery(name);}
+  }}/>:null}
+ </div>;
 }

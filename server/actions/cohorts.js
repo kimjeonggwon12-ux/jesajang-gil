@@ -401,42 +401,15 @@ async function cohortSetAttendance(body) {
   if (!status) return { error: '출석·지각·부분·결석 중에서 골라 주세요.' };
   const note = clip(body.note, 40);
   const ids = (Array.isArray(body.memberIds) ? body.memberIds : [body.targetId]).map((x) => normId(x)).filter((x) => x !== '0');
-  const members = (await selectAll(() => db().from('cohort_members').select('*').eq('cohort_id', c.cohortId).order('id'))).filter((m) => ids.includes(m.nid));
-  // 잘못된 수기 입력은 모임을 만들거나 기존 기록을 지우기 전에 거절한다.
-  if (status === '지각' && !hm(note)) return { error: '지각은 온 시각을 넣어 주세요(예: 10:20).' };
+  const came = status === '지각' ? hm(note) : '';
+  if (status === '지각' && !came) return { error: '지각은 온 시각을 넣어 주세요(예: 10:20).' };
   if (status === '부분' && !note) return { error: '부분 결석은 결석한 시간을 적어 주세요(예: 15:00부터 결석).' };
-  if (!members.length) return { error: '교육생을 찾을 수 없어요.' };
-  // 그날 모임(없으면 과정 시간으로 만들고, 지난날이면 마감 처리)
-  let [m] = await run(db().from('attend_meetings').select('*').eq('cohort_id', c.cohortId).eq('date', date).neq('status', '삭제').order('start_time').limit(1));
-  if (!m) {
-    if (status === '결석') return { ok: true, changed: 0 };
-    const start = c.startTime || '09:00', end = c.endTime || '18:00';
-    m = { meeting_id: newId('MT') + date.slice(8), title: `${c.title} ${mmdd(date)}(${weekdayOf(date)})`, date, start_time: start, end_time: end,
-      place: '', open_before: 30, questions: [], status: date < kstDate() ? '집계완료' : '열림', org: '전체', district: '',
-      created_by: clip(body.memberId, 40), created_at: kstDateTime(), cohort_id: c.cohortId };
-    await run(db().from('attend_meetings').insert(m));
-  }
-  const start = String(m.start_time || '09:00').slice(0, 5);
-  const toMin = (t) => { const [h, mm] = t.split(':').map(Number); return h * 60 + mm; };
-  let late = '', at = `${date} ${start}:00`;
-  if (status === '지각') {
-    const came = hm(note);
-    if (!came) return { error: '지각은 온 시각을 넣어 주세요(예: 10:20).' };
-    late = `${Math.max(1, toMin(came) - toMin(start))}분 지각`;
-    at = `${date} ${came}:00`;
-  } else if (status === '부분') {
-    if (!note) return { error: '부분 결석은 결석한 시간을 적어 주세요(예: 15:00부터 결석).' };
-    late = /결석|조퇴|외출/.test(note) ? note : note + ' 결석';
-  }
-  const nids = members.map((x) => x.nid);
-  for (let i = 0; i < nids.length; i += 200) await run(db().from('attend_records').delete().eq('meeting_id', m.meeting_id).in('nid', nids.slice(i, i + 200)));
-  if (status !== '결석') {
-    await run(db().from('attend_records').insert(members.map((x) => ({
-      record_id: newId('AT') + x.nid.slice(-4), meeting_id: m.meeting_id, member_id: x.member_id, name: x.name, dept: x.church,
-      position: '교육생', answers: {}, at, method: '수기', pick_org: '', pick_district: '', dept24: '', late,
-    }))));
-  }
-  return { ok: true, changed: members.length, meetingId: m.meeting_id };
+  if (!ids.length) return { error: '교육생을 찾을 수 없어요.' };
+  return run(db().rpc('cohort_set_attendance', { p: {
+    course_id: c.cohortId, date, ids, status, note: came || note, actor: clip(body.memberId, 40),
+    new_meeting_id: newId('MT') + date.slice(8), today: kstDate(), now: kstDateTime(),
+    date_label: `${mmdd(date)}(${weekdayOf(date)})`,
+  } }));
 }
 
 async function cohortCreateMeeting(body) {

@@ -8,7 +8,7 @@ const items=()=>[{memberId:ids.other,prevTier:'활동교사',newTier:'정교사'
 const snapshot=()=>sql("select jsonb_build_object('teachers',(select jsonb_agg(to_jsonb(t) order by member_id) from teachers t),'history',(select jsonb_agg(to_jsonb(h) order by id) from tier_history h),'audit',(select jsonb_agg(to_jsonb(r) order by id) from roster_changes r))");
 const preview=async(list=items())=>(await api('previewTierChange',{items:list},evangel)).body;
 const save=async(list=items(),review)=>(await api('bulkChangeTier',{items:list,review:review||(await preview(list)).review,confirmed:true},evangel));
-const rpc=async(name,p)=>{const r=await fetch('http://127.0.0.1:58432/rpc/'+name,{method:'POST',headers:{authorization:'Bearer '+jwt('service_role'),'content-type':'application/json'},body:JSON.stringify({p})});return {status:r.status,body:await r.json()};};
+const rpc=async(name,p)=>{const r=await fetch('http://127.0.0.1:58732/rpc/'+name,{method:'POST',headers:{authorization:'Bearer '+jwt('service_role'),'content-type':'application/json'},body:JSON.stringify({p})});return {status:r.status,body:await r.json()};};
 const identity=()=>JSON.parse(sql(`select jsonb_build_object('actorId','${ids.admin}','actorNid','${ids.admin}','actorName','테스트교육','actorVer',(select ver from member_pins where nid='${ids.admin}'),'actorState',jsonb_build_object('teacher',(select jsonb_build_array(member_id,name,dept,position) from teachers where nid='${ids.admin}'),'admins',(select jsonb_agg(jsonb_build_array(id,member_id,name,dept,position) order by id) from admins where nid='${ids.admin}'))) `));
 beforeEach(async()=>{seed();sql('truncate tier_history,alert_log restart identity');[evangel,education,member]=await Promise.all([[ids.evangel,'테스트전도','전도부'],[ids.admin,'테스트교육','청년회'],[ids.member,'테스트교사','청년회']].map(async([id,name,dept])=>(await login(id,name,'582946',dept)).body.token));assert.ok(evangel&&education&&member);});
 test('검토는 읽기만 하고 실제 이름·전후 등급·제외 대상을 보여준다',async()=>{
@@ -99,7 +99,7 @@ test('새 함수는 서비스 전용 invoker이며 일반 DB 역할의 직접 �
  for(const name of ['sensitive_actor_valid','tier_change_state','tier_change_apply','teacher_export_guard']){
   assert.equal(sql(`select prosecdef from pg_proc where proname=${quote(name)}`),'f');
   for(const role of ['anon','authenticated']){
-   const r=await fetch('http://127.0.0.1:58432/rpc/'+name,{method:'POST',headers:{authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify(name==='tier_change_state'?{p_nids:[ids.other]}:{p:{}})});assert.ok([401,403].includes(r.status),name+' '+r.status);
+   const r=await fetch('http://127.0.0.1:58732/rpc/'+name,{method:'POST',headers:{authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify(name==='tier_change_state'?{p_nids:[ids.other]}:{p:{}})});assert.ok([401,403].includes(r.status),name+' '+r.status);
   }
  }
 });

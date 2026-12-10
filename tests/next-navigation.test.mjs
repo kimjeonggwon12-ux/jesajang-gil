@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {DialogHistory,DIALOG_HISTORY_KEY as DIALOG} from '../next-app/lib/dialog-history.ts';
-import {RootHistory,ROOT_HISTORY_KEY as ROOT,EXIT_MESSAGE,EXIT_NOTICE_MS,isHistoryInteraction} from '../next-app/lib/root-history.ts';
+import {RootHistory,ROOT_HISTORY_KEY as ROOT,EXIT_MESSAGE,EXIT_NOTICE_MS,isHistoryInteraction,cameToDirectoryFromStatusTools,cameToReportsFromApp} from '../next-app/lib/root-history.ts';
+import {readStatusToolsView,rememberStatusToolsView} from '../next-app/lib/status-tools-view.ts';
 const tick=async()=>{await Promise.resolve();await Promise.resolve();};
 function browser(url='/community?section=story'){
  const entries=[{url:'/outside',state:null},{url,state:{__NA:true,tree:'next tree'}}];let index=1,session='fake-session-a',activeDialogs;const closed=[],messages=[],pending=[];
@@ -86,4 +87,35 @@ test('갱신 후보는 인증 확인 전에는 비활성이며 로그아웃·다
 test('다른 계정 로그인은 이전 팝업 정리 전에는 history를 덮지 않고 정리 후 새 경계를 만든다',async()=>{
  const b=browser('/account'),old='m9900000000001.old.signature',next='m9900000000002.new.signature';b.setSession(old);b.root.enter(old);b.root.touch();const owner=b.port.state()[ROOT].owner,close=b.mount('old-pin');await b.settle();
  b.setSession(next);close();await tick();b.root.enter(next);assert.equal(b.port.state()[ROOT].owner,owner);await b.settle();assert.notEqual(b.port.state()[ROOT].owner,owner);assert.equal(b.port.state()[DIALOG].depth,0);assert.equal(b.messages.at(-1),'');b.root.touch();await b.travel(-1);assert.equal(b.messages.at(-1),EXIT_MESSAGE);
+});
+
+test('기존 도우미에서 공통 보고로 이동하면 새 뒤로 지킴 칸을 만들지 않는다',()=>{
+ const origin='https://school.invalid';
+ assert.equal(cameToReportsFromApp('/admin/reports',origin,origin+'/app.html',3),true);
+ assert.equal(cameToReportsFromApp('/admin/reports',origin,origin+'/',2),true);
+ assert.equal(cameToReportsFromApp('/admin/reports',origin,'',4),false);
+ assert.equal(cameToReportsFromApp('/admin/reports',origin,origin+'/',1),false);
+ assert.equal(cameToReportsFromApp('/admin/reports',origin,'https://school.invalid.other/app.html',3),false);
+ assert.equal(cameToReportsFromApp('/activities',origin,origin+'/app.html',3),false);
+});
+
+test('공통 현황의 부서·월·스크롤만 현재 뒤로가기 칸에서 복구한다',()=>{
+ const view={dept:'청년회',month:'2026-11',scrollTop:423.5};
+ const previous={__NA:true,[ROOT]:{owner:'tab',kind:'guard'}};
+ const saved=rememberStatusToolsView(previous,{...view,rows:['trial'],token:'trial-secret'});
+ assert.deepEqual(readStatusToolsView(saved),view);
+ assert.deepEqual(saved[ROOT],previous[ROOT]);
+ assert.equal(saved.__NA,true);
+ assert.doesNotMatch(JSON.stringify(saved),/trial|token|rows/);
+ assert.equal(readStatusToolsView(null),null);
+ assert.equal(readStatusToolsView(rememberStatusToolsView(previous,{...view,month:'2026-13'})),null);
+ assert.equal(readStatusToolsView(rememberStatusToolsView(previous,{...view,scrollTop:-1})),null);
+ for(const month of ['',null])assert.deepEqual(readStatusToolsView(rememberStatusToolsView(previous,{...view,month})),{...view,month});
+ const origin='https://school.invalid',source=origin+'/status/tools';
+ const query='?'+new URLSearchParams({dept:view.dept,view:'directory',from:'status-tools'});
+ assert.equal(cameToDirectoryFromStatusTools('/members',query,origin,source,2),true);
+ assert.equal(cameToDirectoryFromStatusTools('/members',query,origin,source,1),false);
+ assert.equal(cameToDirectoryFromStatusTools('/members',query,origin,origin+'/status',2),false);
+ assert.equal(cameToDirectoryFromStatusTools('/members','?view=directory',origin,source,2),false);
+ assert.equal(cameToDirectoryFromStatusTools('/admin',query,origin,source,2),false);
 });

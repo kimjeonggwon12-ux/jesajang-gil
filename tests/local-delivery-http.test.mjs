@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {seedEducation} from './helpers/education-fixture.mjs';
 import {sql} from './helpers/local-db.mjs';
-const bases=['http://127.0.0.1:58433','http://127.0.0.1:58434'];
+const bases=['http://127.0.0.1:58733','http://127.0.0.1:58734'];
 const secret=createHash('sha256').update('local-only-education-webhook-key|att-tg').digest('hex').slice(0,48);
 const body=(id=990801,chat=-990001,text='방번호')=>({update_id:id,message:{message_id:id,chat:{id:chat,type:'supergroup'},from:{id:990202,first_name:'가짜 학생'},text}});
 async function tg(base,value,key=secret){const r=await fetch(base+'/api/tg',{method:'POST',headers:{'content-type':'application/json','x-telegram-bot-api-secret-token':key},body:typeof value==='string'?value:JSON.stringify(value)});return{status:r.status,body:await r.json()};}

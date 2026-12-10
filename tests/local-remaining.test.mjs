@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {seedRemaining} from './helpers/remaining-fixture.mjs';
 import {jwt,sql,ids,api,login,quote} from './helpers/local-db.mjs';
-process.env.SUPABASE_URL='http://127.0.0.1:58433';process.env.SUPABASE_SERVICE_ROLE_KEY=jwt('service_role');
+process.env.SUPABASE_URL='http://127.0.0.1:58733';process.env.SUPABASE_SERVICE_ROLE_KEY=jwt('service_role');
 const old=(await import('./helpers/legacy-admin-reads.mjs')).default;
 const next=(await import('../server/actions/tiers.js')).default;
 const oldTarget=await import('./helpers/legacy-target-reads.mjs'), nextTarget=await import('../server/actions/targets.js');
@@ -73,7 +73,7 @@ test('요약 계약은 기존 전체 응답을 보존하며 목록을 열기 전
  assert.equal(summary.centerLeadTotal,full.leaders.reduce((n,r)=>n+r.leadCount,0));assert.equal(summary.details,false);assert.equal(summary.promotions,undefined);
  const n=await next.getNonParticipants({}),s=await next.getNonParticipants({summary:true});assert.deepEqual(s.depts,n.depts);assert.deepEqual(s.meetings,n.meetings);assert.equal(s.rows,undefined);
 });
-const metric=async reset=>(await fetch('http://127.0.0.1:58433/__local_metrics',{method:reset?'POST':'GET'})).json();
+const metric=async reset=>(await fetch('http://127.0.0.1:58733/__local_metrics',{method:reset?'POST':'GET'})).json();
 const bytes=m=>Object.values(m.db).reduce((n,r)=>n+r.bytes,0),requests=m=>Object.values(m.db).reduce((n,r)=>n+r.requests,0);
 test('같은 자료의 DB 전송·요청 수와 첫 화면 요약 전송량을 측정한다',async()=>{
  const results=[];

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import {FULL_MENU_PATH,STATUS_TOOLS_PATH} from '../lib/classic-navigation.mjs';
 import {useState} from 'react';
 import type {TierStatus} from '../lib/contracts';
 import {useMember} from './MemberArea';
@@ -26,6 +27,6 @@ export default function PersonalOverview() {
         {tier.suggestion?<section className="suggestion"><h2>등급 안내</h2><p>{tier.suggestion.reason}</p><p className="muted">현재 교사 구분은 {tier.tier}입니다.</p></section>:null}
       </>:null}
       <HomeActivity version={activityVersion}/>
-      {data?<section aria-labelledby="continue-title" className="continue"><h2 id="continue-title">활동 이어가기</h2><div className="menu-grid"><Link href="/activities"><strong>활동 보고</strong><span>작성 · 수정 · 대상자 · 누적 기록</span></Link><Link href="/menu"><strong>전체 메뉴</strong><span>일정 · 교육 · 출석 · 교재</span></Link><Link href="/members"><strong>교사 명단</strong><span>검색 · 활동 · 이수교육</span></Link><Link href="/status"><strong>전체·지역 현황</strong><span>조직별 집계 · 활동 분석</span></Link>{data.access.isAdmin?<Link href="/admin/roster"><strong>관리자</strong><span>명단 운영 · 교육 관리</span></Link>:null}</div></section>:null}
+      {data?<section aria-labelledby="continue-title" className="continue"><h2 id="continue-title">활동 이어가기</h2><div className="menu-grid"><Link href="/activities"><strong>활동 보고</strong><span>작성 · 수정 · 대상자 · 누적 기록</span></Link><Link href={FULL_MENU_PATH}><strong>전체 메뉴</strong><span>일정 · 교육 · 출석 · 교재</span></Link><Link href="/members?view=directory"><strong>교사 명단</strong><span>검색 · 활동 · 이수교육</span></Link><Link href={STATUS_TOOLS_PATH}><strong>전체·지역 현황</strong><span>조직별 집계 · 활동 분석</span></Link>{data.access.isAdmin?<Link href="/admin/roster"><strong>관리자</strong><span>명단 운영 · 교육 관리</span></Link>:null}</div></section>:null}
     </>;
 }

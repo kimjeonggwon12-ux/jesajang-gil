@@ -6,7 +6,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {emptyActivity,normalizeActivity,activityPayload,editActivity} from '../next-app/lib/activities.ts';
 const origin='http://127.0.0.1:58444',ids={operator:'9900000000990',a:'9900000000991',b:'9900000000992'};
 const names={operator:'가짜운영자',a:'가짜기존사용자',b:'가짜신규사용자'},tokens={};
-function sql(text,db='jesajang_pilot_20261114'){assert.ok(['jesajang_pilot_20261114','jesajang_final_workflows_20261114'].includes(db));return execFileSync('/opt/homebrew/bin/psql',['-h','/tmp/jesajang-auth-pg-socket','-p','58431','-U','postgres','-d',db,'-qAt','-v','ON_ERROR_STOP=1'],{input:text,encoding:'utf8',stdio:['pipe','pipe','pipe'],maxBuffer:32*1024*1024}).trim();}
+function sql(text,db='jesajang_pilot_20261114'){assert.ok(['jesajang_pilot_20261114','jesajang_final_workflows_20261114'].includes(db));return execFileSync('/opt/homebrew/bin/psql',['-h','127.0.0.1','-p','58731','-U','postgres','-d',db,'-qAt','-v','ON_ERROR_STOP=1'],{input:text,encoding:'utf8',stdio:['pipe','pipe','pipe'],maxBuffer:32*1024*1024}).trim();}
 async function api(action,body={},who='operator'){const r=await fetch(origin+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(tokens[who]?{_tk:tokens[who]}:{})})});return {status:r.status,body:await r.json()};}
 async function state(){const r=await api('getPilotAdmin',{query:'가짜시범부서'});assert.equal(r.status,200,JSON.stringify(r));assert.ok(r.body.policy);return r.body;}
 async function change(operation,targetIds=[],extra={}){const current=await state();return api('savePilotAdmin',{operation,targetIds,expectedVersion:current.policy.version,reason:'가짜 A/B 검증',confirmed:true,...extra});}

@@ -1,0 +1,21 @@
+/* 일정 광장에서 확대하는 앱 설치 QR. 기기 설정의 저장 창은 기존 배치를 사용한다. */
+.classic-ui dialog.modal.classic-modal-install-qr[open] {
+  box-sizing:border-box; margin:0; width:100%; height:100%; max-width:none; max-height:none;
+  border:0; border-radius:0; overflow:auto; padding:20px; display:flex;
+}
+.classic-ui .classic-modal-install-qr :is(.pz-qr-ov-t,.pz-qr-ov-s) { margin:0; }
+.classic-ui .classic-modal-install-qr .pz-qr-ov-s b { color:#e8590c; }
+.classic-ui .classic-modal-install-qr .install-qr {
+  width:min(78vw,calc(100vh - 260px)); max-width:100%; margin:0; padding:0; flex:none;
+}
+.classic-ui .classic-modal-install-qr .install-qr-tools {
+  position:absolute; bottom:8px; margin:0; max-width:calc(100% - 40px);
+  text-align:center; color:#374151; font-size:14px; cursor:default;
+}
+.classic-ui .classic-modal-install-qr .install-qr-tools summary { padding:5px; cursor:pointer; }
+.classic-ui .classic-modal-install-qr .install-qr-tools[open] { padding:8px; border:1px solid #ddd; border-radius:10px; background:white; }
+@media(max-height:420px){
+  .classic-ui dialog.modal.classic-modal-install-qr[open] { justify-content:flex-start; }
+  .classic-ui .classic-modal-install-qr .install-qr { width:min(60vw,180px); }
+  .classic-ui .classic-modal-install-qr .install-qr-tools { position:static; }
+}

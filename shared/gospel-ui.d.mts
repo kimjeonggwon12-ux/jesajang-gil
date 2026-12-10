@@ -1,0 +1,1 @@
+export function mountGospel(root:HTMLElement, options:{request:(action:string,body:Record<string,unknown>)=>Promise<unknown>;memberId:string;name:string;notify:(message:string,error?:boolean)=>void;back?:{open:(key:'gs'|'gsrel',close:()=>void)=>void;closed:(key:'gs'|'gsrel')=>void};openCourse?:(id:string)=>boolean;showGospel?:()=>void}):()=>void;

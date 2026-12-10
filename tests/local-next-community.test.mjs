@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import {seedCommunity} from './helpers/community-fixture.mjs';
 import {ids,PIN,sql} from './helpers/local-db.mjs';
 import {caseParse} from '../next-app/lib/community.ts';
-const next='http://127.0.0.1:58434',legacy='http://127.0.0.1:58433';
+const next='http://127.0.0.1:58734',legacy='http://127.0.0.1:58733';
 async function api(action,body={},token,base=next){const response=await fetch(base+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return{status:response.status,body:await response.json()};}
 async function ok(action,body,token){const r=await api(action,body,token);assert.equal(r.status,200,action);assert.equal(r.body.error,undefined,action+': '+r.body.error);return r.body;}
 let member,admin,other,savedId,commentId;

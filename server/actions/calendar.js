@@ -420,7 +420,34 @@ async function getCalendarAds(body = {}) {
     const endDate = adEndDate(a);
     return { adId: a.ad_id, title: a.title, body: a.body, sort: Number(a.sort_no), updatedAt: fmtTs(a.updated_at), endDate, endSet: !!a.end_date, expired: !!endDate && endDate < today };
   }).sort((a, b) => a.sort - b.sort);
-  return { rows: body.all ? rows : rows.filter((a) => !a.expired) };
+  const visible = body.all ? rows : rows.filter((ad) => !ad.expired);
+  if (body.questionPreviews !== true || body.all || !visible.length) return { rows: visible };
+  try {
+    return { rows: await withQuestionPreviews(visible) };
+  } catch {
+    return { rows: visible, previewError: '질문·답변을 불러오지 못했어요.' };
+  }
+}
+
+// 목록에는 게시 중인 공지별 질문 수와 최신 두 문답만 전달한다.
+async function withQuestionPreviews(ads) {
+  const previews = new Map(ads.map((ad) => [ad.adId, { total: 0, recent: [] }]));
+  for (let offset = 0; offset < ads.length; offset += 50) {
+    const ids = ads.slice(offset, offset + 50).map((ad) => ad.adId);
+    const rows = await selectAll(() => db().from('ad_questions')
+      .select('ad_id,author_name,body,answer,answerer_name,created_at')
+      .in('ad_id', ids).neq('status', '삭제').order('id'));
+    // 상세와 같은 초 단위 정렬. 시각이 같으면 기존 등록 순서를 따른다.
+    rows.sort((a, b) => fmtTs(a.created_at).localeCompare(fmtTs(b.created_at)));
+    for (const row of rows) {
+      const preview = previews.get(row.ad_id);
+      preview.total += 1;
+      if (preview.recent.length === 2) preview.recent.shift();
+      preview.recent.push({ authorName: row.author_name, text: row.body,
+        answer: row.answer, answererName: row.answerer_name });
+    }
+  }
+  return ads.map((ad) => ({ ...ad, preview: previews.get(ad.adId) }));
 }
 
 async function saveCalendarAd(body) {

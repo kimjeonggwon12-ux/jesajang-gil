@@ -25,6 +25,13 @@ test('저장 차단·손상된 계정 정보는 잘못된 자동 입장으로 �
  assert.throws(()=>saveSession('m9900000000001.fake.signature',{memberId:'9900000000001',name:'가짜',dept:'청년회'}),/저장/);
  assert.equal(localStorage.getItem(TOKEN_KEY),null);assert.equal(localStorage.getItem(MEMBER_KEY),null);
 });
+test('사명자 전용 로그인은 기존 PIN 보조 정보를 지우고 제한 세션을 이어 쓴다',()=>{
+ globalThis.localStorage=store();globalThis.sessionStorage=store();
+ saveSession('m9900000000001.fake.sig',{memberId:'9900000000001',name:'가짜교사',dept:'청년회'},'ver');
+ const limited=saveSession('e9900000000002.fake.sig',{memberId:'9900000000002',name:'가짜사명자',dept:'장년회'});
+ assert.deepEqual(loadSession(),limited);
+ assert.equal(localStorage.getItem('podo_pin'),null);
+});
 test('같은 계정의 동시 읽기만 공유하고 다른 계정이나 완료 후 읽기는 분리한다',async()=>{
  const original=globalThis.fetch,calls=[];let release;const gate=new Promise(r=>{release=r;});
  globalThis.fetch=async(url,options)=>{calls.push(JSON.parse(options.body));await gate;return Response.json({isAdmin:false});};
@@ -53,11 +60,15 @@ test('기존 관리자 바로가기는 권한 확인을 기다리고 대기 중 
  const source=html.slice(html.indexOf('function pdEnter('),html.indexOf('    // 2026-10-20: 앱 접속 횟수'));
  for(const [initial,changed,expected] of [['#admin',null,1],['#admin','#activity',0],['#activity',null,1]]){
   let ready,entered=0;const gate=new Promise(resolve=>{ready=resolve;});
-  const ctx={App:{guest:false},location:{hash:initial},document:{querySelector:()=>({}),getElementById:()=>({style:{}})},sessionStorage:store(),Back:{enter(){}},pdFixId:id=>id,pdTokenFor:()=>true,pdIsGuestTok:()=>false,updateAdminTabVisibility(){},renderMeChips(){},loadMyRosterRow:()=>gate,logVisitOnce(){},enterFromHash(){entered++;},showInstallToastIfNeeded(){},setTimeout(){},pdWelcomeGuide(){},pinGuard(){}};
+  const ctx={URLSearchParams,App:{guest:false},location:{hash:initial,search:''},document:{querySelector:()=>({}),getElementById:()=>({style:{}})},sessionStorage:store(),Back:{enter(){}},pdFixId:id=>id,pdTokenFor:()=>true,pdIsGuestTok:()=>false,updateAdminTabVisibility(){},renderMeChips(){},loadMyRosterRow:()=>gate,logVisitOnce(){},enterFromHash(){entered++;},showInstallToastIfNeeded(){},setTimeout(){},pdWelcomeGuide(){},pinGuard(){}};
   vm.runInNewContext(source,ctx);ctx.pdEnter('9900000000003','가짜관리자');
   assert.equal(entered,initial==='#admin'?0:1);
   if(changed)ctx.location.hash=changed;ready();await gate;await Promise.resolve();assert.equal(entered,expected);
  }
+ const targets=[];
+ const legacy={URLSearchParams,App:{guest:false},location:{hash:'#activity',search:'?entry=legacy-activity&next=https://example.invalid',replace:path=>targets.push(path)},pdFixId:id=>id,pdTokenFor:()=>true};
+ vm.runInNewContext(source,legacy);legacy.pdEnter('9900000000003','가짜관리자');
+ assert.deepEqual(targets,['/home.html']);
 });
 test('공개 호환 파일은 명시한 화면·정적 자원만 포함하고 원본과 일치한다',()=>{
  for(const file of legacyFiles)assert.equal(sha(new URL('public/'+file,appRoot)),sha(new URL('../'+file,import.meta.url)),file);
@@ -65,12 +76,12 @@ test('공개 호환 파일은 명시한 화면·정적 자원만 포함하고 �
 });
 test('호환 서비스 워커는 React·API·다른 출처 응답을 캐시하거나 HTML로 대체하지 않는다',()=>{
  const listeners={},source=readFileSync(new URL('../next-app/worker/service-worker.js',import.meta.url),'utf8');
- const ctx={self:{location:{origin:'http://127.0.0.1:58434'},addEventListener:(name,fn)=>{listeners[name]=fn;}},URL,Set,fetch:()=>Promise.resolve({clone:()=>({})}),caches:{open:()=>Promise.resolve({put(){}})}};
+ const ctx={self:{location:{origin:'http://127.0.0.1:58734'},addEventListener:(name,fn)=>{listeners[name]=fn;}},URL,Set,fetch:()=>Promise.resolve({clone:()=>({})}),caches:{open:()=>Promise.resolve({put(){}})}};
  vm.runInNewContext(source,ctx);
  for(const path of ['/','/api','/api/tg','/_next/static/a.js','/future-screen','https://example.invalid/a.png']){
-  let caught=false;listeners.fetch({request:{method:'GET',url:new URL(path,'http://127.0.0.1:58434').href,headers:new Headers()},respondWith(){caught=true;}});assert.equal(caught,false,path);
+  let caught=false;listeners.fetch({request:{method:'GET',url:new URL(path,'http://127.0.0.1:58734').href,headers:new Headers()},respondWith(){caught=true;}});assert.equal(caught,false,path);
  }
- let caught=false;listeners.fetch({request:{method:'GET',mode:'navigate',url:'http://127.0.0.1:58434/app.html',headers:new Headers()},respondWith(){caught=true;}});assert.equal(caught,true);
+ let caught=false;listeners.fetch({request:{method:'GET',mode:'navigate',url:'http://127.0.0.1:58734/app.html',headers:new Headers()},respondWith(){caught=true;}});assert.equal(caught,true);
 });
 test('클라이언트 빌드에는 DB 키·서명·PIN 해시 처리 코드가 들어가지 않는다',()=>{
  const walk=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(new URL(e.name+'/',dir)):e.name.endsWith('.js')?[new URL(e.name,dir)]:[]);

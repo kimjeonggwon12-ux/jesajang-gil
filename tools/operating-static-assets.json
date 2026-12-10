@@ -125,6 +125,171 @@
       "path": "교사광장 광고/활동 기록 동기부여 한 장(내 활동 기록이 내 실력).pptx",
       "bytes": 243652,
       "sha256": "a2c66bcfad5c72fc89358c6885387ffb7f3d2c9a94549c12d2481a783aa810b5"
+    },
+    {
+      "path": "bible/key-lessons.json",
+      "bytes": 9709,
+      "sha256": "792d83661ae75b6cddacac567ed0b8c47cfa90e6e731cdbc45b33ff42fdc3992"
+    },
+    {
+      "path": "bible/krv.json",
+      "bytes": 4494074,
+      "sha256": "c2a64b2ed1dc7188802684506ecbecf68ade93d6736be7adb4747301e8df6ddc"
+    },
+    {
+      "path": "bible/key-verses.json",
+      "bytes": 4697,
+      "sha256": "d610e85758df7161e50c25eae221858ac8af4f8f10aebaa176a596e7949ba5fc"
+    },
+    {
+      "path": "bible/bible.js",
+      "bytes": 33515,
+      "sha256": "8ce99b131e3a727bb9cf2ad912d5cfc6246cce0ef3d3a55d20b06046bfb2d2a4"
+    },
+    {
+      "path": "bible/bible.css",
+      "bytes": 15236,
+      "sha256": "0a198cf76574a7de42853b9d5d8456b40cf34e5b747363e6cc13f82817205c1c"
+    },
+    {
+      "path": "bible/search.mjs",
+      "bytes": 6876,
+      "sha256": "7330ac214fc086ca8afc9820daea3f0918c25b9d1bd70557816087792080653c"
+    },
+    {
+      "path": "bible/bible.html",
+      "bytes": 14989,
+      "sha256": "db1d4fb227f3e7b95bc6ea545cceed44ba5905560471e0d89006eedd5e2b8b3e"
+    },
+    {
+      "path": "assets/gospel/L5.html",
+      "bytes": 17866,
+      "sha256": "e65191aeb3eac0d6b9c687f3e555757b4194ed295398a0198a6c88f1929cfef0"
+    },
+    {
+      "path": "assets/gospel/Q6.json",
+      "bytes": 1071,
+      "sha256": "5bc8ea4bf7101286b35b629dd3accdb73831ee94d875996297af5ff5635e246a"
+    },
+    {
+      "path": "assets/gospel/L4.html",
+      "bytes": 11559,
+      "sha256": "61aa855b54917ea2d43fcd45693392d0c0b44063490f76593cc16889887adc13"
+    },
+    {
+      "path": "assets/gospel/Q1.json",
+      "bytes": 1083,
+      "sha256": "23eb3d70d818795214dd918a4514e1c539bd504456bf2e4f47320a5d6cf95e15"
+    },
+    {
+      "path": "assets/gospel/L3.html",
+      "bytes": 15008,
+      "sha256": "7f1c7d17e26fb3cc62d768f2afea1c00fb7c0104c06dd41eab8c064a97fd01aa"
+    },
+    {
+      "path": "assets/gospel/L2.html",
+      "bytes": 20875,
+      "sha256": "3bb87dd7a577e2504a442c4908ed1411d4193cdbc9d92d4568297f4db57bf276"
+    },
+    {
+      "path": "assets/gospel/Q3.json",
+      "bytes": 1212,
+      "sha256": "9c9e05be66f5fc4144d100868e6d9edc666ba9160528e2713c49cbc371052977"
+    },
+    {
+      "path": "assets/gospel/L1.html",
+      "bytes": 25420,
+      "sha256": "5c9f1e722907b133ddc5972716ffc7d7cb26b7a16725d5016e1362d53b2e5088"
+    },
+    {
+      "path": "assets/gospel/Q2.json",
+      "bytes": 1048,
+      "sha256": "1fc0a58a78d68e37a06ff33053e83a8bae20f51cc083fb6c3463220670c19134"
+    },
+    {
+      "path": "assets/gospel/Q5.json",
+      "bytes": 1161,
+      "sha256": "f46613067b70dda24842448ed91ec1379c2ad2cb919ab0c55634a25969288acb"
+    },
+    {
+      "path": "assets/gospel/index.json",
+      "bytes": 2952,
+      "sha256": "b5d0bda25a78739de897e1bdb2219511cf6804937301802554807677d8337eec"
+    },
+    {
+      "path": "assets/gospel/Q4.json",
+      "bytes": 933,
+      "sha256": "018d12d2fe1b398bb2f1da857ad8dfbea6ebef055f967fb8b59c9b61f7a74220"
+    },
+    {
+      "path": "assets/gospel/L6.html",
+      "bytes": 15030,
+      "sha256": "89adcf9b19a397592c7eb582e0e05a9e66db642a078b83a417660e50a1ea711f"
+    },
+    {
+      "path": "assets/guide/hapdang/post.html",
+      "bytes": 13049,
+      "sha256": "a3bf7a755a232e2536f41a102e34fd4f61797b887a6eeed8b04037a9a12c3bd1"
+    },
+    {
+      "path": "assets/guide/hapdang/8.jpg",
+      "bytes": 103567,
+      "sha256": "300a8420230be0ea4ebddf01e10b2f87ec47b7c675f5943bb80836ee49389293"
+    },
+    {
+      "path": "assets/guide/hapdang/9.jpg",
+      "bytes": 143235,
+      "sha256": "291fa6783edd3d136c0b08db0c52c79247ff8a7f0ac1f39c2f198cdd8cec924f"
+    },
+    {
+      "path": "assets/guide/hapdang/10.jpg",
+      "bytes": 107348,
+      "sha256": "fdfc2618acf334e73bd5b6e76860c810ed8ead7106253f407ee6cf1531465b64"
+    },
+    {
+      "path": "assets/guide/hapdang/4.jpg",
+      "bytes": 107309,
+      "sha256": "52f2db923e2618fdae7ab765496e693c30c3bf3e7a9914244e26f8b020007b2a"
+    },
+    {
+      "path": "assets/guide/hapdang/5.jpg",
+      "bytes": 117060,
+      "sha256": "9feb87eb16dcd16406447814c08f2a9d4ed78df121e78fc33b935b8b97e93d2a"
+    },
+    {
+      "path": "assets/guide/hapdang/7.jpg",
+      "bytes": 104012,
+      "sha256": "1a191f28307963efdb640aa4f30217b0ba70a09cdf4ee872fbb367673b71b473"
+    },
+    {
+      "path": "assets/guide/hapdang/6.jpg",
+      "bytes": 123055,
+      "sha256": "aa0e759e5ccda1e0fdfcc82d35073b1f78b055d74d6dd62619a9a9bb127babfa"
+    },
+    {
+      "path": "assets/guide/hapdang/2.jpg",
+      "bytes": 103636,
+      "sha256": "d66f163dfdd6a14e215ce957b4f8cc13796abe6b165042aa2d0414e9e09821d3"
+    },
+    {
+      "path": "assets/guide/hapdang/3.jpg",
+      "bytes": 116451,
+      "sha256": "6da60e3dec217f35acd34647689a03b209871933ace2e2a00092b3a1a18722cf"
+    },
+    {
+      "path": "assets/guide/hapdang/1.jpg",
+      "bytes": 77687,
+      "sha256": "86f3e82158bfff684043db2e946dd1084f6d061257888a3af98237d9d6324ad3"
+    },
+    {
+      "path": "assets/gospel/R5.html",
+      "bytes": 11783,
+      "sha256": "5256469f772a9f62d8dfa14d37aa589ecf04b26c3c445bcd91c70492956eb8f4"
+    },
+    {
+      "path": "assets/gospel/R6.html",
+      "bytes": 13557,
+      "sha256": "74ec0e0fcb786b2f5525adcaa0c6f8ca9bc2e4b1f582007e5edc788df2af739f"
     }
   ]
 }

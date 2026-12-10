@@ -10,5 +10,5 @@ export function seedTraffic() {
     select '${ids.member}','TRAFFIC-'||((g%10)+1),'2026-11-12 09:00:00','섭외','친분',repeat('가짜 이력 ',50) from generate_series(1,1205)g;`);
 }
 export async function metrics(reset=false) {
-  return (await fetch('http://127.0.0.1:58433/__local_metrics',{method:reset?'POST':'GET'})).json();
+  return (await fetch('http://127.0.0.1:58733/__local_metrics',{method:reset?'POST':'GET'})).json();
 }

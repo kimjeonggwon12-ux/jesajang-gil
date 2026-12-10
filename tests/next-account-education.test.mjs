@@ -27,13 +27,31 @@ test('PIN 변경 응답의 실패·잘못된 계정과 저장 장애를 성공�
 });
 test('필수교육의 다섯 항목·UTC 기본 날짜와 검색 순서/8명/부서 원문 범위가 원본과 같다',()=>{
  const oldCats=vm.runInNewContext(source.match(/const REQ_EDU_CATEGORIES = (\[[^;]+\]);/)[1]);assert.deepEqual(DEFAULT_EDUCATION,Array.from(oldCats));
- const rows=Array.from({length:20},(_,i)=>({memberId:'r_ref'+i,name:'가짜'+i,dept:['청년회',' 청년회 ','전도부','부녀회'][i%4],region:'1지역'}));
- const code=source.slice(source.indexOf('function reqEduSearchResults()'),source.indexOf('async function pickReqEduTeacher'));
- for(const query of ['',' 가짜 ','가짜1','r_ref2'])for(const dept of ['','청년회','기타']){
-  const context={reqEduForm:{query,orgFilter:dept},roster:rows,orgBucket:d=>['교역자','자문회','장년회','부녀회','청년회'].includes(d)?d:'기타'};
-  vm.runInNewContext(code,context);assert.deepEqual(educationCandidates(rows,query,dept),Array.from(context.reqEduSearchResults()));
- }
+ const rows=Array.from({length:20},(_,i)=>({memberId:`99${String(i).padStart(11,'0')}`,name:`가짜${i}`,dept:['청년회',' 청년회 ','전도부','부녀회'][i%4],region:'1지역'}));
+ const names=(query,dept='')=>educationCandidates(rows,query,dept).map(row=>row.name);
+ assert.deepEqual(names(''),[]);
+ assert.deepEqual(names(' 가짜 '),['가짜0','가짜1','가짜2','가짜3','가짜4','가짜5','가짜6','가짜7']);
+ assert.deepEqual(names('가짜','청년회'),['가짜0','가짜4','가짜8','가짜12','가짜16']);
+ assert.deepEqual(names('가짜','기타'),['가짜1','가짜2','가짜5','가짜6','가짜9','가짜10','가짜13','가짜14']);
+ assert.deepEqual(names(rows[10].memberId),['가짜10']);
  const oldDate=vm.runInNewContext(source.match(/function reqEduTodayStr\(\) \{[^}]+\}/)[0]+';reqEduTodayStr()');assert.equal(educationToday(),oldDate);
+});
+test('HTML 이수 검색은 고유번호를 명시 쿼리로 전송하고 늦은 응답을 무시한다',async()=>{
+ const requestHandlers=[], timers=[];
+ const context={reqEduForm:{query:' 9900000000001 ',orgFilter:'청년회'},eduTab:'reqEdu',eduRender(){},clearTimeout(){},
+  setTimeout(fn,delay){assert.equal(delay,250);timers.push(fn);},
+  callApi(body){return new Promise(resolve=>requestHandlers.push({body,resolve}));}};
+ const code=source.slice(source.indexOf('let reqEduCandidates ='),source.indexOf('// 2026-09-19: "등록 이력 목록"'))+
+  source.slice(source.indexOf('function searchReqEduTeachers()'),source.indexOf('async function pickReqEduTeacher'));
+ vm.runInNewContext(code,context);
+ context.searchReqEduTeachers();const first=timers.shift()();
+ assert.equal(JSON.stringify(requestHandlers[0].body),JSON.stringify({action:'getRoster',indexOnly:true,query:'9900000000001',dept:'청년회'}));
+ context.reqEduForm.query='가짜교사';context.searchReqEduTeachers();const second=timers.shift()();
+ requestHandlers[1].resolve({rows:[{memberId:'r_current'}]});await second;
+ requestHandlers[0].resolve({rows:[{memberId:'r_stale'}]});await first;
+ assert.equal(vm.runInNewContext('reqEduCandidates[0].memberId',context),'r_current');
+ context.reqEduForm.query=' ';context.searchReqEduTeachers();
+ assert.equal(timers.length,0);assert.equal(vm.runInNewContext('reqEduCandidates.length',context),0);
 });
 test('접속 집계는 원본처럼 탭당 한 번이며 실패도 자동 재시도하지 않는다',async()=>{
  const storage=store();let calls=0;

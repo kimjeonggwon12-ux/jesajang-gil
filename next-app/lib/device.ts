@@ -16,7 +16,7 @@ export function calendarReminders(rows:CalendarEvent[],now:number,dept:string,me
  const same=(a:string,b:string)=>a===b||(/^[0-9 -]+$/.test(a)&&/^[0-9 -]+$/.test(b)&&a.replace(/\D/g,'').replace(/^0+/,'')===b.replace(/\D/g,'').replace(/^0+/,''));
  return rows.filter(e=>e.category!=='부서'||e.dept.trim().charAt(0)===dept.trim().charAt(0)||same(e.createdBy,memberId)).filter(e=>e.startDate>=today&&e.startDate<=end).flatMap(e=>{
   const fireAt=new Date(e.startDate+'T09:00:00').getTime()-864e5,delay=fireAt-now;if(!Number.isFinite(delay)||delay<0||delay>7*864e5)return [];
-  const prefix=eventPrefix(e,'');return [{key:e.eventId||e.startDate,fireAt,title:'📅 내일 일정 있어요',body:(prefix?prefix+' ':'')+e.title+' · '+(e.place||''),url:'/calendar'+(e.eventId?'?event='+encodeURIComponent(e.eventId):'')}];
+  const prefix=eventPrefix(e,'');return [{key:e.eventId||e.startDate,fireAt,title:'📅 내일 일정 있어요',body:(prefix?prefix+' ':'')+e.title+' · '+(e.place||''),url:'/calendar'}];
  });
 }
 export const noticePreferenceKey=(id:string)=>'ts_device_notices_v1:'+id;

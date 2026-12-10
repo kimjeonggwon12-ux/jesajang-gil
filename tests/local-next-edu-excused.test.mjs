@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {seedEduReport,ER,today} from './helpers/edu-report-fixture.mjs';
 import {ids,sql,PIN,jwt} from './helpers/local-db.mjs';
 import {OWNER} from './helpers/education-fixture.mjs';
-const base='http://127.0.0.1:58434',second='RS190004',otherDay='2026-10-01';
+const base='http://127.0.0.1:58734',second='RS190004',otherDay='2026-10-01';
 const scope=()=>({kind:'목사교',date:today()});
 export function seedExcused(){
  seedEduReport();sql(`truncate edu_excused_changes restart identity;
@@ -65,7 +65,7 @@ test('잘못된 날짜/명단·중복/미확인을 거절하고 DB 직접 공개
  for(const people of [[{memberId:ids.member}],[{memberId:d.people[0].memberId},{memberId:d.people[0].memberId}],null])await deny('previewEduExcused',{...p,people},writer);
  for(const role of ['anon','authenticated']){
   const headers={authorization:'Bearer '+jwt(role),'content-type':'application/json'};
-  for(const path of ['/edu_excused_changes?select=*','/rpc/edu_excused_state','/rpc/edu_excused_apply']){const r=await fetch('http://127.0.0.1:58432'+path,{headers,...(path.includes('/rpc/')?{method:'POST',body:JSON.stringify(path.endsWith('state')?{p_kind:'목사교',p_date:today()}:{p:{}})}:{})});assert.ok(r.status>=400,path);}
+  for(const path of ['/edu_excused_changes?select=*','/rpc/edu_excused_state','/rpc/edu_excused_apply']){const r=await fetch('http://127.0.0.1:58732'+path,{headers,...(path.includes('/rpc/')?{method:'POST',body:JSON.stringify(path.endsWith('state')?{p_kind:'목사교',p_date:today()}:{p:{}})}:{})});assert.ok(r.status>=400,path);}
  }
 });
 test('1,000명 이후도 읽고 선택하며 중진 방은 지역 없는 특별 대상으로 연결한다',async()=>{

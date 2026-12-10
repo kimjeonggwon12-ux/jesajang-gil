@@ -24,7 +24,14 @@ const objectKey=(id,name)=>`room-private/${id}/${name}`;
 export const attachmentId=ref=>typeof ref==='string'&&/^room-private:[0-9a-f-]{36}$/.test(ref)?ref.slice(PREFIX.length):null;
 const ref=id=>PREFIX+id;
 async function insert(row){await run(db().from('room_attachments').insert({...row,expires_at:new Date(Date.now()+30*60000).toISOString()}));return row;}
-async function put(key,bytes,type){const r=await send(key,{method:'PUT',body:bytes,headers:{'Content-Type':type,'Cache-Control':'private, no-store'}});if(!r.ok)throw fail();}
+async function put(key, bytes, type) {
+ const response = await send(key, {
+  method: 'PUT',
+  body: bytes,
+  headers: {'Content-Type': type, 'Content-Length': String(bytes.byteLength), 'Cache-Control': 'private, no-store'},
+ });
+ if (!response.ok) throw fail();
+}
 export async function uploadRoomFile(body,actor){
  config();const name=cleanFileName(body.fileName);if(!name)throw fail();
  const id=randomUUID(),key=objectKey(id,'original.'+docExt(name)),type=DOC_TYPES[docExt(name)];

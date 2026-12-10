@@ -1,7 +1,8 @@
 'use client';
+import {mountSeason} from '../../../shared/seasonal.mjs';
 import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {readApi,SessionExpired} from '../../lib/api';
-import {clearSession,loadSession,type Session} from '../../lib/session';
+import {expireSession,loadSession,type Session} from '../../lib/session';
 import type {CalendarData} from '../../lib/calendar';
 import type {MemberAccess} from '../../lib/contracts';
 import {deviceInfo,calendarReminders,newPostAlerts,noticePreferences,noticePreferenceKey,type Device,type NoticePreferences} from '../../lib/device';
@@ -9,13 +10,14 @@ import {activeWorker,notificationOwner,syncReminders} from '../../lib/device-wor
 import {useNotices} from '../home/NoticeProvider';
 type Permission=NotificationPermission|'unsupported'|'insecure'|'loading';
 type InstallEvent=Event&{prompt:()=>Promise<void>;userChoice:Promise<{outcome:string}>};
-type DeviceContext={device:Device;permission:Permission;canInstall:boolean;installBusy:boolean;message:string;workerError:string;owner:Session|null;preferences:NoticePreferences;setPreference:(key:keyof NoticePreferences,value:boolean)=>void;install:()=>Promise<void>;allow:()=>Promise<void>;refresh:()=>void;reminderCount:number|null;reminderError:string;reminderBusy:boolean;acceptCalendar:(token:string,data:CalendarData)=>void};
+type DeviceContext={device:Device;permission:Permission;canInstall:boolean;installBusy:boolean;message:string;workerError:string;owner:Session|null;preferences:NoticePreferences;setPreference:(key:keyof NoticePreferences,value:boolean)=>void;install:()=>Promise<boolean>;allow:()=>Promise<NotificationPermission|null>;refresh:()=>void;reminderCount:number|null;reminderError:string;reminderBusy:boolean;acceptCalendar:(token:string,data:CalendarData)=>void};
 const Context=createContext<DeviceContext|null>(null);
 export function useDevice(){const context=useContext(Context);if(!context)throw Error('기기 설정 제공자가 필요합니다.');return context;}
 export function useCalendarForReminders(token:string,data:CalendarData|null){const {acceptCalendar}=useDevice();useEffect(()=>{if(data)acceptCalendar(token,data);},[token,data,acceptCalendar]);}
 export default function AppRuntime({children}:{children:ReactNode}){
  const notices=useNotices(),[owner,setOwner]=useState<Session|null>(null),[device,setDevice]=useState<Device>({ios:false,android:false,inApp:false,installed:false}),[permission,setPermission]=useState<Permission>('loading'),[preferences,setPreferences]=useState<NoticePreferences>({calendar:true,posts:true});
  const [canInstall,setCanInstall]=useState(false),[installBusy,setInstallBusy]=useState(false),[message,setMessage]=useState(''),[workerError,setWorkerError]=useState(''),[workerEpoch,setWorkerEpoch]=useState(0),[reminderCount,setReminderCount]=useState<number|null>(null),[reminderError,setReminderError]=useState(''),[reminderBusy,setReminderBusy]=useState(false);
+ useEffect(()=>{if(owner)return mountSeason(owner.account.guest===true);},[owner?.token]);
  const installEvent=useRef<InstallEvent|null>(null),installLock=useRef(false),permissionLock=useRef(false),refreshRef=useRef<(force?:boolean)=>void>(()=>{}),acceptRef=useRef<(token:string,data:CalendarData)=>void>(()=>{});
  const cache=useRef<{token:string;at:number;data:CalendarData;dept:string}|null>(null),postCounts=useRef({token:'',board:0,story:0,etc:0});
  useEffect(()=>{
@@ -39,7 +41,7 @@ export default function AppRuntime({children}:{children:ReactNode}){
   const refresh=async(force=false)=>{
    if(!valid()||running||document.hidden||(!force&&Date.now()-last<5*60e3))return;running=true;last=Date.now();setReminderBusy(true);setReminderError('');
    try{let stored=cache.current;if(force||!stored||Date.now()-stored.at>=5*60e3){const [data,access]=await Promise.all([readApi<CalendarData>('getCalendarEvents',token),readApi<MemberAccess>('checkAdmin',token)]);for(const response of [data,access])if(response.error)throw Error(response.error);if(!valid())return;stored={token,at:Date.now(),data,dept:access.roster?.dept||access.dept||''};cache.current=stored;}await apply(stored.data,stored.dept);}
-   catch(error){if(valid()){setReminderCount(null);if(error instanceof SessionExpired)clearSession();else setReminderError('일정 알림을 준비하지 못했어요. 다시 확인해 주세요.');await syncReminders('',[],valid).catch(()=>{});}}
+   catch(error){if(valid()){setReminderCount(null);if(error instanceof SessionExpired)expireSession();else setReminderError('일정 알림을 준비하지 못했어요. 다시 확인해 주세요.');await syncReminders('',[],valid).catch(()=>{});}}
    finally{running=false;if(valid())setReminderBusy(false);}
   };
   refreshRef.current=refresh;acceptRef.current=(inputToken,data)=>{if(inputToken!==token||!valid()||!cache.current)return;cache.current={...cache.current,data,at:Date.now()};void apply(data,cache.current.dept).catch(()=>{if(valid())setReminderError('바뀐 일정 알림을 준비하지 못했어요. 다시 확인해 주세요.');});};
@@ -54,8 +56,8 @@ export default function AppRuntime({children}:{children:ReactNode}){
  },[owner?.token,notices.data?.at,notices.counts?.board,notices.counts?.story,notices.counts?.etc,permission,preferences.posts]);
  const acceptCalendar=useCallback((token:string,data:CalendarData)=>acceptRef.current(token,data),[]);
  const setPreference=(key:keyof NoticePreferences,value:boolean)=>{if(!owner)return;const next={...preferences,[key]:value};try{localStorage.setItem(noticePreferenceKey(owner.account.memberId),JSON.stringify(next));setPreferences(next);setMessage('이 기기의 알림 설정을 저장했어요.');}catch{setMessage('기기에 설정을 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.');}};
- async function install(){const event=installEvent.current;if(!event||installLock.current)return;installLock.current=true;setInstallBusy(true);setMessage('');try{await event.prompt();const choice=await event.userChoice;setMessage(choice.outcome==='accepted'?'설치 요청을 보냈어요. 홈 화면에서 교사광장을 확인해 주세요.':'설치를 취소했어요. 안내에 따라 나중에 추가할 수 있어요.');}catch{setMessage('설치 창을 열지 못했어요. 아래 안내에 따라 추가해 주세요.');}finally{installEvent.current=null;installLock.current=false;setCanInstall(false);setInstallBusy(false);}}
- async function allow(){if(permission!=='default'||permissionLock.current)return;permissionLock.current=true;try{const result=await Notification.requestPermission();setPermission(result);setMessage(result==='granted'?'이 브라우저에서 알림을 허용했어요.':'알림을 허용하지 않았어요. 브라우저 설정에서 변경할 수 있어요.');}catch{setMessage('알림 권한을 확인하지 못했어요. 브라우저 설정을 확인해 주세요.');}finally{permissionLock.current=false;}}
+ async function install(){const event=installEvent.current;if(!event||installLock.current)return false;installLock.current=true;setInstallBusy(true);setMessage('');try{await event.prompt();const choice=await event.userChoice;setMessage(choice.outcome==='accepted'?'설치 요청을 보냈어요. 홈 화면에서 교사광장을 확인해 주세요.':'설치를 취소했어요. 안내에 따라 나중에 추가할 수 있어요.');return true;}catch{setMessage('설치 창을 열지 못했어요. 아래 안내에 따라 추가해 주세요.');return false;}finally{installEvent.current=null;installLock.current=false;setCanInstall(false);setInstallBusy(false);}}
+ async function allow(){if(permission!=='default'||permissionLock.current)return null;permissionLock.current=true;try{const result=await Notification.requestPermission();setPermission(result);setMessage(result==='granted'?'이 브라우저에서 알림을 허용했어요.':'알림을 허용하지 않았어요. 브라우저 설정에서 변경할 수 있어요.');return result;}catch{setMessage('알림 권한을 확인하지 못했어요. 브라우저 설정을 확인해 주세요.');return null;}finally{permissionLock.current=false;}}
  const value:DeviceContext={device,permission,canInstall,installBusy,message,workerError,owner,preferences,setPreference,install,allow,refresh:()=>refreshRef.current(true),reminderCount,reminderError,reminderBusy,acceptCalendar};
  return <Context.Provider value={value}>{children}</Context.Provider>;
 }

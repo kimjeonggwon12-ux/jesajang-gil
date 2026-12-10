@@ -22,6 +22,18 @@ export async function sendEduPart(p,to,prefix=''){
   return sendRoomText(to.chat_id,prefix+p.text);
 }
 
+const validCode = value => Number.isInteger(value) && value >= 100 && value <= 599;
+function deliveryFailure(error,stage) {
+  const httpStatus = validCode(error?.telegramStatus) ? error.telegramStatus : null;
+  const providerCode = validCode(error?.telegramCode) ? error.telegramCode : null;
+  const retryAfter = Number.isSafeInteger(error?.telegramRetryAfter) && error.telegramRetryAfter > 0 ? error.telegramRetryAfter : null;
+  const confirmedRejected = error?.rejected === true;
+  const reason = stage === 'record' ? 'sent_record_unconfirmed' : error?.telegramReceiptMissing === true ? 'receipt_unconfirmed'
+    : providerCode === 429 || httpStatus === 429 ? 'rate_limited' : confirmedRejected ? 'provider_rejected'
+      : httpStatus !== null ? 'provider_response_unconfirmed' : 'send_unconfirmed';
+  return {reason,httpStatus,providerCode,retryAfter,confirmedRejected};
+}
+
 // 메시지 전달과 DB 기록 사이에는 외부 서비스 경계가 있다. 불명확한 결과는 자동 재시도하지 않는다.
 export async function deliverEduParts(m,phase,parts,{testChat='',manual=false,prefix=''}={}){
   if(!parts.length)throw new AccessError('보낼 교육 보고가 없어요. 연결된 방과 보고 종류를 확인해 주세요.',409);
@@ -49,12 +61,15 @@ export async function deliverEduParts(m,phase,parts,{testChat='',manual=false,pr
     const chat=String(to.chat_id).split('/')[0],wait=(lastAt.get(chat)||0)+3200-Date.now();
     if(wait>0)await new Promise(resolve=>setTimeout(resolve,wait));lastAt.set(chat,Date.now());
     const pre=prefix+(testChat?`🧪 <b>[시험]</b> 실제로는 → ${esc(p.room.title||room)} (${esc(room)})\n`:'');
+    let stage='send';
     try{
       await sendEduPart(p,to,pre);
+      stage='record';
       const saved=await run(db().from('edu_delivery_log').update({status:'sent',finished_at:new Date().toISOString()}).eq('delivery_key',key).select('delivery_key'));
       if(saved.length!==1)throw Error('보고 완료 기록 없음');
       sent.push(ref);
-    }catch{
+    }catch(error){
+      console.warn('[edu-delivery] '+JSON.stringify({deliveryKey:key,phase,part:index+1,mode:manual?'manual':'auto',state:'unknown',...deliveryFailure(error,stage)}));
       await db().from('edu_delivery_log').update({status:'unknown',finished_at:new Date().toISOString()}).eq('delivery_key',key);
       failed.push({...ref,state:'확인 필요'});
     }

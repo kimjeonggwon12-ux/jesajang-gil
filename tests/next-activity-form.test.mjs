@@ -1,6 +1,6 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import vm from 'node:vm';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {stripTypeScriptTypes} from 'node:module';import vm from 'node:vm';
 import {createReportTools,ROLE_OPTIONS,activityOptionsForRoles,COOP_ACTIVITY_OPTIONS,ROLE_ACTIVITY_ALL} from '../next-app/lib/activity-report.mjs';
-import {activityPeople,activityDeliveryNotice,emptyActivity,activityPayload,applyTarget,editActivity,normalizeActivity,selectActivityItem,selectActivityRole,addLesson,removeLesson,readDrafts,writeDrafts,draftForm} from '../next-app/lib/activities.ts';
+import {activityPeople,activityDeliveryNotice,activitySaveNotice,emptyActivity,activityPayload,applyTarget,editActivity,normalizeActivity,selectActivityItem,selectActivityRole,addLesson,removeLesson,readDrafts,saveActivityDraft,removeActivityDraft,draftForm} from '../next-app/lib/activities.ts';
 import {imageSource} from '../next-app/lib/activity-photo.ts';
 const html=readFileSync(new URL('../app.html',import.meta.url),'utf8'),part=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a))),clone=x=>JSON.parse(JSON.stringify(x));
 const context={name:'가짜교사',memberId:'9900000000001',dept:'청년회',today:'2026-11-12',targets:[{targetId:'FAKE',targetName:'가짜대상',stage:'복음방',gender:'여',ageGroup:'30대',goalCohort:'2027-01',goalPlan:'가짜 계획',reportProfile:{center:'가짜센터',course:'초등',lessons:[{date:'2026-11-01',title:'첫 수업'},{date:'2026-11-02',title:'둘째 수업'},{date:'2026-11-03',title:'셋째 수업'}]}}],overview:{people:[{name:'가짜대상',feedbackCount:3}]}};
@@ -12,6 +12,36 @@ test('저장 성공과 보고방 전달 결과를 분리하고 일부 방 실패
   assert.equal(activityDeliveryNotice({[success]:true}),' 보고방에도 올렸어요.');
  }
  assert.equal(activityDeliveryNotice({reported:false}),'');
+});
+test('새 보고, 병합, 개강 목표의 완료 안내가 A와 일치하고 방 일부 실패도 알린다',()=>{
+ assert.equal(activitySaveNotice({reportError:'보고방 없음'},false),'기록을 남겼어요 ✍️ (보고방에는 못 올렸어요: 보고방 없음)');
+ assert.equal(activitySaveNotice({merged:true,repostError:'보고방 없음'},false),'같은 날·같은 과목 보고가 이미 있어 그 보고를 고쳤어요(횟수는 그대로). 수정했어요. 다만 보고방에는 못 올렸어요: 보고방 없음');
+ assert.equal(activitySaveNotice({},false,'2027-01'),'기록을 남기고 1월 개강 인도 목표로 체크했어요.');
+ assert.match(activitySaveNotice({merged:true,reposted:true,repostError:'둘째 방 제한'},false),/일부 보고방.*둘째 방 제한/);
+});
+test('활동 저장 후 대상 반영이 실패하면 원래 피드에 기록을 남기고 목표 저장이나 축하를 건너뛴다',async()=>{
+ const stageOrder=['상담2','복음방'],target={targetName:'가짜 대상',stage:'상담2'};
+ const failureMessage='기록은 남겼지만 섭외자 정보에는 반영하지 못했어요. 활동 기록은 다시 등록할 필요 없어요. 보고방에도 올렸어요 📤';
+ const submit=async(result)=>{
+  const calls=[], form={roles:['인도자'],items:['복음방'],activityItem:'복음방',targetName:target.targetName,targetStage:'복음방',goalCohort:'2027-01',todayWork:'',nextWork:'',extraTitle:'',reactionNote:'',rp:{request:''}};
+  const ctx={home:{form,targets:[target]},memberId:'9900000000001',name:'가짜 교사',
+   stageIndex:stage=>stageOrder.indexOf(stage),callApi:async({action})=>{calls.push(action);return {id:17,...result};},
+   rpPayload:()=>({}),rpReportText:()=>'',rpIsEnrolled:()=>false,rpResetForm:()=>calls.push('reset'),
+   renderActivityFormSheet:()=>{},closeSheet:()=>calls.push('close'),refreshAfterSubmit:async()=>calls.push('refresh'),
+   markNewestActivity:(_item,_name,id)=>calls.push('record '+id),renderHome:()=>calls.push('feed'),
+   toast:(message,warning)=>calls.push({message,warning}),alert:message=>calls.push({alert:message}),
+   glSaveGoal:async()=>calls.push('save goal'),erGo:()=>calls.push('open goal'),glLabel:()=>'1월 개강',
+   openStageUpModal:()=>calls.push('celebrate')};
+  await vm.runInNewContext(part('    async function submitActivityForm()', '    // Phase 4: 방금 등록한 기록')+'\nsubmitActivityForm()',ctx);
+  return calls;
+ };
+ assert.deepEqual(await submit({targetSyncPending:true,reported:true}),['submitActivity','reset','close','refresh','record 17','feed',{message:failureMessage,warning:true}]);
+ assert.equal(activitySaveNotice({targetSyncPending:true,reported:true},false,'2027-01'),failureMessage);
+ const normal=await submit({reported:true});
+ assert.deepEqual(normal.filter(x=>typeof x==='string'),['submitActivity','reset','close','refresh','record 17','save goal','open goal','celebrate']);
+ const merged=await submit({merged:true,targetSyncPending:true});
+ assert.deepEqual(merged.filter(x=>typeof x==='string'),['submitActivity','reset','close','refresh','feed']);
+ assert.match(merged.at(-1).message,/횟수는 그대로.*다시 등록할 필요 없어요/);
 });
 function legacy(){const home={targets:clone(context.targets),tierStatus:{dept:context.dept},monthlyActRes:{overview:context.overview},form:{}},ctx={App:{name:context.name,memberId:context.memberId},name:context.name,memberId:context.memberId,home,todayStr:()=>context.today};vm.createContext(ctx);vm.runInContext(part("const ROLE_OPTIONS = ['인도자'",'    const HEARTS_STAGE_MAP =')+part('    const RP_TIER =','    function rpRefreshPreview()'),ctx);return ctx;}
 test('활동 옵션·대표 항목·협력 단독/다중 역할 전환을 기존 규칙과 대조한다',()=>{
@@ -43,9 +73,96 @@ test('빈 누적 제목은 객체 문자열로 보고하지 않고 옛 문자열
  addLesson(f);assert.equal(f.rp.lessons.length,2);assert.equal(f.rp.lessons[0],'옛 제목');
  const report=activityPayload(f,context).report;assert.deepEqual(report.lessons.map(x=>x.title),['옛 제목','오늘']);assert.doesNotMatch(JSON.stringify(report),/\[object Object\]/);
 });
-test('기존 기기 임시 저장을 계정별로 읽으며 용량 부족 때 기존 사진을 지우지 않는다',()=>{
- const previous=globalThis.localStorage,values=new Map();globalThis.localStorage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value)};
- try{const f=emptyActivity(context),draft={id:'d123',at:'2026-11-12T01:00:00Z',name:'가짜',item:'복음방',form:{...f,photos:['data:image/jpeg;base64,AA==']}};writeDrafts(context.memberId,[draft]);assert.equal(readDrafts(context.memberId).length,1);assert.equal(readDrafts('9900000000002').length,0);assert.deepEqual(draftForm(draft,context).photos,draft.form.photos);const saved=values.get('ts_rp_drafts_'+context.memberId);globalThis.localStorage.setItem=()=>{throw Error('quota');};assert.throws(()=>writeDrafts(context.memberId,[]),/공간/);assert.equal(values.get('ts_rp_drafts_'+context.memberId),saved);}finally{globalThis.localStorage=previous;}
+test('기존 HTML 임시저장을 같은 계정에서 원본 키로 읽고 수정·삭제와 저장 실패를 분리한다',t=>{
+ const descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage'),values=new Map();
+ t.after(()=>{if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor);else delete globalThis.localStorage;});
+ let quota=false;
+ globalThis.localStorage={
+  get length(){return values.size;},
+  key(index){return [...values.keys()][index]??null;},
+  getItem:key=>values.get(key)??null,
+  setItem(key,value){if(quota)throw Error('quota');values.set(key,value);},
+ };
+ const id=context.memberId,legacyId='00 '+id.slice(0,5)+'-'+id.slice(5);
+ const key='ts_rp_drafts_'+id,legacyKey='ts_rp_drafts_'+legacyId,anotherKey='ts_rp_drafts_9900000099999';
+ const form={...emptyActivity(context),targetName:'가상 원본',roles:['교사'],items:['복음방'],activityItem:'복음방',photos:['data:image/jpeg;base64,AA==']};
+ const old=legacy();
+ old.App={memberId:legacyId};
+ old.localStorage=localStorage;
+ old.toast=()=>{};
+ vm.runInContext(part('    const RP_DRAFT_KEY =','    function rpDraftListHtml'),old);
+ old.rpDraftSaveNow(form);
+ assert.equal(form.draftId.length>1,true);
+ const fromA=values.get(legacyKey),legacyRow=JSON.parse(fromA)[0];
+ const sameId={...legacyRow,name:'가상 별개 기록',form:{...legacyRow.form,targetName:'가상 별개 기록'}};
+ const others=JSON.stringify([sameId]);
+ values.set(key,JSON.stringify([sameId]));
+ values.set(anotherKey,others);
+ values.set('ts_rp_drafts_owner'+id,others);
+ const beforeRead=new Map(values);
+ const rows=readDrafts(id);
+ assert.deepEqual(rows.map(d=>d.storageKey).sort(),[key,legacyKey].sort());
+ assert.deepEqual(values,beforeRead);
+ assert.deepEqual(readDrafts(legacyId),rows);
+ assert.equal(readDrafts('0000').length,0);
+ const opened=draftForm(rows.find(d=>d.storageKey===legacyKey),context);
+ assert.equal(opened.targetName,'가상 원본');
+ assert.deepEqual(opened.photos,legacyRow.form.photos);
+ opened.todayWork='가상 수정 초안';
+ const source=readFileSync(new URL('../next-app/components/activities/ActivityEditor.tsx',import.meta.url),'utf8');
+ const handlers=source.slice(source.indexOf(' function saveDraft()'),source.indexOf(' async function photos('));
+ let confirmed=false;
+ const notices=[],errors=[];
+ const ui=vm.createContext({f:opened,context,saveActivityDraft,removeActivityDraft,readDrafts,confirm:()=>confirmed,
+  setDrafts(){},setNotice:notice=>notices.push(notice),setError:error=>errors.push(error),update:change=>change(opened)});
+ vm.runInContext(stripTypeScriptTypes(handlers),ui);
+ ui.removeDraft(rows.find(d=>d.storageKey===legacyKey));
+ assert.deepEqual(values,beforeRead);
+ quota=true;
+ ui.saveDraft();
+ assert.match(errors.at(-1),/공간/);
+ assert.deepEqual(values,beforeRead);
+ assert.equal(opened.todayWork,'가상 수정 초안');
+ confirmed=true;
+ ui.removeDraft(rows.find(d=>d.storageKey===legacyKey));
+ assert.match(errors.at(-1),/공간/);
+ assert.deepEqual(values,beforeRead);
+ quota=false;
+ ui.saveDraft();
+ assert.match(notices.at(-1),/임시 저장했어요/);
+ assert.equal(JSON.parse(values.get(legacyKey))[0].form.todayWork,'가상 수정 초안');
+ assert.equal(values.get(key),beforeRead.get(key));
+ assert.equal(values.get(anotherKey),others);
+ assert.throws(()=>removeActivityDraft(id,{draftId:legacyRow.id,draftStorageKey:anotherKey}),/계정/);
+ ui.removeDraft(rows.find(d=>d.storageKey===legacyKey));
+ assert.equal(opened.draftId,null);
+ assert.deepEqual(JSON.parse(values.get(legacyKey)),[]);
+ assert.equal(values.get(key),beforeRead.get(key));
+ assert.equal(values.get(anotherKey),others);
+});
+
+test('정규화 키에 새 임시저장을 쓰며 다른 원본 키와 한도를 넘는 데이터는 그대로 둔다',t=>{
+ const descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ t.after(()=>{if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor);else delete globalThis.localStorage;});
+ const id=context.memberId,key='ts_rp_drafts_'+id,legacyKey='ts_rp_drafts_00'+id,corruptKey='ts_rp_drafts_000'+id;
+ const form={...emptyActivity(context),targetName:'가상 신규'};
+ const legacyRows=Array.from({length:30},(_,i)=>({id:'d'+i,at:'2026-11-12T01:00:00Z',name:'가짜',item:'복음방',form}));
+ const values=new Map([[legacyKey,JSON.stringify(legacyRows)],[corruptKey,'{broken']]);
+ globalThis.localStorage={get length(){return values.size;},key:index=>[...values.keys()][index]??null,getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
+ const snapshot=values.get(legacyKey);
+ const saved=saveActivityDraft('00-'+id,form);
+ assert.equal(saved.draftStorageKey,key);
+ assert.equal(readDrafts(id).length,31);
+ assert.equal(values.get(legacyKey),snapshot);
+ assert.equal(values.get(corruptKey),'{broken');
+ const old=JSON.stringify(legacyRows);
+ values.set(key,old);
+ assert.throws(()=>saveActivityDraft(id,form),/30건/);
+ assert.throws(()=>saveActivityDraft(id,{...form,draftId:'x',draftStorageKey:corruptKey}));
+ assert.equal(values.get(key),old);
+ assert.equal(values.get(legacyKey),snapshot);
+ assert.equal(values.get(corruptKey),'{broken');
+ assert.equal(readDrafts(id).length,60);
 });
 test('표시 사진은 명시된 사본만 사용하고 원본 링크·옛 주소는 바꾸지 않는다',()=>{
  const old=legacy();old.URL=URL;vm.runInContext(part('    function imageSource(','    function imageAttrs('),old);

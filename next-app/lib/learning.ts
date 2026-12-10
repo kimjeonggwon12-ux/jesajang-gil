@@ -4,7 +4,8 @@ export type Video={id:string;videoId:string;title:string;part:string;description
 export type Lesson=Video&{duration:number;pct:number;completed:boolean;lastPos:number};
 export type Lecture={lectureId:string;title:string;part:string;instructor:string;description:string;featured:boolean;hidden:boolean;lessons:Lesson[];doneCount:number;completed:boolean;started:boolean};
 export type Transcript={exists:boolean;status?:string;duration?:number;segs?:number;done?:number;summary?:string;transcript?:string;pkg?:Record<string,string>;updatedAt?:string;error?:string};
-export type RequestRow={id:string;title:string;part:string;requestDate:string;createdBy:string;status:string;mine:boolean;phone:string;videoId?:string;description?:string;note?:string};
+export type VideoMatches={same:{title:string;pending:boolean}|null;similar:{title:string;videoId:string;pending:boolean}[]};
+export type RequestRow={matches?:VideoMatches;id:string;title:string;part:string;requestDate:string;createdBy:string;status:string;mine:boolean;phone:string;videoId?:string;description?:string;note?:string};
 export type RequestComment={id:string;name:string;text:string;at:string;staff:boolean};
 export type Requests={isApprover:boolean;canRequest:boolean;wishes:RequestRow[];requests:RequestRow[];comments:Record<string,RequestComment[]>};
 export function groupCourses(rows:Course[]){const groups=new Map<string,{courseName:string;units:Course[]}>();for(const row of rows){if(!groups.has(row.courseName))groups.set(row.courseName,{courseName:row.courseName,units:[]});groups.get(row.courseName)!.units.push(row);}for(const group of groups.values())group.units.sort((a,b)=>a.order-b.order);return [...groups.values()];}

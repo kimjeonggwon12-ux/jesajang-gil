@@ -106,16 +106,14 @@ async function cohortImportTimetable(body) {
   if (body.preview) return { ok: true, items, bad };
   if (!items.length) return { error: '읽은 일정이 없어요. 예: 10/12 09:00~10:00 성구 시험', bad };
   const now = kstDateTime();
-  if (body.replace) {
-    const dates = [...new Set(items.map((x) => x.date))];
-    await run(db().from('cohort_schedule').delete().eq('cohort_id', c.cohortId).in('date', dates));
-  }
   const rows = items.map((x, i) => ({
-    item_id: newId('SC') + String(i).padStart(3, '0'), cohort_id: c.cohortId, date: x.date, start_time: x.start, end_time: x.start ? x.end : '',
+    item_id: newId('SC') + String(i).padStart(3, '0'), date: x.date, start_time: x.start, end_time: x.start ? x.end : '',
     title: clip(x.title, 80), sub: clip(x.sub, 120), kind: x.kind, created_at: now,
   }));
-  for (let i = 0; i < rows.length; i += 200) await run(db().from('cohort_schedule').insert(rows.slice(i, i + 200)));
-  return { ok: true, added: rows.length, bad };
+  const added = await run(db().rpc('cohort_import_schedule', {
+    p: { cohort_id: c.cohortId, replace: Boolean(body.replace), rows },
+  }));
+  return { ok: true, added, bad };
 }
 
 /** 하루 일정을 다른 날(들)로 복사 */

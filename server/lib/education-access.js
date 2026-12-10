@@ -1,8 +1,9 @@
+import {privatePolicyIds} from './private-policy.js';
 // 교육 권한은 현재 관리자 자격 + 과정/모임별 명시 위임으로 판단한다.
 // 담당자 이름·전화, 과정 생성자, 텔레그램 방 관리자 여부는 권한 근거가 아니다.
 import { db, run } from './db.js';
 import { requireActor, AccessError } from './request-context.js';
-import { isAdmin, isOwner } from '../actions/roster.js';
+import { activeEducationGrants, isAdmin, isOwner } from '../actions/roster.js';
 
 export const EDUCATION_TASKS = Object.freeze({ settings: '과정 설정', members: '교육생', schedule: '일정표', attendance: '출석', assignments: '과제', exams: '시험·점수', reports: '자료 다운로드·집계 전달' });
 export const educationTasksForScope = type => type === 'cohort' ? EDUCATION_TASKS : type === 'series' ? {attendance:EDUCATION_TASKS.attendance,reports:EDUCATION_TASKS.reports,members:'교육 재적',settings:'집계 기준'} : {attendance:EDUCATION_TASKS.attendance,reports:EDUCATION_TASKS.reports};
@@ -11,10 +12,26 @@ export const requireEducationOwner = () => {
   if (!isOwner(actor.nid)) throw new AccessError('앱 관리자만 담당자를 지정하거나 새 교육을 만들 수 있어요.');
   return actor;
 };
+// 11/30(총무님 지시): 새 교육(날짜 모임·정기 교육) 만들기를 맡은 관리자. 만든 교육은 그 사람에게 출석·보고 권한이 자동 위임된다.
+// 담당자 지정·과정(cohort) 생성·연결은 계속 앱 관리자만 한다.
+const EDUCATION_CREATOR_NIDS = new Set(privatePolicyIds('educationCreatorNids'));
+const plainNid = nid => String(nid || '').replace(/\D/g, '').replace(/^0+/, '');
+export const isEducationCreator = nid => isOwner(nid) || EDUCATION_CREATOR_NIDS.has(plainNid(nid));
+export const requireEducationCreator = () => {
+  const actor = requireActor();
+  if (!isEducationCreator(actor.nid)) throw new AccessError('새 교육은 앱 관리자나 지정된 담당자만 만들 수 있어요.');
+  return actor;
+};
+/** 지정 담당자가 새로 만든 교육을 계속 관리할 수 있게 출석·보고 권한을 준다(앱 관리자는 이미 전부라 넘어간다). */
+export async function grantCreatedEducation(type, id, actor = requireActor()) {
+  if (isOwner(actor.nid)) return;
+  const nid = plainNid(actor.nid);
+  await run(db().from('education_delegations').upsert({ scope_type: type, scope_id: id, nid, permissions: ['attendance', 'reports'], revoked: false, actor_nid: nid, updated_at: new Date().toISOString() }, { onConflict: 'scope_type,scope_id,nid' }));
+}
 export async function educationGrants(actor = requireActor()) {
   if (isOwner(actor.nid)) return null;
   if (!(await isAdmin(actor.nid))) return [];
-  return run(db().from('education_delegations').select('scope_type, scope_id, permissions').eq('nid', actor.nid).eq('revoked', false));
+  return activeEducationGrants(actor.nid);
 }
 export const permits = (grants, type, id, task) => grants === null || grants.some(g => g.scope_type === type && g.scope_id === id && (task === 'view' ? g.permissions.length : g.permissions.includes(task)));
 export async function requireEducationScope(type, id, task, actor = requireActor()) {

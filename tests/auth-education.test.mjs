@@ -13,6 +13,7 @@ const {handleAttendUpdate}=await import('../server/actions/cohort-bot.js');
 const {pinVersion}=await import('../server/lib/auth.js');
 const {withActor}=await import('../server/lib/request-context.js');
 const {default:cohorts}=await import('../server/actions/cohorts.js');
+const {default:roster}=await import('../server/actions/roster.js');
 const {default:schedule}=await import('../server/actions/cohort-schedule.js');
 const {cohortTick}=await import('../server/actions/cohort-tick.js');
 const {kstDate}=await import('../server/lib/util.js');
@@ -61,6 +62,22 @@ test('과정·일정 액션 전부는 위임 없는 관리자 요청을 거절�
       await assert.rejects(()=>fn({cohortId:A,cohort:{cohortId:A},assignmentId:'AS990001'}),e=>e.status===403,name);
     }
   });
+});
+test('교육 관리 메뉴는 앱 책임자 또는 과정에 위임받은 관리자에게만 보인다',async()=>{
+  const coursePermission=async memberId=>(await roster.checkAdmin({memberId})).permissions.canManageCourses;
+  assert.equal(await coursePermission(E),true);
+  const grant=fake.rows.education_delegations[0];
+  grant.scope_type='series';
+  assert.equal(await coursePermission(E),false);
+  grant.scope_type='cohort';
+  grant.revoked=true;
+  assert.equal(await coursePermission(E),false);
+  grant.revoked=false;
+  fake.rows.admins=[];
+  assert.equal(await coursePermission(E),false);
+  process.env.TEACHERSQUARE_SYSTEM_OWNER_ID=M;
+  try { assert.equal(await coursePermission(M),true); }
+  finally { delete process.env.TEACHERSQUARE_SYSTEM_OWNER_ID; }
 });
 test('기존 교육생은 관리자 연결 없이 이름으로 과제를 제출하고 다음 제출도 이어간다',async()=>{
   fake.rows.cohort_assignments.push({assignment_id:'AS990001',cohort_id:A,title:'가짜과제',repeat:'한번',status:'열림',guide:''});

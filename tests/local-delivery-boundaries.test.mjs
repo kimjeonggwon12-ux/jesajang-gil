@@ -85,15 +85,20 @@ test('마감 글 성공 후 엑셀 전송 실패도 미완료로 보존한다',a
  assert.equal(sql(`select status from attend_meetings where meeting_id='${FREE}'`),'닫힘');const n=calls.length;await attendance.attAutoSummary({key:process.env.TEACHERSQUARE_CRON_KEY});assert.equal(calls.length,n);
 });
 test('일반 지역 출석 보고는 방별 실패를 구분하고 성공 방을 다시 보내지 않는다',async()=>{
- await general('가짜 일반 교육');sql(`update attend_records set meeting_id='${FREE}',dept='청년회',at='${day} 10:00:00' where meeting_id='${MA}';insert into report_rooms(dept,chat_id,title,active) values('청년회/01지역','-990301','가짜 지역',true),('청년회#총합','-990302','가짜 총합',true);`);
+ await general('가짜 장년회 교육');
+ sql(`update attend_meetings set org='장년' where meeting_id='${FREE}';
+   update teachers set dept='장년회',region='01지역' where nid='${ids.member}';
+   update attend_records set meeting_id='${FREE}',dept='장년회',at='${day} 10:00:00' where meeting_id='${MA}';
+   insert into report_rooms(dept,chat_id,title,active) values('장년회/01지역','-990301','가짜 지역',true),('장년회#총합','-990302','가짜 총합',true);`);
  const m=await findMeeting(FREE,{fresh:true});setFault(c=>c.chat==='-990301'?'reject':'');const failures=[];
  await postRoomAttendance(m,'최종','',failures);assert.ok(calls.length>0);assert.ok(failures.length>0);
- assert.equal(sql("select count(*) from cohort_summary_log where ref_id like '청년회/01지역|%'"),'0');const n=calls.length;await postRoomAttendance(m,'최종','',[]);assert.equal(calls.length,n);
+ assert.ok(calls.some(call=>call.chat==='-990301')&&calls.some(call=>call.chat==='-990302'));
+ assert.equal(sql("select count(*) from cohort_summary_log where ref_id like '장년회/01지역|%'"),'0');const n=calls.length;await postRoomAttendance(m,'최종','',[]);assert.equal(calls.length,n);
 });
 test('수신 기록의 익명/로그인 직접 조회·쓰기를 차단한다',async()=>{
  for(const role of ['anon','authenticated']){
   const headers={Authorization:'Bearer '+jwt(role),'content-type':'application/json'};
-  for(const method of ['GET','POST']){const r=await fetch('http://127.0.0.1:58433/rest/v1/telegram_update_receipts',{method,headers,...(method==='POST'?{body:JSON.stringify({bot_key:'fake',update_id:1,payload_hash:'a'.repeat(64),status:'done'})}:{})});assert.equal(r.status,role==='anon'?401:403);}
+  for(const method of ['GET','POST']){const r=await fetch('http://127.0.0.1:58733/rest/v1/telegram_update_receipts',{method,headers,...(method==='POST'?{body:JSON.stringify({bot_key:'fake',update_id:1,payload_hash:'a'.repeat(64),status:'done'})}:{})});assert.equal(r.status,role==='anon'?401:403);}
  }
  assert.equal(sql("select relrowsecurity from pg_class where oid='public.telegram_update_receipts'::regclass"),'t');
 });

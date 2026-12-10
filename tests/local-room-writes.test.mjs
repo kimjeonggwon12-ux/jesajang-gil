@@ -105,15 +105,15 @@ test('방 삭제는 활동·상담을 보존하며 과거 요청/미완료 첨�
  assert.equal((await request('getTargetRoom')).messages.length,0);assert.equal((await request('sendRoomMessage',{text:'새 방 메시지'})).ok,true);
 });
 test('익명/일반 키로 관리 확정 함수를 직접 실행하지 못한다',async()=>{
- for(const role of ['anon','authenticated']){const r=await fetch('http://127.0.0.1:58432/rpc/room_membership_apply',{method:'POST',headers:{Authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify({p:{}})});assert.ok([401,403,404].includes(r.status),role+':'+r.status);}
+ for(const role of ['anon','authenticated']){const r=await fetch('http://127.0.0.1:58732/rpc/room_membership_apply',{method:'POST',headers:{Authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify({p:{}})});assert.ok([401,403,404].includes(r.status),role+':'+r.status);}
 });
 
 test('새 글 없는 반복 조회는 읽음 DB 쓰기나 확정 RPC를 만들지 않는다',async()=>{
  assert.equal((await request('getTargetRoom')).ok,true);
  const before=sql(`select xmin::text from target_room_members where nid='${ids.member}'`);
- await fetch('http://127.0.0.1:58433/__local_metrics',{method:'POST'});
+ await fetch('http://127.0.0.1:58733/__local_metrics',{method:'POST'});
  for(let i=0;i<3;i++){const r=await request('getTargetRoom',{afterId:350});assert.equal(r.ok,true);assert.deepEqual(r.messages,[]);}
  assert.equal(sql(`select xmin::text from target_room_members where nid='${ids.member}'`),before);
- const stats=await(await fetch('http://127.0.0.1:58433/__local_metrics')).json();
+ const stats=await(await fetch('http://127.0.0.1:58733/__local_metrics')).json();
  assert.equal(stats.db['POST /rpc/room_membership_apply'],undefined);assert.equal(stats.db['POST /rpc/room_access_revision'],undefined);
 });

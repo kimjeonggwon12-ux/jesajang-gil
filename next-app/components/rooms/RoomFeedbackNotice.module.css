@@ -1,0 +1,66 @@
+.symbol, .title, .message {
+  text-align: center;
+}
+
+.symbol {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.title {
+  margin: 8px 0 4px;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.5;
+}
+
+.message {
+  margin: 0 0 14px;
+  color: #6b7280;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.room {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 13px 12px;
+  margin-bottom: 8px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ff5a36, #ff8a00);
+  color: white;
+  text-align: left;
+  cursor: pointer;
+}
+
+.room b {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.room b span {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.room small {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.room i {
+  flex-shrink: 0;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: white;
+  color: #e8430f;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 900;
+}

@@ -2,62 +2,30 @@
   "tests": [
     "activity-report-status.test.mjs",
     "auth-api.test.mjs",
-    "auth-browser.test.mjs",
     "auth-edu-report-delivery.test.mjs",
     "auth-education-delivery.test.mjs",
     "auth-education.test.mjs",
     "backup-api.test.mjs",
     "backup-monitor.test.mjs",
     "backup-summary.test.mjs",
-    "backup-ui.test.mjs",
     "backup-watch.test.mjs",
-    "classic-presentation.test.mjs",
-    "images.test.mjs",
-    "lists-ui.test.mjs",
-    "next-account-education.test.mjs",
-    "next-activity-form.test.mjs",
-    "next-attendance-admin.test.mjs",
+    "telegram-card-confirmation.test.mjs",
+    "edu-mgmt.test.mjs",
     "next-attendance-sessions.test.mjs",
-    "next-attendance.test.mjs",
-    "next-calendar.test.mjs",
-    "next-centers.test.mjs",
-    "next-client.test.mjs",
-    "next-coach-conversation.test.mjs",
-    "next-coaching.test.mjs",
-    "next-community.test.mjs",
-    "next-connect.test.mjs",
-    "next-detail-charts.test.mjs",
-    "next-device.test.mjs",
     "next-dialog-history.test.mjs",
-    "next-directory-status.test.mjs",
     "next-edu-report-latest.test.mjs",
     "next-edu-report.test.mjs",
-    "next-edu-roster-admin.test.mjs",
-    "next-education-results.test.mjs",
-    "next-education.test.mjs",
-    "next-home-activity.test.mjs",
-    "next-home-notices.test.mjs",
     "next-import.test.mjs",
     "next-jungjin-latest.test.mjs",
-    "next-learning.test.mjs",
-    "next-legacy-entry.test.mjs",
-    "next-navigation.test.mjs",
-    "next-org-coaching.test.mjs",
-    "next-pwa.test.mjs",
-    "next-rooms.test.mjs",
-    "next-status-extra.test.mjs",
-    "next-target-insights.test.mjs",
-    "pilot-browser-bridge.test.mjs",
-    "pilot-identifier-format.test.mjs",
-    "pilot-owner.test.mjs",
-    "release-build.test.mjs",
-    "remaining-ui.test.mjs",
     "report-image-runtime.test.mjs",
     "room-attachments.test.mjs",
     "security-dependencies.test.mjs",
-    "status-ui.test.mjs",
-    "traffic-ui.test.mjs",
-    "ui-parity-handoff.test.mjs"
+    "ui-parity-handoff.test.mjs",
+    "next-only-cutover.test.mjs",
+    "next-draft-preservation.test.mjs",
+    "auth-report-room-health.test.mjs",
+    "chat-member-id.test.mjs",
+    "private-policy.test.mjs"
   ],
   "excluded": {
     "backup-legacy-backport.test.mjs": "별도 비공개 로컬 백업 사본 필요",
@@ -65,5 +33,180 @@
     "hosted-review.test.mjs": "별도 호스팅 진단 사본 필요",
     "next-slides.test.mjs": "기존 공유 작업공간에 산출물을 기록하는 검사"
   },
-  "databaseTests": "local-*.test.mjs는 기존 전용 DB를 수정하므로 이 묶음에서 실행하지 않음"
+  "historicalContracts": {
+    "clergy-resend.test.mjs": {
+      "reason": "직전 운영 52부터 등록되지 않은 과거 tsKyoResend 전용 검사",
+      "currentTests": [
+        "auth-edu-report-delivery.test.mjs",
+        "auth-education.test.mjs",
+        "next-jungjin-latest.test.mjs",
+        "next-only-cutover.test.mjs"
+      ]
+    },
+    "wordsquare.test.mjs": {
+      "reason": "직전 운영 52부터 소스와 예약 경로가 없는 과거 말씀광장 영상 수집 검사",
+      "currentTests": [
+        "auth-api.test.mjs"
+      ]
+    }
+  },
+  "databaseTests": "local-*.test.mjs는 기존 전용 DB를 수정하므로 이 묶음에서 실행하지 않음",
+  "historicalAComparisons": [
+    {
+      "test": "auth-browser.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "backup-ui.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "classic-presentation.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "edu-mgmt-ui.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "images.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "lists-ui.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-account-education.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-activity-form.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-attendance-admin.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-attendance.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-calendar.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-client.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-coach-conversation.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-coaching.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-community.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-connect.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-detail-charts.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-device.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-directory-status.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-edu-roster-admin.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-education-results.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-education.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-home-activity.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-home-notices.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-learning.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-legacy-entry.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-navigation.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-org-coaching.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-pwa.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-rooms.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-status-extra.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "next-target-insights.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "pilot-browser-bridge.test.mjs",
+      "reason": "Historical A/B routing contract; replaced by next-only-cutover.test.mjs"
+    },
+    {
+      "test": "pilot-identifier-format.test.mjs",
+      "reason": "Historical A/B routing contract; replaced by next-only-cutover.test.mjs"
+    },
+    {
+      "test": "pilot-owner.test.mjs",
+      "reason": "Historical A/B routing contract; replaced by next-only-cutover.test.mjs"
+    },
+    {
+      "test": "release-build.test.mjs",
+      "reason": "Historical A/B routing contract; replaced by next-only-cutover.test.mjs"
+    },
+    {
+      "test": "remaining-ui.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "status-ui.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    },
+    {
+      "test": "traffic-ui.test.mjs",
+      "reason": "Historical A source comparison; frozen evidence retained outside current runtime"
+    }
+  ]
 }

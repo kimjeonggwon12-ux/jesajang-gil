@@ -5,6 +5,26 @@ const ACTIVITY_PALETTE=['#4f46e5','#0ea5e9','#059669','#d97706','#dc2626','#7c3a
 export const wholePercent=(count:number,total:number)=>total>0?Math.round(count/total*100):0;
 export const regionLabel=(dept:string,region:string)=>region||(dept==='교역자'?'전체':dept||'전체');
 export type PercentChartData={labels:string[];datasets:{label:string;backgroundColor:string;data:number[]}[]};
+export const classicPercentChartHeight=(regions:number)=>Math.max(200,regions*30+40);
+export function classicPercentChartConfig(data:PercentChartData,stacked:boolean){
+ const percentTick=(value:number|string)=>value+'%';
+ const weightedFont={size:14,weight:'bold'};
+ return {
+  type:'bar' as const,
+  data,
+  options:{
+   indexAxis:'y' as const,responsive:true,maintainAspectRatio:false,
+   plugins:{legend:{position:'bottom' as const,labels:stacked?{boxWidth:12,font:weightedFont}:{boxWidth:10,font:{size:10}}}},
+   scales:stacked?{
+    x:{stacked:true,beginAtZero:true,max:100,ticks:{callback:percentTick,font:weightedFont}},
+    y:{stacked:true,ticks:{font:weightedFont}},
+   }:{
+    x:{beginAtZero:true,max:100,ticks:{callback:percentTick}},y:{},
+   },
+  },
+ };
+}
+
 export function tierChart(dept:string,rows:RegionSummary[]):PercentChartData{
  return {labels:rows.map(row=>regionLabel(dept,row.region)),datasets:TIER_ORDER.map(tier=>({label:tier,backgroundColor:TIER_COLORS[tier],data:rows.map(row=>wholePercent(row.tierCounts[tier]||0,row.totalTeachers))}))};
 }

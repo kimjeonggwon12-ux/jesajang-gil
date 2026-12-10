@@ -8,7 +8,7 @@ import {buildCronCutoverSql} from '../tools/build-cron-cutover-plan.mjs';
 const db='jesajang_schedule_rehearsal_20261114_v2';
 function sql(input,database=db){
   assert.ok([db,'postgres'].includes(database));
-  return execFileSync('/opt/homebrew/bin/psql',['-h','/tmp/jesajang-auth-pg-socket','-p','58431','-U','postgres','-d',database,'-qAt','-v','ON_ERROR_STOP=1'],{input:"set cron.timezone='GMT';\n"+input,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim();
+  return execFileSync('/opt/homebrew/bin/psql',['-h','127.0.0.1','-p','58731','-U','postgres','-d',database,'-qAt','-v','ON_ERROR_STOP=1'],{input:"set cron.timezone='GMT';\n"+input,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim();
 }
 const snapshot={projectRef:'rbpqfpfuvlllaqidtdjg',currentDatabase:db,queryRole:'postgres',schedulerTimezone:'GMT',rowSecurityActive:false,jobs:Array.from({length:6},(_,i)=>({jobid:i+1,jobname:`fake-job-${i+1}`,schedule:'*/5 * * * *',command_fingerprint:createHash('md5').update(`select ${i+1}`).digest('hex'),active:i!==5,database:'postgres',username:'postgres',nodename:'localhost',nodeport:5432}))};
 const contents=()=>sql('select jsonb_agg(to_jsonb(j) order by jobid) from cron.job j');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {writeFileSync,mkdirSync} from 'node:fs';
 import {ids,api,login,sql,jwt} from './helpers/local-db.mjs';
 import {seedAggregates} from './helpers/aggregates-fixture.mjs';
-process.env.SUPABASE_URL='http://127.0.0.1:58433';
+process.env.SUPABASE_URL='http://127.0.0.1:58733';
 process.env.SUPABASE_SERVICE_ROLE_KEY=jwt('service_role');
 const {legacyTeacherReport}=await import('./helpers/legacy-teacher-report.mjs');
 const {teacherListReportAt}=await import('../server/actions/tiers.js');
@@ -11,7 +11,7 @@ const {forgetRoster}=await import('../server/actions/roster.js');
 const dir='../artifacts/db-aggregates-20261112';mkdirSync(dir,{recursive:true});
 let token,legacy,overview;
 const bytes=x=>Buffer.byteLength(JSON.stringify(x));
-const metric=async reset=>(await fetch('http://127.0.0.1:58433/__local_metrics',{method:reset?'POST':'GET'})).json();
+const metric=async reset=>(await fetch('http://127.0.0.1:58733/__local_metrics',{method:reset?'POST':'GET'})).json();
 const totalDb=m=>Object.values(m.db).reduce((s,x)=>s+x.bytes,0);
 before(async()=>{seedAggregates();token=(await login()).body.token;assert.ok(token);});
 test('전체 명단은 월말·윤년·1년 심사·미래 기록·이름 보정·신청·사례 순위까지 기존 계산과 같다',async()=>{

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {seedCoaching} from './helpers/coaching-fixture.mjs';
 import {ids,PIN,sql} from './helpers/local-db.mjs';
-const next='http://127.0.0.1:58434',legacy='http://127.0.0.1:58433';
+const next='http://127.0.0.1:58734',legacy='http://127.0.0.1:58733';
 async function api(action,body={},token,base=next){const r=await fetch(base+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return{status:r.status,body:await r.json()};}
 async function ok(action,body={},token,base=next){const r=await api(action,body,token,base);assert.equal(r.status,200,action);assert.equal(r.body.error,undefined,action+': '+r.body.error);return r.body;}
 let member,admin;before(async()=>{seedCoaching();sql(`update feedbacks set handler_answer='가짜 과거 답변',answered_at=submitted_at+interval '2 hours' where status='완료';

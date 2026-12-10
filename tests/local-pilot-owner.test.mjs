@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 const origin='http://127.0.0.1:58444',ids={owner:'9900000000990',a:'9900000000991',b:'9900000000992',admin:'9900000000993'},tokens={};
 const names={owner:'가짜운영자',a:'가짜기존사용자',b:'가짜신규사용자',admin:'가짜시범관리자'};
-function sql(q){return execFileSync('/opt/homebrew/bin/psql',['-h','/tmp/jesajang-auth-pg-socket','-p','58431','-U','postgres','-d','jesajang_pilot_20261114','-qAt','-v','ON_ERROR_STOP=1','-c',q],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();}
+function sql(q){return execFileSync('/opt/homebrew/bin/psql',['-h','127.0.0.1','-p','58731','-U','postgres','-d','jesajang_pilot_20261114','-qAt','-v','ON_ERROR_STOP=1','-c',q],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();}
 async function api(action,body={},who='owner'){const r=await fetch(origin+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,_tk:tokens[who]||''})});return {status:r.status,body:await r.json()};}
 async function state(){return (await api('getPilotAdmin',{query:'가짜시범부서'})).body;}
 async function change(operation,targetIds=[]){const s=await state();return api('savePilotAdmin',{operation,targetIds,expectedVersion:s.policy.version,reason:'책임자와 관리자 분리 검증',confirmed:true});}

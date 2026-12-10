@@ -12,13 +12,7 @@
       "includeFiles": "server/assets/**"
     }
   },
-  "redirects": [
-    {
-      "source": "/",
-      "destination": "/app.html",
-      "permanent": false
-    }
-  ],
+  "redirects": [],
   "headers": [
     {
       "source": "/(.*)",

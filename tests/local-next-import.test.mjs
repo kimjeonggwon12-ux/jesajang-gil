@@ -9,7 +9,7 @@ import {ids,PIN,sql,jwt,quote} from './helpers/local-db.mjs';
 import {seedImport,teacherState,comparable,activitySheet} from './helpers/import-fixture.mjs';
 import {OWNER} from './helpers/education-fixture.mjs';
 import {defaultKeepIds} from '../next-app/lib/roster-import.ts';
-const base='http://127.0.0.1:58434';
+const base='http://127.0.0.1:58734';
 async function api(action,body={},token){const r=await fetch(base+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return {status:r.status,body:await r.json()};}
 const login=async(id,name,dept='청년회')=>(await api('verifyLogin',{memberId:id,name,dept,pin:PIN})).body.token;
 let fixture,teacher,education,evangel;
@@ -27,7 +27,7 @@ test('전도 담당자의 기존 가져오기 계산·명단·등급 이력·관
  const keepIds=fixture.before.slice(fixture.rows.length).filter(row=>row.position).map(row=>row.member_id),renameIds=[fixture.rows[40].memberId];
  const check=(await preview({keepIds,renameIds})).body;
  // 이전 커밋의 계산을 같은 가짜 자료에 실행해 실제 저장되는 전체 열을 비교한다.
- const original=execFileSync('git',['show','4b8233f:server/actions/roster-import.js'],{encoding:'utf8',stdio:['ignore','pipe','pipe']});
+ const original=execFileSync('git',['-C','/Users/guh98/Desktop/개발/도마 바이브/jesajang-gil-ab-integrated-20261120','show','4b8233f:server/actions/roster-import.js'],{encoding:'utf8',stdio:['ignore','pipe','pipe']});
  const normId=value=>String(value||'').replace(/\D/g,'').replace(/^0+/,'')||'0';
  const admins=JSON.parse(sql("select coalesce(json_agg(a),'[]') from admins a"));
  const query=table=>({table,select(){return this;},order(){return this;}});
@@ -42,7 +42,7 @@ test('전도 담당자의 기존 가져오기 계산·명단·등급 이력·관
  const actual=comparable(teacherState()),expectedRows=JSON.parse(JSON.stringify(comparable([...expected.values()])));assert.equal(actual.length,expectedRows.length);actual.forEach((row,index)=>assert.deepEqual(row,expectedRows[index]));
  assert.equal(Number(sql("select count(*) from tier_history where reason='가짜 Next 이관 검증 반영'"))-historyBefore,previous.upserts.filter(row=>row._history).length);
  assert.equal(JSON.parse(sql('select after from roster_changes where kind=\'엑셀 반영\' order by id desc limit 1'))['이름 변경'],1);
- const env={PATH:process.env.PATH,SUPABASE_URL:'http://127.0.0.1:58433',SUPABASE_SERVICE_ROLE_KEY:jwt('service_role')};
+ const env={PATH:process.env.PATH,SUPABASE_URL:'http://127.0.0.1:58733',SUPABASE_SERVICE_ROLE_KEY:jwt('service_role')};
  execFileSync(process.execPath,['tools/restore-roster-snapshot.mjs',String(result.snapshotId)],{env,stdio:['ignore','pipe','pipe']});
  assert.deepEqual(comparable(teacherState()),comparable(fixture.before));
  assert.equal(sql("select actor_name from roster_changes order by id desc limit 1"),'복구 도구');
@@ -80,7 +80,7 @@ test('변경 기록 저장 실패 시 명단·스냅샷·등급 이력까지 모
 });
 test('가져오기 DB 함수는 서비스 역할만 실행하며 공개 역할은 직접 호출할 수 없다',async()=>{
  for(const role of ['anon','authenticated'])for(const fn of ['roster_import_state','roster_apply_reviewed']){
-  const response=await fetch('http://127.0.0.1:58432/rpc/'+fn,{method:'POST',headers:{authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify(fn==='roster_apply_reviewed'?{p:{}}:{})});assert.ok([401,403].includes(response.status));
+  const response=await fetch('http://127.0.0.1:58732/rpc/'+fn,{method:'POST',headers:{authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify(fn==='roster_apply_reviewed'?{p:{}}:{})});assert.ok([401,403].includes(response.status));
  }
  assert.equal(sql("select count(*) from pg_proc where proname in ('roster_import_state','roster_apply_reviewed') and prosecdef"),'0');
 });
@@ -99,7 +99,7 @@ test('전체 백업은 가짜 비공개 저장소에 생성하고 서명 링크�
  sql(`insert into teachers(member_id,name,dept,region)values('${OWNER}','테스트앱관리','청년회','1지역');insert into member_pins(nid,pin_hash,salt,ver)select '${OWNER}',pin_hash,salt,'backup-owner' from member_pins where nid='${ids.member}';`);
  const owner=await login(OWNER,'테스트앱관리'),backupTeachers=teacherState();assert.ok(owner);
  assert.equal((await api('checkAdmin',{},owner)).body.permissions.canManageBackup,true);assert.equal((await api('checkAdmin',{},education)).body.permissions.canManageBackup,false);
- const made=(await api('createBackup',{},owner)).body;assert.equal(made.ok,true);assert.ok(made.tables>=69);assert.match(made.url,/^http:\/\/127\.0\.0\.1:58433\/storage\/v1\/object\/sign\/backups\//);
+ const made=(await api('createBackup',{},owner)).body;assert.equal(made.ok,true);assert.ok(made.tables>=69);assert.match(made.url,/^http:\/\/127\.0\.0\.1:58733\/storage\/v1\/object\/sign\/backups\//);
  const response=await fetch(made.url);assert.equal(response.status,200);const backup=JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer())));
  assert.equal(backup.counts.teachers,backupTeachers.length);assert.deepEqual(comparable(backup.data.teachers),comparable(backupTeachers));assert.ok(backup.data.member_pins.length>0);
  for(const table of ['edu_roster','edu_roster_policy','edu_delivery_log']){assert.ok(Array.isArray(backup.data[table]));assert.equal(backup.counts[table],Number(sql('select count(*) from '+table)));}

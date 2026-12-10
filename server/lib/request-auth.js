@@ -1,9 +1,10 @@
 import { timingSafeEqual } from 'node:crypto';
-import { tokenInfo, pinVersion, PUBLIC_ACTIONS, GUEST_ACTIONS, CRON_ACTIONS } from './auth.js';
+import { tokenInfo, pinVersion, PUBLIC_ACTIONS, GUEST_ACTIONS, EDUCATION_ONLY_ACTIONS, CRON_ACTIONS } from './auth.js';
 import { pinRow } from '../actions/pins.js';
 import { memberRoles } from '../actions/roster.js';
 import { normId } from './util.js';
 import { AccessError } from './request-context.js';
+import { educationOnlyRows } from './education-only.js';
 
 // 이 기능들의 memberId/name은 작업자가 아니라 조회·변경 대상이다.
 const TARGET_MEMBER_ACTIONS = new Set([
@@ -19,10 +20,14 @@ function cronMatches(value) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-async function actorFromToken(token) {
-  const who = tokenInfo(token);
+async function actorFromToken(who) {
   if (!who) return null;
   if (who.guest) return { ...who, memberId: who.nid };
+  if (who.eduOnly) {
+    if (process.env.EDU_MGMT_ENABLED !== '1') return null;
+    const [row] = await educationOnlyRows(who.nid);
+    return row ? { ...who, memberId: row.member_id, name: row.name } : null;
+  }
   const [roles, pin] = await Promise.all([memberRoles(who.nid), pinRow(who.nid)]);
   if (!pin?.pin_hash || (!roles.teacher && !roles.admins.length) || who.pinVersion !== pinVersion(pin)) return null;
   const row = roles.teacher || roles.admins[0];
@@ -48,11 +53,15 @@ export async function authenticateRequest(action, input) {
   }
   if (PUBLIC_ACTIONS.has(action)) {
     // QR 제출은 로그인 없이 유지한다. 기존 기록 열람은 별도로 본인 세션을 확인한다.
-    const actor = token ? await actorFromToken(token) : null;
+    const who = tokenInfo(token);
+    const actor = who?.eduOnly ? null : await actorFromToken(who);
     return { actor, body };
   }
-  const actor = await actorFromToken(token);
+  const actor = await actorFromToken(tokenInfo(token));
   if (!actor) throw new AccessError('로그인이 만료됐어요. 다시 들어와 주세요.', 401);
+  if (actor.eduOnly && !EDUCATION_ONLY_ACTIONS.has(action)) {
+    throw new AccessError('사명자 전용 입장에서는 본인의 공무 결석 보고만 이용할 수 있어요.');
+  }
   if (actor.guest) {
     if (!GUEST_ACTIONS.has(action)) throw new AccessError('손님은 초대받은 대화방만 사용할 수 있어요.');
     if (!['listMyRooms', 'joinRoomByCode'].includes(action) && body.targetId !== actor.roomId) {

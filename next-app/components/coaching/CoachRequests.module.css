@@ -1,0 +1,134 @@
+.requests {
+  padding: 0;
+}
+
+.hint {
+  margin: 0 0 0.375rem;
+  color: var(--color-text-sub);
+  font-size: 0.75rem;
+}
+
+.log {
+  min-height: 7rem;
+  max-height: 55vh;
+  padding: 0.75rem;
+  overflow: auto;
+  border-radius: 0.875rem;
+  background: var(--color-bg, #f7f8f8);
+  box-shadow: 0 1px 4px #0001;
+}
+
+.empty {
+  padding: 1.25rem 0;
+  text-align: center;
+  color: var(--color-text-sub);
+  font-size: 0.8125rem;
+}
+
+.request {
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.reply {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.375rem 0 0.875rem;
+}
+
+.reply > div {
+  min-width: 0;
+  max-width: 78%;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: #fce7f3;
+  font-size: 0.875rem;
+}
+
+.mine,
+.answer {
+  width: fit-content;
+  padding: 0.5rem 0.75rem;
+  border-radius: 1.125rem;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mine {
+  max-width: 78%;
+  background: var(--color-primary);
+  color: white;
+}
+
+.answer {
+  background: white;
+  border: 1px solid var(--color-border, #e4e7e7);
+}
+
+.time {
+  display: block;
+  margin: 0.15rem 0.25rem;
+  color: var(--color-text-sub);
+  font-size: 0.6875rem;
+}
+
+.compose {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border, #e4e7e7);
+}
+
+.compose textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  max-height: 6rem;
+  padding: 0.625rem 1rem;
+  border-radius: 1.375rem;
+  font-size: 0.875rem;
+  resize: vertical;
+}
+
+.compose button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: var(--color-primary);
+  color: white;
+  font-size: 1.125rem;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.inbox {min-width:0}
+.identity {margin:0 0 12px; font-size:12px; line-height:16px; color:#9ca3af}
+.segments {display:flex; gap:8px; margin:0 0 16px}
+.segments button {flex:1; min-height:32px; line-height:16px; padding:8px; border:0; border-radius:8px; background:#f3f4f6; color:#6b7280; font-size:12px; font-weight:700}
+.segments button[aria-pressed=true] {background:#e11d48; color:white}
+.segments span {border-radius:12px; padding:0 6px; margin-left:4px; background:white; color:#be123c}
+.ticket {min-width:0; margin:0 0 12px; padding:20px; border:1px solid var(--color-border); overflow-wrap:anywhere}
+.ticket header {display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; font-size:14px; line-height:20px}
+.ticket header small,.ticket header time {font-size:12px; font-weight:400; color:#9ca3af}
+.question,.replyText {margin:0 0 8px; padding:8px; border-radius:8px; white-space:pre-wrap; line-height:1.5}
+.question {font-size:14px; color:#374151; background:#f9fafb; border:1px solid #f3f4f6}
+.replyText {font-size:12px; margin:0; color:var(--color-primary); background:var(--color-primary-light)}
+.ticket details {margin:0 0 8px}
+.ticket textarea {box-sizing:border-box; display:block; width:100%; margin:0 0 8px; padding:8px 12px; font:inherit; font-size:14px; border:1px solid var(--color-border); border-radius:10px}
+.ticket button[type=submit] {width:100%}

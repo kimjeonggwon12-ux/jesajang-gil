@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {ids,PIN,sql} from './helpers/local-db.mjs';
 import {seedRooms} from './helpers/rooms-fixture.mjs';
 import {imageFixture} from './helpers/image-fixture.mjs';
-const base='http://127.0.0.1:58434',legacy='http://127.0.0.1:58433',artifact='../artifacts/next-phase7-20261112/';
+const base='http://127.0.0.1:58734',legacy='http://127.0.0.1:58733',artifact='../artifacts/next-phase7-20261112/';
 async function api(action,body={},token,origin=base){const r=await fetch(origin+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return {status:r.status,body:await r.json()};}
 const login=async(id,name)=>(await api('verifyLogin',{memberId:id,name,dept:'청년회',pin:PIN})).body.token;
 const media=(id,kind,token=owner)=>fetch(base+'/api/room-attachment',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({_tk:token,targetId:'LIST-1',id,kind})});
@@ -32,7 +32,7 @@ test('글·사진·작은 문서·큰 문서를 가짜 저장소에 저장하고
   const uploaded=(await api('roomFileUpload',{targetId:'LIST-1',fileName:'가짜자료.pdf',data:small.toString('base64')},owner)).body;assert.equal(uploaded.size,small.length);docUrl=uploaded.url;
   const msg=(await api('sendRoomMessage',{targetId:'LIST-1',file:{url:uploaded.url,name:uploaded.name}},owner)).body;assert.equal(msg.ok,true);fileId=msg.message.id;assert.equal(msg.message.file.size,small.length);
   const large=Buffer.concat([small,Buffer.alloc(3*1024*1024+1,32)]);writeFileSync(artifact+'room-large.pdf',large);
-  const direct=(await api('roomFileUpload',{targetId:'LIST-1',fileName:'큰가짜자료.pdf',size:large.length},owner)).body;assert.match(direct.put,/^http:\/\/127\.0\.0\.1:58433\/__local_image_fixture\/private\/room-private\//);
+  const direct=(await api('roomFileUpload',{targetId:'LIST-1',fileName:'큰가짜자료.pdf',size:large.length},owner)).body;assert.match(direct.put,/^http:\/\/127\.0\.0\.1:58733\/__local_image_fixture\/private\/room-private\//);
   assert.equal((await fetch(direct.put,{method:'PUT',headers:direct.headers,body:large})).status,200);
   const largeMsg=(await api('sendRoomMessage',{targetId:'LIST-1',file:{url:direct.url,name:direct.name}},owner)).body;assert.equal(largeMsg.ok,true);assert.equal(largeMsg.message.file.size,large.length);assert.equal(hash(Buffer.from(await(await media(largeMsg.message.id,'file')).arrayBuffer())),hash(large));
   const delta=(await api('getTargetRoom',{targetId:'LIST-1',afterId:350},admin)).body;assert.equal(delta.messages.length,4);assert.equal(delta.target,undefined);assert.doesNotMatch(JSON.stringify(delta),/가짜대상/);assert.ok(delta.reads.every(([,last])=>last>=354));

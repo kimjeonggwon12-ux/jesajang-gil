@@ -7,7 +7,7 @@ import {seedLists} from './helpers/lists-fixture.mjs';
 import {ids,PIN,sql,quote} from './helpers/local-db.mjs';
 import {imageFixture} from './helpers/image-fixture.mjs';
 import {emptyActivity,normalizeActivity,activityPayload,editActivity} from '../next-app/lib/activities.ts';
-const base='http://127.0.0.1:58434',old='http://127.0.0.1:58433';
+const base='http://127.0.0.1:58734',old='http://127.0.0.1:58733';
 const artifact='../artifacts/next-phase5-20261112/';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const rows=query=>JSON.parse(sql(`select coalesce(jsonb_agg(r),'[]'::jsonb) from (${query}) r`));
@@ -43,7 +43,7 @@ test('새 화면의 보고를 실제 DB와 가짜 사진 저장소에 저장하�
  const result=await api('submitActivity',{...payload,name:'사칭이름'},token);assert.equal(result.status,200);assert.equal(result.body.ok,true);createdId=result.body.id;assert.equal(result.body.reported,false);assert.match(result.body.reportError,/연결/);
  const row=rows(`select * from activities where id=${createdId}`)[0];assert.equal(row.name,'테스트교사');assert.equal(row.member_id,ids.member);assert.deepEqual(row.activities,['복음방','동아리']);assert.deepEqual(row.roles,['교사','인도자']);assert.equal(row.report_text,payload.reportText);assert.equal(row.report.phone4,'1234');assert.deepEqual(row.report.lessons,payload.report.lessons);
  originalPhotos=row.report.photos;assert.equal(originalPhotos.length,3);
- for(const url of originalPhotos){assert.match(url,/^http:\/\/127\.0\.0\.1:58433\/__local_images\/report\/.*\.iv1-/);const r=await fetch(url);assert.equal(r.status,200);assert.equal(hash(Buffer.from(await r.arrayBuffer())),hash(input));assert.equal((await fetch(url.replace(/\.jpg$/,'.w320.webp'))).status,200);}
+ for(const url of originalPhotos){assert.match(url,/^http:\/\/127\.0\.0\.1:58733\/__local_images\/report\/.*\.iv1-/);const r=await fetch(url);assert.equal(r.status,200);assert.equal(hash(Buffer.from(await r.arrayBuffer())),hash(input));assert.equal((await fetch(url.replace(/\.jpg$/,'.w320.webp'))).status,200);}
  const target=rows("select * from targets where target_name='가짜이관대상'")[0];targetId=target.target_id;assert.equal(target.creator_id,ids.member);assert.equal(target.leader_id,ids.member);assert.equal(target.stage,'복음방');assert.deepEqual(target.report_profile.lessons,payload.report.lessons);
  const summary=(await api('getMyActivities',{summary:true,aggregate:true},token)).body;assert.equal(summary.overview.total,1206);assert.equal(summary.overview.people.find(p=>p.name==='가짜이관대상').edu,1);
 });

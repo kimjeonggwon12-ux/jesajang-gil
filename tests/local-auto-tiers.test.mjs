@@ -3,11 +3,11 @@ import {writeFileSync} from 'node:fs';
 import {ids,sql,api,login,jwt,quote} from './helpers/local-db.mjs';
 import {seedAutoTiers,addRecords,autoInputs,tierSnapshot} from './helpers/auto-tier-fixture.mjs';
 import {legacyAutoPlan} from './helpers/legacy-auto-tiers.mjs';
-process.env.SUPABASE_URL='http://127.0.0.1:58433';process.env.SUPABASE_SERVICE_ROLE_KEY=jwt('service_role');
+process.env.SUPABASE_URL='http://127.0.0.1:58733';process.env.SUPABASE_SERVICE_ROLE_KEY=jwt('service_role');
 const {automaticTiersAt,promoteOnRecord,promoteOnAttend}=await import('../server/actions/tiers.js');
 const {forgetRoster}=await import('../server/actions/roster.js');
 const at=day=>new Date(day+'T12:00:00+09:00'),today=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
-const rpc=async(mode,nid=ids.member,day='2026-11-13',once=false)=>{const r=await fetch('http://127.0.0.1:58432/rpc/auto_tier_apply',{method:'POST',headers:{authorization:'Bearer '+jwt('service_role'),'content-type':'application/json'},body:JSON.stringify({p_mode:mode,p_nid:nid,p_day:day,p_once:once})});return {status:r.status,body:await r.json()};};
+const rpc=async(mode,nid=ids.member,day='2026-11-13',once=false)=>{const r=await fetch('http://127.0.0.1:58732/rpc/auto_tier_apply',{method:'POST',headers:{authorization:'Bearer '+jwt('service_role'),'content-type':'application/json'},body:JSON.stringify({p_mode:mode,p_nid:nid,p_day:day,p_once:once})});return {status:r.status,body:await r.json()};};
 beforeEach(()=>{seedAutoTiers();forgetRoster();});
 test('운영 원본 계산과 시작일·월말·연말·윤일·이름 보정·과거 미래 기록 결과가 같다',async()=>{
  sql(`insert into teachers(member_id,name,dept,tier,tier_changed_at,month_stats,sort_order) values
@@ -60,7 +60,7 @@ test('개별 이력·작업 이력·하루 완료 표 실패는 전부 취소하
  assert.equal((await automaticTiersAt({once:true},at('2026-11-13'))).toActive.length,1);assert.equal(sql('select count(*) from tier_history'),'1');
 });
 async function withTeacherLock(change,work){
- const child=spawn('/opt/homebrew/bin/psql',['-h','/tmp/jesajang-auth-pg-socket','-p','58431','-U','postgres','-d','jesajang_auth_local','-v','ON_ERROR_STOP=1','-At'],{stdio:['pipe','pipe','pipe']});
+ const child=spawn('/opt/homebrew/bin/psql',['-h','127.0.0.1','-p','58731','-U','postgres','-d','teacher_synth_parity_20261209','-v','ON_ERROR_STOP=1','-At'],{stdio:['pipe','pipe','pipe']});
  let output='',stderr='';child.stderr.on('data',x=>stderr+=x);const exited=new Promise((resolve,reject)=>child.on('exit',code=>code===0?resolve():reject(Error('local lock helper failed'))));
  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('local lock not acquired')),3000);child.stdout.on('data',x=>{output+=x;if(output.includes('LOCAL_LOCKED')){clearTimeout(timer);resolve();}});child.stdin.write("begin;lock table teachers in share row exclusive mode;select 'LOCAL_LOCKED';\n");});
  try{const pending=work();await new Promise(r=>setTimeout(r,80));child.stdin.end(change+';commit;\n');await exited;return await pending;}
@@ -81,7 +81,7 @@ test('예약 API는 운영 키가 필요하고 클라이언트가 지정한 날�
 test('새 함수는 비공개 invoker이며 실행 실패 시 완료 표가 없다',async()=>{
  for(const name of ['auto_tier_plan','auto_tier_apply']){
   assert.equal(sql(`select prosecdef from pg_proc where proname=${quote(name)}`),'f');
-  for(const role of ['anon','authenticated']){const r=await fetch('http://127.0.0.1:58432/rpc/'+name,{method:'POST',headers:{authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify({p_mode:'daily',p_nid:'',p_day:today(),...(name==='auto_tier_apply'?{p_once:true}:{})})});assert.ok([401,403].includes(r.status));}
+  for(const role of ['anon','authenticated']){const r=await fetch('http://127.0.0.1:58732/rpc/'+name,{method:'POST',headers:{authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify({p_mode:'daily',p_nid:'',p_day:today(),...(name==='auto_tier_apply'?{p_once:true}:{})})});assert.ok([401,403].includes(r.status));}
  }
  const r=await rpc('record','0');assert.ok(r.status>=400);assert.equal(sql('select count(*) from alert_log'),'0');
 });

@@ -2,7 +2,7 @@ import {before,test} from 'node:test';
 import assert from 'node:assert/strict';
 import {ids,PIN,sql} from './helpers/local-db.mjs';
 import {seedInsights} from './helpers/target-insights-fixture.mjs';
-const base='http://127.0.0.1:58434',old='http://127.0.0.1:58433';
+const base='http://127.0.0.1:58734',old='http://127.0.0.1:58733';
 async function api(action,body={},token,origin=base){const r=await fetch(origin+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return {status:r.status,body:await r.json()};}
 const login=async(id,name,dept='청년회')=>(await api('verifyLogin',{memberId:id,name,dept,pin:PIN})).body.token;
 const count=kind=>Number(sql(`select count(*) from target_ai_notes where target_id='LIST-1'${kind?` and kind='${kind}'`:''}`));

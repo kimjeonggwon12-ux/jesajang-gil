@@ -55,20 +55,74 @@ function activityFields(body, timeOfDay) {
 async function withPhotos(fields, photos) {
   if (!Array.isArray(photos)) return fields;
   const urls = [];
-  for (const v of photos.slice(0, 3)) { const u = await storeImage(v, 'report'); if (u) urls.push(u); }
+  try {
+    for (const v of photos.slice(0, 3)) {
+      const url = await storeImage(v, 'report');
+      if (url) urls.push(url);
+    }
+  } catch (error) {
+    if (error instanceof AccessError) throw error;
+    logActivitySaveFailure('photo', error);
+    throw new AccessError('첨부 사진을 저장하지 못했어요. 작성 내용과 사진은 이 화면에 남아 있어요. 잠시 후 다시 저장해 주세요.', 503);
+  }
   return { ...fields, report: { ...(fields.report || {}), photos: urls } };
 }
 
+function logActivitySaveFailure(stage, error) {
+  const code = String(error?.code || '');
+  const upload = /^R2 업로드 실패 HTTP ([45]\d{2})$/.exec(String(error?.message || ''));
+  // 로그에 명단, 보고 본문, 사진 주소, 연결 설정을 남기지 않는다.
+  console.error('[activity-save]', stage, upload ? `R2_${upload[1]}` : /^[A-Z0-9_]{1,40}$/.test(code) ? code : 'unexpected');
+}
+
+/**
+ * 12/1(사용자): "실수로 재보고 해도 그 날짜의 그 과목으로 보고하면 카운팅이 안 되고, 제목이나 날짜가 새로우면 누적".
+ *   같은 교사 · 같은 섭외자 · 같은 날짜 · 같은 교육 제목(제목이 없으면 같은 활동 묶음)인 기록이 이미 있으면 그 기록을 고친다(새 줄을 만들지 않음).
+ */
+const titleKey = (r) => String((r.report && r.report.lesson) || r.consult_title || r.gospel_subject || '').replace(/\s+/g, '');
+const actsKey = (a) => [...new Set((a || []).map(String))].sort().join('|');
+async function sameDayActivity(memberId, fields) {
+  const target = String(fields.target_name || '').trim();
+  const nid = normId(memberId);
+  if (!target || !nid) return null;
+  const day = fields.submitted_at.slice(0, 10);
+  const rows = await run(db().from('activities').select('id, nid, target_name, activities, report, consult_title, gospel_subject, submitted_at')
+    .eq('nid', nid).eq('target_name', target).gte('submitted_at', `${day} 00:00:00`).lte('submitted_at', `${day} 23:59:59`).order('id', { ascending: false })).catch(() => []);
+  const key = titleKey(fields);
+  return rows.find((r) => String(r.submitted_at).slice(0, 10) === day && titleKey(r) === key && (key || actsKey(r.activities) === actsKey(fields.activities))) || null;
+}
+
 async function submitActivity(body) {
+  // 같은 날 같은 과목 보고가 이미 있으면 그 기록을 고친다(횟수·누적 그대로, 보고방엔 수정본)
+  const same = await sameDayActivity(body.memberId, activityFields(body, '00:00:00'));
+  if (same) {
+    // 재보고의 빈 첨부 목록은 새로 붙인 사진이 없다는 뜻이다.
+    const photos = Array.isArray(body.photos) && body.photos.length === 0 ? undefined : body.photos;
+    const r = await updateActivity({ ...body, id: same.id, photos });
+    return r && r.error ? r : { ...r, ok: true, id: same.id, merged: true };
+  }
   const fields = await withPhotos(activityFields(body, kstDateTime().slice(11)), body.photos);
   const memberId = String(body.memberId || '');
   const name = String(body.name || '');
   const { roles, activities, target_name: targetName, target_gender: gender, target_age_group: ageGroup, target_stage: stage, special_note: note, report } = fields;
 
-  const [row] = await run(db().from('activities').insert({ member_id: memberId, name, ...fields }).select('*'));
+  let row;
+  try {
+    [row] = await run(db().from('activities').insert({ member_id: memberId, name, ...fields }).select('*'));
+    if (!row?.id) throw new Error('Activity insert did not return a record');
+  } catch (error) {
+    logActivitySaveFailure('insert', error);
+    throw new AccessError('활동 기록의 저장 완료를 확인하지 못했어요. 다시 등록하기 전에 내 활동 기록에서 저장 여부를 확인해 주세요.', 503);
+  }
 
+  let targetSyncPending = false;
   if (targetName) {
-    await upsertTargetFromActivity({ memberId, name, roles, targetName, gender, ageGroup, stage, activities, note, report, date: fields.submitted_at.slice(0, 10) });
+    try {
+      await upsertTargetFromActivity({ memberId, name, roles, targetName, gender, ageGroup, stage, activities, note, report, date: fields.submitted_at.slice(0, 10) });
+    } catch (error) {
+      targetSyncPending = true;
+      logActivitySaveFailure('target-after-insert', error);
+    }
   }
 
   const label = activities.join(', ');
@@ -78,7 +132,7 @@ async function submitActivity(body) {
   // 11/2(사용자): 휴교사는 최근 한 달 기록 4회 이상이면 활동교사(한 달 기록 없으면 tiers.js autoRestTick 이 휴교사로)
   let tier = null;
   try { tier = await (await import('./tiers.js')).promoteOnRecord(memberId); } catch (e) { tier={tierUpdatePending:true}; console.log('활동교사 전환 오류: ' + e); }
-  return afterAction('submitActivity', body, { ok: true, id: row.id, submittedAt: fields.submitted_at, ...sent, ...(tier || {}) });
+  return afterAction('submitActivity', body, { ok: true, id: row.id, submittedAt: fields.submitted_at, ...sent, ...(tier || {}), ...(targetSyncPending && { targetSyncPending }) });
 }
 
 /**
@@ -138,12 +192,18 @@ async function updateActivity(body) {
   const oldName = String(old.target_name || '').trim();
   if (oldName && fields.target_name && fields.target_name.trim() !== oldName) await renameTargetForOwner(mid, oldName, fields.target_name.trim()).catch(() => {});
   await run(db().from('activities').update({ ...fields, edited_at: editedAt }).eq('id', old.id));
+  let targetSyncPending = false;
   if (fields.target_name && fields.report) {
-    await updateProfileFromEdit(mid, fields.target_name, fields.report, fields.submitted_at.slice(0, 10), old.report && old.report.lesson);
+    try {
+      await updateProfileFromEdit(mid, fields.target_name, fields.report, fields.submitted_at.slice(0, 10), old.report && old.report.lesson);
+    } catch (error) {
+      targetSyncPending = true;
+      logActivitySaveFailure('target-after-update', error);
+    }
   }
   if (fields.target_name) await raiseStageFromActivity(mid, fields.target_name, [...(fields.activities || []), fields.target_stage], '').catch(() => {});
   const sent = await autoReport({ ...old, ...fields }, 'edit');   // 고칠 때마다 보고방에 수정본
-  return { ok: true, editedAt, reposted: sent.reported, repostError: sent.reportError || '', room: sent.room };
+  return { ok: true, editedAt, reposted: sent.reported, repostError: sent.reportError || '', room: sent.room, ...(targetSyncPending && { targetSyncPending }) };
 }
 
 /** 자동 올리기가 실패했거나 예전 기록일 때 카드에서 [다시 올리기]로 부른다. 이미 올린 기록은 고치면 수정본이 자동으로 올라간다. */
@@ -228,16 +288,24 @@ async function getMyActivityPage(body = {}) {
     ...(detail ? { p_feedback: body.feedbackOnly === true } : {}),
   }));
   // 목록은 표시 필드만 반환한다. 원문·사진·피드백은 기존 본인 상세에서 읽는다.
-  // 원래 표의 보고 표시: 현재 페이지의 표시 필드만 한 번에 읽는다. 원문/사진은 상세에서만 읽는다.
+  // 현재 페이지의 보고 여부와, 저장된 사진 주소에 대한 개수만 보낸다. 사진 주소는 상세에서만 반환한다.
   const display = cards && body.reportStatus === true && result.rows.length
-    ? await run(db().from('activities').select('id, tg_posts').eq('nid', actor.nid).in('id', result.rows.map(a => a.id))) : null;
-  const posted = display ? new Map(display.map(a => [a.id, (a.tg_posts || []).some(p => p.kind === 'post')])) : null;
+    ? await run(db().from('activities').select('id,tg_posts,photos:report->photos').eq('nid', actor.nid).in('id', result.rows.map(a => a.id))) : [];
+  const byId = new Map(display.map(a => [a.id, {
+    reported: (a.tg_posts || []).some(p => p.kind === 'post'),
+    photoCount: Array.isArray(a.photos) ? a.photos.length : 0,
+  }]));
   if (cards) return { ...result, rows: result.rows.map(a => ({
     id: a.id, submittedAt: fmtTs(a.submitted_at), activities: a.activities, roles: a.roles,
     targetName: a.target_name, targetStage: a.target_stage, sequence: a.sequence,
     preview: a.lesson || a.gospel_subject || a.consult_title || a.today_work?.slice(0, 160).replace(/[\uD800-\uDBFF]$/, '') || '',
     hasAiFeedback: a.has_ai_feedback,
-    ...(body.reportStatus === true ? { reported: posted?.get(a.id) || false } : {}),
+    ...(body.reportStatus === true ? {
+      reported: byId.get(a.id)?.reported || false,
+      photoCount: byId.get(a.id)?.photoCount || 0,
+      reportTitle: a.lesson || a.gospel_subject || a.consult_title || '',
+      reportExcerpt: a.today_work?.split('\n', 1)[0]?.slice(0, 160).replace(/[\uD800-\uDBFF]$/, '') || '',
+    } : {}),
   })) };
   return { ...result, rows: result.rows.map(a => ({ ...toActivityRow(a), ...(detail ? { sequence: a.sequence } : {}) })) };
 }

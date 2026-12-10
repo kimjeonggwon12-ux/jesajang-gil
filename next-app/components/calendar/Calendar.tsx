@@ -1,57 +1,147 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {useNoticeOpened} from '../home/NoticeProvider';
-import ClassicInstallCard from '../presentation/ClassicInstallCard';
 import ClassicContact from '../presentation/ClassicContact';
 import ClassicPlazaHeader from '../presentation/ClassicPlazaHeader';
 import Community from '../community/Community';
 import {useMember} from '../MemberArea';
 import {useCalendarForReminders} from '../entry/AppRuntime';
-import {useQuery} from '../../lib/use-query';
-import {ErrorNote,Loading,Modal} from '../Ui';
-import {CAL_DAYS,CAL_VIEWS,calendarDate,dateObject,eventsOn,eventPrefix,eventRange,isNewEvent,monthWeeks,shiftDate,upcomingEvents,type CalendarData,type CalendarEvent} from '../../lib/calendar';
+import {AppToast,ErrorNote,Loading,Modal} from '../Ui';
+import {CAL_VIEWS,calendarDate,canEditEvent,dateObject,eventsOn,eventPrefix,eventRange,isNewEvent,type CalendarData,type CalendarEvent} from '../../lib/calendar';
 import EventDetail from './EventDetail';
 import EventEditor from './EventEditor';
 import WeekEditor from './WeekEditor';
+import CalendarSchedule,{categoryColor} from './CalendarSchedule';
+import {MobileMenuSlot} from '../presentation/ClassicNavigation';
 import CalendarAds from './CalendarAds';
-import CalendarReport from './CalendarReport';
+import GospelGuide from './GospelGuide';
+import CalendarReport,{DepartmentStatus} from './CalendarReport';
+import styles from './CalendarAdmin.module.css';
 import CalendarEventList from './CalendarEventList';
+import {markGospelGuideSeen,useGospelGuideNew} from '../../lib/gospel-guide-news';
 const empty:CalendarData={rows:[],weeks:[],deptManager:'',official:false};
-export default function Calendar(){
-  const {access,session}=useMember(),result=useQuery<CalendarData>('getCalendarEvents'),data=result.data||empty;
+const ADMIN_TABS = [
+  ['manage','행사 등록·관리'],
+  ['status','일정 등록 현황'],
+  ['report','스탭·참석자 집계'],
+  ['ads','전도부 광고'],
+] as const;
+
+function useCalendarEvents() {
+  const {session,query}=useMember();
+  const token=session.token;
+  const [version,setVersion]=useState(0);
+  const [result,setResult]=useState<{token:string;version:number;data:CalendarData|null;error:string}|null>(null);
+  const current=result?.token===token?result:null;
+  useEffect(()=>{
+    let active=true;
+    query<CalendarData>('getCalendarEvents').then(data=>{
+      if(active)setResult({token,version,data,error:''});
+    }).catch(error=>{
+      if(active)setResult(previous=>({
+        token,version,data:previous?.token===token?previous.data:null,
+        error:error instanceof Error?error.message:'일정을 불러오지 못했어요.',
+      }));
+    });
+    return()=>{active=false;};
+  },[query,token,version]);
+  const reload=useCallback(()=>setVersion(value=>value+1),[]);
+  return {data:current?.data??null,error:current?.error??'',loading:current?.version!==version,reload};
+}
+
+export default function Calendar({legacyCompact=false}:{legacyCompact?:boolean}={}){
+ const [boardView,setBoardView]=useState('board');
+ const guideNew=useGospelGuideNew();
+ function openGuide(){
+  setBoardView('guide');
+  markGospelGuideSeen();
+ }
+  const {access,session}=useMember(),result=useCalendarEvents(),data=result.data||empty;
+  const firstLoad=result.loading&&!result.data;
   const [today]=useState(()=>calendarDate(new Date())),[month,setMonth]=useState(()=>new Date().getFullYear()*12+new Date().getMonth()),[view,setView]=useState(''),[tab,setTab]=useState('calendar'),[more,setMore]=useState(false),[day,setDay]=useState(''),[selected,setSelected]=useState<CalendarEvent|null>(null),[editor,setEditor]=useState<{event?:CalendarEvent;category:string}|null>(null),[week,setWeek]=useState(''),[selectedTab,setSelectedTab]=useState('info');
+  const [chooseCategory,setChooseCategory]=useState(false);
+  const [notice,setNotice]=useState('');
+  const dismissNotice=useCallback(()=>setNotice(''),[]);
   const [folds,setFolds]=useState({cal:true,week:true,up:false});useEffect(()=>{try{setFolds(old=>({...old,...JSON.parse(localStorage.getItem('pz_fold')||'{}')}));}catch{}},[]);
   useNoticeOpened('board',!!result.data&&!result.error);
  useEffect(()=>{const mode=new URLSearchParams(location.search).get('tab');if(access.isAdmin&&['manage','report','ads'].includes(mode||''))setTab(mode!);},[access.isAdmin]);
  const linked=useRef(false);useEffect(()=>{if(!result.data||linked.current)return;linked.current=true;const id=new URLSearchParams(location.search).get('event'),event=result.data.rows.find(e=>e.eventId===id);if(event)setSelected(event);},[result.data]);
- const year=Math.floor(month/12),m=month%12,weekStart=shiftDate(today,-dateObject(today).getDay()),canDept=data.deptManager==='all'||!!view&&data.deptManager===view;
+ const canDept=data.deptManager==='all'||!!view&&data.deptManager===view;
   function fold(key:keyof typeof folds){const next={...folds,[key]:!folds[key]};setFolds(next);try{localStorage.setItem('pz_fold',JSON.stringify(next));}catch{}}
-  function move(delta:number){setMonth(value=>value+delta);}
-  const eventButton=(event:CalendarEvent,date?:string)=><button className={`calendar-event ${event.category==='부서'?'department':event.category==='내일정'?'personal':'official'}`} key={event.eventId} onClick={()=>{setSelectedTab('info');setSelected(event);}}>{event.highlight?'● ':''}{date?date+' · ':''}{eventPrefix(event,view)} {event.title}{isNewEvent(event)?<small> NEW</small>:null}</button>;
-  useCalendarForReminders(session.token,result.data);
-  return <section id="sec-calendar"><ClassicPlazaHeader title="일정·광고"/><div className="pz-wrap">
-    {access.isAdmin?<details className="classic-calendar-tools" open={tab!=='calendar'}><summary>일정 관리</summary><nav className="tabs"><button className="secondary" aria-pressed={tab==='calendar'} onClick={()=>setTab('calendar')}>일정·광고</button><button className="secondary" aria-pressed={tab==='manage'} onClick={()=>setTab('manage')}>전체 일정 관리</button><button className="secondary" aria-pressed={tab==='ads'} onClick={()=>setTab('ads')}>전도부 광고</button><button className="secondary" aria-pressed={tab==='report'} onClick={()=>setTab('report')}>행사 집계·부서 현황</button></nav></details>:null}
-    {tab==='manage'?<><ErrorNote message={result.error} retry={result.reload}/>{result.loading?<Loading/>:<CalendarEventList events={data.rows} onSelect={e=>{setSelectedTab('info');setSelected(e);}}/>}</>:tab==='report'?<CalendarReport events={data.rows}/>:tab==='ads'?<CalendarAds/>:<>
-      <ErrorNote message={result.error} retry={result.reload}/>{result.loading?<Loading/>:<>
-        <div className="pz-evs">{data.rows.filter(e=>e.category==='공식'&&e.type==='행사'&&(e.endDate||e.startDate)>=today).sort((a,b)=>a.startDate.localeCompare(b.startDate)).slice(0,3).map(e=><article className="pz-ev" key={e.eventId}><div className="pz-ev-top"><span className="pz-ev-tag">🙋 신청 받는 행사{isNewEvent(e)?<b className="pz-new">NEW</b>:null}</span><span className="pz-ev-dd">{e.startDate>today?'D-'+Math.round((dateObject(e.startDate).getTime()-dateObject(today).getTime())/864e5):'오늘'}</span></div><button className="pz-ev-t classic-event-title" onClick={()=>{setSelectedTab('info');setSelected(e);}}>{e.title}</button><div className="pz-ev-m">📅 {eventRange(e)}{e.place?' · 📍 '+e.place:''}{e.hostDept?' · 🏢 '+e.hostDept:''}</div>{[['🎯 대상자',e.audience],['🛠 어떻게',e.method],['💡 목적',e.purpose]].map(([label,value])=>value?<div className="pz-ev-p" key={label}><span>{label}</span><b>{value}</b></div>:null)}<div className="pz-ev-btns"><button onClick={()=>{setSelectedTab('signup');setSelected(e);}}>스탭·기능자 신청</button><button onClick={()=>{setSelectedTab('attendees');setSelected(e);}}>참석자 신청</button></div></article>)}<ClassicInstallCard/></div>
-        <div className="pz-sec-title c-cal"><span className="pz-sec-ic">📅</span><span className="pz-sec-txt">전도 일정</span><ClassicContact part="cal"/><button className="pz-sec-act" onClick={()=>setEditor({category:view&&canDept?'부서':'내일정'})}>＋ 일정 추가</button></div>
-        <div className="pz-box c-cal pz-cal-box"><nav className="cal-dtabs" aria-label="일정 부서">{CAL_VIEWS.map(([value,label])=><button className={view===value?'on':''} key={value} aria-pressed={view===value} onClick={()=>setView(value)}>{value||label}{data.rows.some(e=>isNewEvent(e)&&(value?e.category==='부서'&&e.dept.trim().charAt(0)===value:e.category==='공식'))?<b className="pz-new">N</b>:null}</button>)}</nav>
-          <div className="cal-dtab-note">{view?view+' 부서 전도 일정':'공식 일정과 내 일정을 함께 볼 수 있어요.'}{!view&&data.official?<button className="text-button" onClick={()=>setEditor({category:'공식'})}>공식 일정 추가</button>:null}</div>
-          <div className="pz-cal-layout"><div className="pz-cal-main">
-            <button className="pz-fold-h" aria-expanded={folds.cal} onClick={()=>fold('cal')}><span>🗓️ 달력</span><i>{folds.cal?'︿':'﹀'}</i></button>
-            {folds.cal?<div className="pz-cal-full"><div className="cal-head"><button className="cal-nav-btn" aria-label="이전 달" onClick={()=>move(-1)}>‹</button><b>{year}년 {m+1}월</b><button className="cal-nav-btn" aria-label="다음 달" onClick={()=>move(1)}>›</button></div><div className="classic-calendar-today"><button className="cal-today-btn" onClick={()=>setMonth(dateObject(today).getFullYear()*12+dateObject(today).getMonth())}>오늘</button></div>
-              <div className="calendar-grid">{CAL_DAYS.map(d=><strong className="calendar-dow" key={d}>{d}</strong>)}{monthWeeks(year,m).map(dates=><div className="calendar-week" key={dates[0]}>{dates.map(date=>{const rows=eventsOn(data.rows,date,view);return <button className={`calendar-day ${date.slice(0,7)!==`${year}-${String(m+1).padStart(2,'0')}`?'outside':''} ${date===today?'today':''}`} key={date} aria-label={`${date} 일정 ${rows.length}개`} onClick={()=>rows.length===1?setSelected(rows[0]):setDay(date)}><strong>{dateObject(date).getDate()}</strong>{rows.slice(0,4).map(e=><span key={e.eventId} className={e.category==='내일정'?'personal':e.category==='부서'?'department':'official'}>{e.highlight?'● ':''}{eventPrefix(e,view)} {e.title}{isNewEvent(e)?' N':''}</span>)}{rows.length>4?<small>+{rows.length-4}개</small>:null}</button>;})}{!view&&(data.weeks.some(w=>w.weekStart===dates[0])||access.isAdmin)?<button className="calendar-week-note" onClick={()=>setWeek(dates[0])}>주간 안내 · {data.weeks.find(w=>w.weekStart===dates[0])?.items.map(i=>`${i.cohort} ${i.theme}`).join(' / ')||'안내 보기·쓰기'}</button>:null}</div>)}</div>
-              <div className="cal-legend">🔵 공식 일정 · 🟢 부서 일정 · 🟠 내 일정</div></div>:null}
-            <button className="pz-fold-h sub" aria-expanded={folds.up} onClick={()=>fold('up')}><span>📋 다가오는 전도 일정</span><i>{folds.up?'︿':'﹀'}</i></button>{folds.up?<><div className="classic-calendar-upcoming">{upcomingEvents(data.rows,today,view,more?30:10).map(({event,date})=>eventButton(event,date))}</div><button className="pz-more" onClick={()=>setMore(!more)}>{more?'접기 ︿':'더보기 ›'}</button></>:null}
-          </div><aside className="pz-week"><button className="pz-fold-h" aria-expanded={folds.week} onClick={()=>fold('week')}><span>⭐ 이번 주 일정</span><i>{folds.week?'︿':'﹀'}</i></button>{folds.week?Array.from({length:7},(_,i)=>shiftDate(weekStart,i)).map(date=><div className="calendar-agenda" key={date}><strong>{date.slice(5)} {CAL_DAYS[dateObject(date).getDay()]}</strong><div>{eventsOn(data.rows,date,view).map(e=>eventButton(e))}{!eventsOn(data.rows,date,view).length?<small>일정 없음</small>:null}</div></div>):null}</aside></div>
-        </div>
-      </>}
-      <CalendarAds/><Community embeddedSection="evangelism"/>
+  function openEvent(event:CalendarEvent){setSelectedTab('info');setSelected(event);}
+  useCalendarForReminders(session.token,result.loading||result.error?null:result.data);
+  function openAdd(){
+    if(view){if(canDept)setEditor({category:'부서'});return;}
+    if(data.official)setChooseCategory(true);
+    else setEditor({category:'내일정'});
+  }
+  function selectCategory(category:string){
+    setChooseCategory(false);
+    setEditor({category});
+  }
+  const eventEditor=editor&&<EventEditor inline={tab==='manage'} key={editor.event?.eventId||editor.category} event={editor.event} category={editor.category} dept={view} data={data} onClose={()=>setEditor(null)} onBack={()=>{setEditor(null);if(!editor.event&&editor.category!=='부서'&&data.official)setChooseCategory(true);}} onSaved={message=>{setEditor(null);setSelected(null);setNotice(message||'');result.reload();}}/>;
+  return <section id="sec-calendar">{!legacyCompact&&tab==='calendar'&&<ClassicPlazaHeader title="일정·광고"/>}{!legacyCompact&&tab==='calendar'?<><nav id="pzBoardTabs" role="tablist"><button className={boardView==='board'?'on':''} onClick={()=>setBoardView('board')} aria-pressed={boardView==='board'}>📅 일정·광고</button><button className={boardView==='guide'?'on':''} onClick={openGuide} aria-pressed={boardView==='guide'}>📘 복음방 지침{guideNew?<b className={styles.guideNew}>NEW</b>:null}</button></nav>{boardView==='guide'?<div id="pzGuide"><GospelGuide/></div>:null}</>:null}<div className={tab==='calendar'?'pz-wrap':styles.management}>
+    {access.isAdmin&&tab!=='calendar'&&(
+      <nav className={styles.tabs} aria-label="행사 관리 보기">
+        {ADMIN_TABS.map(([key,label])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>{setEditor(null);setSelected(null);setTab(key);}}>{label}</button>)}
+      </nav>
+    )}
+    {tab==='manage'||tab==='status'?(
+      <>
+        <ErrorNote message={result.error} retry={result.reload}/>
+        {firstLoad?<Loading/>:tab==='status'?<DepartmentStatus events={data.rows}/>:(
+          <CalendarEventList
+            events={data.rows.filter(event=>event.category!=='내일정')}
+            editor={eventEditor}
+            onSelect={event=>{setSelectedTab('info');setSelected(event);}}
+            onNew={data.official?()=>setEditor({category:'공식'}):undefined}
+            onEdit={event=>setEditor({event,category:event.category})}
+            canEdit={event=>canEditEvent(event,data,session.account.memberId)}
+          />
+        )}
+      </>
+    ):tab==='report'?<CalendarReport events={data.rows}/>:tab==='ads'?<CalendarAds manage/>:<>
+      {boardView==='board'?<>{result.error?<p className={styles.loadWarning} role="alert"><span>{result.error}</span> <button type="button" disabled={result.loading} onClick={result.reload}>다시 불러오기</button></p>:null}{firstLoad?<Loading/>:<>
+        {!legacyCompact?<><div className="pz-evs" id="pzHero">{data.rows.filter(e=>e.category==='공식'&&e.type==='행사'&&(e.endDate||e.startDate)>=today).sort((a,b)=>a.startDate.localeCompare(b.startDate)).slice(0,3).map(e=>{
+ const date=dateObject(e.startDate),dd=Math.round((date.getTime()-dateObject(today).getTime())/864e5);
+ return <article className="pz-ev pz-ev1" key={e.eventId} onClick={()=>openEvent(e)}><span className="pz-ev1-cal"><i>{date.getMonth()+1}월</i><b>{date.getDate()}</b><small>{'일월화수목금토'[date.getDay()]}</small></span><button type="button" className="pz-ev1-mid" onClick={event=>{event.stopPropagation();openEvent(e);}}><b className="pz-ev1-t">{e.title}</b><span className="pz-ev1-sub"><em className={dd<=3?'soon':''}>{dd>0?'D-'+dd:'오늘'}</em>{isNewEvent(e)?<b className="pz-new">NEW</b>:null}{e.place?<span>📍 {e.place}</span>:null}</span></button><span className="pz-ev1-btns"><button type="button" onClick={event=>{event.stopPropagation();setSelectedTab('signup');setSelected(e);}}>스탭 신청</button><button type="button" onClick={event=>{event.stopPropagation();setSelectedTab('attendees');setSelected(e);}}>참석 신청</button></span></article>;
+ })}</div>
+        <div className="pz-sec-title c-cal" id="pzCalTitle"><div id="pzCalCtc"><ClassicContact part="cal"/></div>{!view||canDept?<button className="pz-sec-act" id="calAddBtn" type="button" onClick={openAdd}>{view?'＋ '+(CAL_VIEWS.find(([key])=>key===view)?.[1]||view)+' 일정':'＋ 일정 추가'}</button>:null}</div></>:null}
+        <CalendarSchedule compact={legacyCompact} data={data} today={today} month={month} view={view} more={more} isAdmin={access.isAdmin}
+          folds={folds} fold={fold} setMonth={setMonth} setView={setView} setMore={setMore}
+          openWeek={setWeek} openDay={setDay} openEvent={openEvent}/>
+      </>}</>:null}
+      {legacyCompact?<CalendarAds/>:<Community embeddedSection="evangelism" hideFeed={boardView==='guide'}/>}
+      {!legacyCompact&&boardView==='board'&&access.isAdmin&&<details className="classic-calendar-tools">
+        <summary>일정 관리</summary>
+        <nav className="tabs">
+          {ADMIN_TABS.map(([key,label])=><button type="button" className="secondary" key={key} onClick={()=>{setEditor(null);setSelected(null);setTab(key);}}>{label}</button>)}
+        </nav>
+      </details>}
     </>}
     </div>
-    {day?<Modal title={`${day} 일정`} onClose={()=>setDay('')}><div className="activity-cards">{eventsOn(data.rows,day,view).map(e=><button className="secondary" key={e.eventId} onClick={()=>{setDay('');setSelected(e);}}>{e.title}</button>)}{!eventsOn(data.rows,day,view).length?<p>등록된 일정이 없어요.</p>:null}</div></Modal>:null}
-    {selected&&!editor?<EventDetail key={selected.eventId} initialTab={selectedTab} event={selected} data={data} onClose={()=>{setSelected(null);setSelectedTab('info');}} onEdit={()=>setEditor({event:selected,category:selected.category})} onChanged={result.reload}/>:null}
-    {editor?<EventEditor key={editor.event?.eventId||editor.category} event={editor.event} category={editor.category} dept={view} data={data} onClose={()=>setEditor(null)} onSaved={()=>{setEditor(null);setSelected(null);result.reload();}}/>:null}
+    {day&&<Modal variant="sheet" title={day} onClose={()=>setDay('')}>
+      <div className="schedule-sheet"><strong className="schedule-heading">{day}</strong>
+        {eventsOn(data.rows,day,view).map(event=><button type="button" className="cal-ev-row" key={event.eventId}
+          onClick={()=>{setDay('');openEvent(event);}}>
+          <span className="cal-pill" style={{background:categoryColor(event)}}>{event.category}</span>
+          <span className="schedule-row-body"><b>{[eventPrefix(event,view),event.title].filter(Boolean).join(' ')}</b>{event.highlight&&<span className="cal-hl-dot"/>}
+            <span className="cal-hint">{[eventRange(event),event.place].filter(Boolean).join(' · ')}</span></span>›
+        </button>)}
+      </div><MobileMenuSlot className="adq-mobile-menu"/>
+    </Modal>}
+    {selected&&!editor?<EventDetail key={selected.eventId} initialTab={selectedTab} event={selected} data={data} onClose={()=>{setSelected(null);setSelectedTab('info');}} onEdit={()=>setEditor({event:selected,category:selected.category})} onChanged={result.reload} onDeleted={()=>{setSelected(null);setSelectedTab('info');setNotice('삭제했어요.');result.reload();}}/>:null}
+    {chooseCategory?<Modal title="일정 추가" variant="sheet" onClose={()=>setChooseCategory(false)}>
+      <div className="classic-personal-picker">
+        <h3>일정 추가</h3><p className="cal-hint">어떤 일정을 등록할까요?</p>
+        <button type="button" className="kko-btn-outline" onClick={()=>selectCategory('공식')}><span/>전도부 공식 (개강일·행사일)</button>
+        <button type="button" className="kko-btn-outline" onClick={()=>selectCategory('내일정')}><span/>내 일정 (나만 보는 개인 일정)</button>
+        <button type="button" className="cal-hint" onClick={()=>setChooseCategory(false)}>취소</button>
+      </div>
+      <MobileMenuSlot className="adq-mobile-menu"/>
+    </Modal>:null}
+    {tab!=='manage'&&eventEditor}
     {week?<WeekEditor start={week} week={data.weeks.find(w=>w.weekStart===week)} onClose={()=>setWeek('')} onSaved={result.reload}/>:null}
+    <AppToast message={notice} onDismiss={dismissNotice}/>
   </section>;
 }

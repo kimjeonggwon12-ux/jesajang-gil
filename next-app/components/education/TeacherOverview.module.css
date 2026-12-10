@@ -1,0 +1,130 @@
+.workspace {
+  padding-inline: 8px;
+  padding-top: 8px;
+}
+
+.tabs {
+  display: flex;
+  width: fit-content;
+  gap: 5px;
+  margin: 0 0 37px;
+}
+
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--color-text-sub);
+  background: transparent;
+  padding: 0 1rem;
+  min-height: 32px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tabs svg { width: 14px; height: 14px; }
+
+.tabs button[aria-pressed="true"] {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+  font-weight: 800;
+}
+
+.card {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+  background: white;
+}
+
+.header {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+
+.header h2, .header p {
+  margin: 0;
+}
+
+.workspace .card .header h2 { font-size: 16px; line-height: 24px; font-weight: 700; }
+
+.header p, .legend, .tiers small {
+  color: #9ca3af;
+}
+
+.header p, .legend {
+  font-size: 12px;
+}
+
+.header p { margin-top: 2px; line-height: 18px; }
+
+.icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  background: #e2f4ef;
+  color: var(--color-primary);
+}
+
+.departmentsIcon {
+  background: #fcf3e8;
+}
+
+.tiers {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1rem;
+  text-align: center;
+}
+
+.tierName {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: #9ca3af;
+}
+
+.tierName[data-tier="기타"] { color: #0ea5e9; }
+.tierName[data-tier="활동교사"] { color: var(--color-primary); }
+.tierName[data-tier="정교사"] { color: #22c55e; }
+.tierName[data-tier="우수교사"] { color: #d97706; }
+
+.tiers strong {
+  font-size: 19px;
+  line-height: 28px;
+}
+
+.tiers small { font-size: 12px; }
+
+.table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.legend {
+  margin: 0.5rem 0 0;
+}
+
+@media (max-width: 639px) {
+  .tiers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .workspace { padding-top: 20px; }
+  .tabs { margin-bottom: 21px; }
+}
+
+@media (max-width: 767px) {
+  .tabs { margin-bottom: 25px; }
+}

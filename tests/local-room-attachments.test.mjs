@@ -15,7 +15,7 @@ test('문서 원본 보존, 공개 주소 없는 응답, 로그인 후 같은 �
  const value=await upload(),msg=await send(value);assert.equal(msg.ok,true,msg.error);assert.match(value.url,/^room-private:/);assert.match(msg.message.file.url,/^room-media:/);
  const response=await get(msg.message.id);assert.equal(response.status,200);assert.equal(hash(Buffer.from(await response.arrayBuffer())),hash(bytes));assert.match(response.headers.get('cache-control'),/no-store/);assert.equal(response.headers.get('x-content-type-options'),'nosniff');
  const room=await request('getTargetRoom');assert.doesNotMatch(JSON.stringify(room),/room-private|r2.cloudflarestorage|__local_images/);
- const key=sql('select object_key from room_attachments limit 1');assert.equal((await fetch('http://127.0.0.1:58433/__local_images/private/'+key)).status,404);
+ const key=sql('select object_key from room_attachments limit 1');assert.equal((await fetch('http://127.0.0.1:58733/__local_images/private/'+key)).status,404);
 });
 test('비로그인, GET, 다른 방/다른 메시지/미초대자는 첨부를 받지 못한다',async()=>{
  const msg=await send(await upload());assert.equal((await get(msg.message.id,'file','')).status,401);assert.equal((await fetch(apiBase+'/api/room-attachment')).status,405);
@@ -24,7 +24,7 @@ test('비로그인, GET, 다른 방/다른 메시지/미초대자는 첨부를 �
 });
 test('같은 방의 다른 업로더·다른 방·외부 주소·공개 주소 재사용을 거절한다',async()=>{
  const value=await upload();for(const [body,token]of [[{},admin],[{targetId:'LIST-2'},owner]])assert.ok((await send(value,body,token)).error);
- for(const url of ['https://example.invalid/a.pdf','http://127.0.0.1:58433/__local_images/room-files/a.pdf'])assert.ok((await send({url,name:'x.pdf'})).error);
+ for(const url of ['https://example.invalid/a.pdf','http://127.0.0.1:58733/__local_images/room-files/a.pdf'])assert.ok((await send({url,name:'x.pdf'})).error);
  assert.equal(sql("select count(*) from target_room_messages where file_url<>''"),'0');assert.equal((await send(value)).ok,true);
 });
 test('동시에 두 번 전송해도 하나의 메시지만 생기고 첨부는 한 번만 소비된다',async()=>{
@@ -70,11 +70,11 @@ test('메시지 저장 실패는 첨부 소비와 읽음 변경을 남기지 않
  assert.equal((await send(value)).ok,true);
 });
 test('익명·일반 Supabase 키로 첨부 표나 확정 함수를 직접 사용할 수 없다',async()=>{
- for(const role of ['anon','authenticated']){const token=jwt(role);for(const [path,body]of [['room_attachments',null],['rpc/room_message_apply',{p:{}}],['rpc/room_access_revision',{p_tid:'LIST-1',p_nid:ids.member}]]){const r=await fetch('http://127.0.0.1:58432/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});assert.ok([401,403,404].includes(r.status),path+':'+r.status);}}
+ for(const role of ['anon','authenticated']){const token=jwt(role);for(const [path,body]of [['room_attachments',null],['rpc/room_message_apply',{p:{}}],['rpc/room_access_revision',{p_tid:'LIST-1',p_nid:ids.member}]]){const r=await fetch('http://127.0.0.1:58732/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});assert.ok([401,403,404].includes(r.status),path+':'+r.status);}}
 });
 test('기존 공개 문서·인라인 사진도 인증 경로로 읽으며 원본은 그대로 둔다',async()=>{
- const key='room-files/2026-11/legacy-fixture.pdf',url='http://127.0.0.1:58433/__local_images/'+key;
- await fetch('http://127.0.0.1:58433/__local_image_fixture/'+key,{method:'PUT',headers:{'content-type':'application/pdf'},body:bytes});
+ const key='room-files/2026-11/legacy-fixture.pdf',url='http://127.0.0.1:58733/__local_images/'+key;
+ await fetch('http://127.0.0.1:58733/__local_image_fixture/'+key,{method:'PUT',headers:{'content-type':'application/pdf'},body:bytes});
  const photo=await imageFixture(),id=Number(sql(`insert into target_room_messages(target_id,from_id,from_name,file_url,file_name,file_size,photo)values('LIST-1','${ids.member}','테스트교사',${quote(url)},'기존가짜.pdf',${bytes.length},${quote('data:image/jpeg;base64,'+photo.toString('base64'))})returning id`).split('\n')[0]);
  assert.equal(hash(Buffer.from(await(await get(id)).arrayBuffer())),hash(bytes));assert.equal(hash(Buffer.from(await(await get(id,'photo')).arrayBuffer())),hash(photo));
  assert.equal((await get(id,'file',other)).status,403);assert.equal(hash(Buffer.from(await(await fetch(url)).arrayBuffer())),hash(bytes));
@@ -83,9 +83,9 @@ test('기존 공개 문서·인라인 사진도 인증 경로로 읽으며 원�
 test('기존 공개 사진의 표시용 사본을 사용하고 사본 장애 때 보존 원본으로 돌아간다',async()=>{
  const {prepareImage}=await import('../server/lib/image-variants.js'),photo=await imageFixture(),prepared=await prepareImage(photo,'image/jpeg');
  const small=prepared.variants.find(v=>v.side===960).bytes,key='room/2026-11/00000000-0000-4000-8000-000000000099.iv1-320-960.jpg',variant=key.replace(/\.jpg$/,'.w960.webp');
- for(const [path,data,type]of [[key,photo,'image/jpeg'],[variant,small,'image/webp']])await fetch('http://127.0.0.1:58433/__local_image_fixture/'+path,{method:'PUT',headers:{'content-type':type},body:data});
- const id=Number(sql(`insert into target_room_messages(target_id,from_id,photo)values('LIST-1','${ids.member}',${quote('http://127.0.0.1:58433/__local_images/'+key)})returning id`).split('\n')[0]);
+ for(const [path,data,type]of [[key,photo,'image/jpeg'],[variant,small,'image/webp']])await fetch('http://127.0.0.1:58733/__local_image_fixture/'+path,{method:'PUT',headers:{'content-type':type},body:data});
+ const id=Number(sql(`insert into target_room_messages(target_id,from_id,photo)values('LIST-1','${ids.member}',${quote('http://127.0.0.1:58733/__local_images/'+key)})returning id`).split('\n')[0]);
  const response=await get(id,'photo',owner,{variant:'preview'});assert.equal(response.status,200);assert.equal(hash(Buffer.from(await response.arrayBuffer())),hash(small));
- await fetch('http://127.0.0.1:58433/__local_image_fixture/'+variant,{method:'DELETE'});
+ await fetch('http://127.0.0.1:58733/__local_image_fixture/'+variant,{method:'DELETE'});
  assert.equal(hash(Buffer.from(await(await get(id,'photo',owner,{variant:'preview'})).arrayBuffer())),hash(photo));
 });

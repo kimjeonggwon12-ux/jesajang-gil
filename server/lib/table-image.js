@@ -37,10 +37,11 @@ export function tablePng(b) {
   const tableW = colW.reduce((a, x) => a + x, 0);
   const titleH = 34 + (b.sub ? 24 : 0);
   const footLines = b.foot ? String(b.foot).match(/.{1,60}(\s|$)|.{1,60}/g).map((x) => x.trim()).filter(Boolean) : [];
-  const W = Math.max(tableW, textW(b.title, 22), b.sub ? textW(b.sub, 14) : 0, ...footLines.map((l) => textW(l, 14))) + PAD * 2;
+  const W = Math.max(tableW, textW(b.title, 22), b.sub ? textW(b.sub, 14) : 0, b.alert ? textW(b.alert, 28) : 0, ...footLines.map((l) => textW(l, 14))) + PAD * 2;
   const GH = b.groups ? H : 0;   // 묶음 머리 줄
   const tableTop = PAD + titleH + 6 + GH;
-  const Hgt = tableTop + HH + H * b.rows.length + (footLines.length ? 14 + footLines.length * 20 : 0) + PAD;
+  const footH = footLines.length ? 14 + footLines.length * 20 : 0;
+  const Hgt = tableTop + HH + H * b.rows.length + footH + (b.alert ? 44 : 0) + PAD;
   const xs = colW.reduce((a, w, i) => (a.push(i ? a[i - 1] + colW[i - 1] : PAD), a), []);
   const align = b.align || [];
   const cellText = (v, c, y, opt = {}) => {
@@ -90,6 +91,7 @@ export function tablePng(b) {
   for (let r = -1; r <= b.rows.length; r++) { const y = r < 0 ? tableTop : rowY(r); parts.push(`<line x1="${PAD}" x2="${PAD + tableW}" y1="${y}" y2="${y}" stroke="#dfe5e2"/>`); }
   for (let c = 0; c <= cols; c++) { const x = c < cols ? xs[c] : PAD + tableW; parts.push(`<line x1="${x}" x2="${x}" y1="${tableTop}" y2="${rowY(b.rows.length)}" stroke="#dfe5e2"/>`); }
   footLines.forEach((l, i) => parts.push(`<text x="${PAD}" y="${rowY(b.rows.length) + 26 + i * 20}" font-size="14" fill="#4b5651">${esc(l)}</text>`));
+  if (b.alert) parts.push(`<text x="${W/2}" y="${rowY(b.rows.length) + footH + 32}" font-size="28" text-anchor="middle" font-weight="700" fill="#c62828">${esc(b.alert)}</text>`);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(W)}" height="${Math.ceil(Hgt)}" font-family="NanumGothic">${parts.join('')}</svg>`;
   const png = new Resvg(svg, { font: { fontFiles: FONTS, loadSystemFonts: false, defaultFontFamily: 'NanumGothic' }, fitTo: { mode: 'zoom', value: 2 } }).render().asPng();
   return Buffer.from(png);

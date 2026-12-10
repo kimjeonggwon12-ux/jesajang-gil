@@ -6,9 +6,11 @@ import {createHash} from 'node:crypto';
 import operatingAssets from './operating-static-assets.json' with {type:'json'};
 export const repoRoot=fileURLToPath(new URL('../',import.meta.url));
 export const legacyFiles=[
-  'display.html','podo-admin.html','podo-connect.html','podo-home.html','podo-splash.html',
+  'display.html',
   'coach-slides.js','podo-ui.js','roster-excel.js','podo-ui.css','tw.css',
+  'shared/lesson-plan.mjs','shared/lesson-plan-ui.mjs','shared/lesson-plan.css','shared/backup-card.mjs','shared/backup-card.css',
   'icon-192.png','icon-512.png','apple-touch-icon.png','vendor/pptxgen.bundle.js','vendor/xlsx.full.min.js','vendor/xlsx-LICENSE.txt','vendor/qrcode-1.0.0.min.js','vendor/qrcode-LICENSE.txt',
+  'vendor/chart-4.4.0.umd.js','vendor/chart-LICENSE.txt',
   'assets/optimized/icon-192.png','assets/optimized/icon-512.png','assets/optimized/apple-touch-icon.png',
 ];
 export const preservedAssetFiles=operatingAssets.files.map(file=>file.path);
@@ -19,7 +21,7 @@ export async function prepareLegacy() {
   // 폴더 전체를 공개하지 않고, 검토한 명시 목록만 복사한다.
   if(operatingAssets.version!==1||new Set(preservedAssetFiles).size!==preservedAssetFiles.length)throw Error('운영 정적 자료 목록을 확인하세요.');
   for(const asset of operatingAssets.files){
-    if(typeof asset.path!=='string'||!asset.path.startsWith('교사광장 광고/')||asset.path.split('/').some(part=>!part||part==='.'||part==='..')||asset.path.includes('\\')||!['.png','.jpg','.txt','.mp4','.pptx'].includes(path.extname(asset.path))||!/^[a-f0-9]{64}$/.test(asset.sha256))throw Error('허용되지 않은 운영 정적 자료 경로입니다.');
+    if(typeof asset.path!=='string'||!['교사광장 광고/','bible/','assets/gospel/','assets/guide/'].some(prefix=>asset.path.startsWith(prefix))||asset.path.split('/').some(part=>!part||part==='.'||part==='..')||asset.path.includes('\\')||!['.png','.jpg','.txt','.mp4','.pptx','.html','.css','.js','.mjs','.json'].includes(path.extname(asset.path))||!/^[a-f0-9]{64}$/.test(asset.sha256))throw Error('허용되지 않은 운영 정적 자료 경로입니다.');
     const original=path.join(repoRoot,asset.path),stat=await lstat(original);
     if(!stat.isFile()||stat.size!==asset.bytes||createHash('sha256').update(await readFile(original)).digest('hex')!==asset.sha256)throw Error('운영 정적 자료가 검증 원본과 다릅니다: '+asset.path);
   }

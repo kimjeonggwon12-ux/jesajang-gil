@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync,spawn} from 'node:child_process';
 import {readFileSync} from 'node:fs';
-const args=['-h','/tmp/jesajang-auth-pg-socket','-p','58431','-U','postgres','-d','jesajang_cutover_20261114','-qAt','-v','ON_ERROR_STOP=1','-v','VERBOSITY=sqlstate'];
+const args=['-h','127.0.0.1','-p','58731','-U','postgres','-d','jesajang_cutover_20261114','-qAt','-v','ON_ERROR_STOP=1','-v','VERBOSITY=sqlstate'];
 function sql(text){try{return execFileSync('/opt/homebrew/bin/psql',args,{input:text,encoding:'utf8',maxBuffer:8*1024*1024,stdio:['pipe','pipe','pipe']}).trim();}catch(e){throw Object.assign(new Error('격리 검증 실패'),{state:String(e.stderr||'').match(/ERROR:\s+([A-Z0-9]{5})/)?.[1]});}}
 const json=text=>JSON.parse(sql(text)), q=x=>"'"+String(x).replaceAll("'","''")+"'";
 const old=JSON.parse(readFileSync(new URL('../../artifacts/cross-check-schema-20261114/production-schema.json',import.meta.url),'utf8'));

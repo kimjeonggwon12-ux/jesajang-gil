@@ -1,2 +1,2 @@
-import PilotAdmin from '../../../../components/pilot/PilotAdmin';
-export default function Page(){return <PilotAdmin/>;}
+import {redirect} from 'next/navigation';
+export default function Page(){redirect('/admin');}

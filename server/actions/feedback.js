@@ -144,15 +144,16 @@ async function getFeedbackIndex(body){
 // 상담 원문을 브라우저로 내려보내지 않고 기존 전체 현황 AI 입력의 집계만 반환한다.
 async function getOrgAiSnapshot(body) {
   if (!(await isAdmin(body.memberId))) return { error: '관리자만 조회할 수 있습니다.' };
+  const includeSettlement = body.includeSettlement === true || body.includeSettlement === 'summary';
   const [roster, feedbacks, settlement] = await Promise.all([
     rosterActions.getRoster({ indexOnly: true }),
     selectAll(() => db().from('feedbacks').select('id, member_id, source, status, submitted_at, answered_at').order('id')),
-    body.includeSettlement === true ? tierActions.getSettlementReport({ memberId: body.memberId }) : null,
+    includeSettlement ? tierActions.getSettlementReport({ memberId: body.memberId, summary: body.includeSettlement === 'summary' }) : null,
   ]);
   const rows = feedbacks.map(f => ({ memberId:f.member_id,source:f.source,status:f.status,submittedAt:isoTs(f.submitted_at),answeredAt:isoTs(f.answered_at) }));
   // 이전 브라우저는 이미 가려진 번호끼리 비교했다. 공백/별칭도 그 경계를 보존한다.
   const actorNid = normId(body.memberId);
-  return { snapshot: buildOrgSnapshot(maskOut(roster.rows, actorNid), roster.tiers, maskOut(rows, actorNid), settlement), settlementIncluded: body.includeSettlement === true };
+  return { snapshot: buildOrgSnapshot(maskOut(roster.rows, actorNid), roster.tiers, maskOut(rows, actorNid), settlement), settlementIncluded: includeSettlement };
 }
 
 // ── 교관 ── 교관 = 관리자 명단에서 직책에 '교관'이 들어간 사람. 맡은 범위는 그 줄의 부서·지역(지역 공란에는 범위를 부여하지 않음).
@@ -179,7 +180,7 @@ async function getMyCoach(body) {
     coach = mine ? toCoach(mine) : null;
   }
   return {
-    region, coach, isCoach: isSystemOwner(mid)||selfRows.length > 0,
+    memberId: teacher?.member_id || mid, region, coach, isCoach: isSystemOwner(mid)||selfRows.length > 0,
     myCoachInfo: selfRows.length ? {
       coachId: selfRows[0].member_id, coachName: selfRows[0].name,
       regions: selfRows.map((c) => c.region), depts: selfRows.map((c) => c.dept),
@@ -256,9 +257,10 @@ async function submitCoachReply(body) {
   if (!COACH_VISIBLE.includes(f.source)) return { error: '답변 가능한 요청 유형이 아닙니다.' };
   if (!isSystemOwner(coachId)&&!covers(coachRows, await findTeacher(f.member_id))) return { error: '담당 지역의 요청이 아닙니다.' };
 
-  await run(db().from('feedbacks').update({
+  const saved=await run(db().from('feedbacks').update({
     handler_answer: reply, status: '완료', handler: coachRows[0]?.name || body.name || coachId, answered_at: new Date().toISOString(),
-  }).eq('id', f.id));
+  }).eq('id',f.id).neq('status','완료').select('id'));
+  if(!saved.length)return {error:'이미 답변을 등록한 요청이에요. 답변완료에서 확인해 주세요.',alreadyAnswered:true};
   return { ok: true };
 }
 

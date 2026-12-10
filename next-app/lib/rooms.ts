@@ -3,8 +3,8 @@ export type RoomMember={key:number;name:string;role:string;by:string;me:boolean;
 export type Invitee={key:string;name:string;dept:string;region:string;affiliation?:string;position?:string;joined:boolean;query?:string;role?:string;missing?:boolean};
 export type RoomInvite={code:string;raw:string;by?:string;expires:string;uses:number;max:number};
 export type RoomTarget={id:string;name:string;stage:string;gender:string;ageGroup:string;teacher:string;goalMonth:number};
-export type Room={messages:RoomMessage[];reads:[number,number][];isOwner:boolean;canManage:boolean;target:RoomTarget;members:RoomMember[];pins:RoomMessage[];invites:RoomInvite[];crew:Invitee[]};
-export type RoomRow=RoomTarget&{unread:number;fbUnread:number;members:number;isOwner:boolean;last:{text:string;from:string;at:string}|null};
+export type Room={canEdit?:boolean;messages:RoomMessage[];reads:[number,number][];isOwner:boolean;canManage:boolean;target:RoomTarget;members:RoomMember[];pins:RoomMessage[];invites:RoomInvite[];crew:Invitee[]};
+export type RoomRow=RoomTarget&{unread:number;fbUnread:number;fbLast:number;members:number;isOwner:boolean;last:{text:string;from:string;at:string}|null};
 export type OpeningRoom=RoomTarget&{dept:string;region:string;room:boolean;members:number;admins:string[];inRoom:boolean;unread:number;lastAt:string;lastReport:string;dup?:number};
 export const ROOM_DEPTS=['교역자','자문회','장년회','부녀회','청년회'];
 export const ROOM_STAGES=['상담1','상담2','복음방','센터소개','센터수강'];
@@ -18,7 +18,7 @@ export function filterOpeningRooms(rows:OpeningRoom[],filter:OpeningFilter){
     .sort((a,b)=>String(b.lastReport||'').localeCompare(String(a.lastReport||''))||[...ROOM_DEPTS,'그 밖'].indexOf(roomDept(a))-[...ROOM_DEPTS,'그 밖'].indexOf(roomDept(b))||roomRegionNo(a.region)-roomRegionNo(b.region)||String(a.teacher).localeCompare(String(b.teacher)));
 }
 export type RoomRecord={at:string;basis?:string;text?:string;about?:string;source?:string;situation?:string;ai?:string;handler?:string;answer?:string;cat?:string;by?:string;roles?:string[];items?:string[];stage?:string;consult?:string;subject?:string;reaction?:string;reactionNote?:string;today?:string;next?:string;special?:string;from?:string;to?:string;memo?:string};
-export type RoomRecords={goalMonth:number;info:RoomRecord[];infoFeedback:RoomRecord[];master:RoomRecord[];plans:RoomRecord[];stageFb:RoomRecord[];hearts:RoomRecord[];acts:RoomRecord[];history:RoomRecord[]};
+export type RoomRecords={concept?:RoomRecord[];goalMonth:number;info:RoomRecord[];infoFeedback:RoomRecord[];master:RoomRecord[];moving:RoomRecord[];plans:RoomRecord[];stageFb:RoomRecord[];hearts:RoomRecord[];acts:RoomRecord[];history:RoomRecord[]};
 export const cleanRoomCode=(value:string)=>value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
 export function roomUnread(message:RoomMessage,reads:[number,number][]){return message.deleted||(!message.from&&!message.mine)?0:reads.filter(([key,last])=>key!==message.fk&&Number(last)<message.id).length;}
 export function mergeRoomMessages(current:RoomMessage[],incoming:RoomMessage[]){const rows=new Map(current.map(row=>[row.id,row]));for(const row of incoming)rows.set(row.id,row);return [...rows.values()].sort((a,b)=>a.id-b.id);}

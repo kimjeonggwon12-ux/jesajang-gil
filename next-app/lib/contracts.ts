@@ -1,6 +1,7 @@
 export type MemberAccess = {
-  isAdmin:boolean; name:string; position:string; dept:string; roster?:{dept:string;tier?:string}|null;
-  permissions:{canViewBackupStatus?:boolean;canManagePilot?:boolean;canManageBackup?:boolean;canManageRoster:boolean;canExportTeachers:boolean;canChangeTier:boolean};
+  isAdmin:boolean; name:string; position:string; dept:string; roster?:{memberId?:string;dept:string;region?:string;tier?:string}|null;
+  scopeRevision?:string;
+  permissions:{canViewBackupStatus?:boolean;canManagePilot?:boolean;canManageCourses?:boolean;canManageBackup?:boolean;canManageRoster:boolean;canExportTeachers:boolean;canChangeTier:boolean};
 };
 export type TierStatus = {
   memberId:string;name:string;dept:string;region:string;tier:string;tierChangedAt:string;

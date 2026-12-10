@@ -6,14 +6,14 @@ const RealDate=Date;let clock=RealDate.now();
 export function at(hm){clock=RealDate.parse(day+'T'+hm+':00+09:00');}
 export const day=today(),MEETING='MT-SLOT-LOCAL';
 globalThis.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[clock]));}static now(){return clock;}};
-const runtime=JSON.parse(readFileSync(new URL('../../../.local-auth-20261111/runtime.json',import.meta.url),'utf8'));
+const runtime=JSON.parse(readFileSync(new URL('../../../private/runtime.json',import.meta.url),'utf8'));
 for(const k of Object.keys(process.env))if(/SUPABASE|TELEGRAM|TEACHERSQUARE|ATT_BOT|R2_|GEMINI|VERCEL|AUTH_SIGNING/.test(k))delete process.env[k];
-process.env.SUPABASE_URL='http://127.0.0.1:58433';
+process.env.SUPABASE_URL='http://127.0.0.1:58733';
 process.env.SUPABASE_SERVICE_ROLE_KEY=jwt('service_role');
 process.env.AUTH_SIGNING_KEY=runtime.authSigningKey;
 const originalFetch=globalThis.fetch;
 export const blocked=[];
-globalThis.fetch=async(input,init)=>{const u=new URL(typeof input==='string'||input instanceof URL?input:input.url);if(u.hostname!=='127.0.0.1'||!['58432','58433'].includes(u.port)){blocked.push(u.origin);throw Error('외부 연결 차단');}return originalFetch(input,{...init,redirect:'error'});};
+globalThis.fetch=async(input,init)=>{const u=new URL(typeof input==='string'||input instanceof URL?input:input.url);if(u.hostname!=='127.0.0.1'||!['58732','58733'].includes(u.port)){blocked.push(u.origin);throw Error('외부 연결 차단');}return originalFetch(input,{...init,redirect:'error'});};
 const {default:handler}=await import('../../api/index.js');
 const {forgetRoster}=await import('../../server/actions/roster.js');
 const {findMeeting}=await import('../../server/actions/attendance.js');

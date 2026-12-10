@@ -7,7 +7,7 @@ import {PUBLIC_ACTIONS} from '../server/lib/auth.js';
 import {actions} from '../server/registry.js';
 import {LEGACY_ENTRIES} from '../next-app/lib/legacy-entry.mjs';
 import {nextManifest} from '../tools/prepare-next-legacy.mjs';
-const old='http://127.0.0.1:58433',next='http://127.0.0.1:58434';
+const old='http://127.0.0.1:58733',next='http://127.0.0.1:58734';
 async function request(base,action,body={},token){const r=await fetch(base+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return {status:r.status,body:await r.json(),cache:r.headers.get('cache-control')};}
 let token,admin;
 before(async()=>{seedRemaining();token=(await request(next,'verifyLogin',{memberId:ids.member,name:'테스트교사',dept:'청년회',pin:PIN})).body.token;admin=(await request(next,'verifyLogin',{memberId:ids.evangel,name:'테스트전도',dept:'전도부',pin:PIN})).body.token;assert.ok(token&&admin);});

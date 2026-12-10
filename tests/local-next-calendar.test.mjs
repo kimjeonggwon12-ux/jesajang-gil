@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {ids,PIN,sql} from './helpers/local-db.mjs';
 import {seedCalendar} from './helpers/calendar-fixture.mjs';
 import sharp from 'sharp';
-const base='http://127.0.0.1:58434',legacy='http://127.0.0.1:58433';
+const base='http://127.0.0.1:58734',legacy='http://127.0.0.1:58733';
 async function api(action,body={},token,origin=base){const r=await fetch(origin+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return {status:r.status,body:await r.json()};}
 const ok=async(action,body,token)=>{const r=await api(action,body,token);assert.equal(r.status,200,action);assert.equal(r.body.error,undefined,action+': '+r.body.error);return r.body;};
 let member,admin,evangel,coach,other,personalId,attendeeId,cheerId,questionId;

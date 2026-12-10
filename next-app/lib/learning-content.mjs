@@ -140,6 +140,7 @@ function tsSnippet(text, terms) {
 const COURSE_TABS=[{key:'teacherQuality',category:'교사소양',label:'소양'},{key:'counseling',category:'상담',label:'상담'},{key:'batgal',category:'밭갈기',label:'밭갈기'},{key:'noFaith',category:'무신앙',label:'무신앙'},{key:'gospelRoom',category:'복음방',label:'복음방'}];
 const VIDEO_PARTS=['소양','상담','밭갈기','무신앙','복음방'];
 const LC_PARTS=[...VIDEO_PARTS,'우수복음방교육'];
-const VT_TABS=[['summary','요약'],['transcript','녹취 전문'],['lesson','교안'],['share','나눔 질문'],['quiz','확인 퀴즈'],['outreach','카톡 전도 문구']].map(([k,t])=>[k,t,t]);
+const VT_TABS = [['summary', '📌 요약', '요약'], ['transcript', '📝 녹취', '녹취 전문'], ['lesson', '📘 교안', '교안'],
+      ['share', '💬 나눔 질문', '나눔 질문'], ['quiz', '✅ 퀴즈', '확인 퀴즈'], ['outreach', '💌 전도 문구', '카톡 전도 문구']];
 const VT_AUTO_SKIP=/음악|ASMR|BGM|playlist|플레이리스트/i;
 export {esc,TBX_BOOKS,TBX_REF,tbxJoin,tsTerms,tsMatch,tsHi,tsSnippet,vdNorm,vdSimilarTitle,vdIdFrom,vdDate,vdParts,vtText,vtMsgs,vtLesson,COURSE_TABS,VIDEO_PARTS,LC_PARTS,VT_TABS,VT_AUTO_SKIP};

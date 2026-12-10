@@ -1,15 +1,50 @@
 'use client';
-import {useState} from 'react';
 import type {SettlementPerson} from '../../lib/status';
 import {leadMonths,monthlyLeaders,type CenterLead} from '../../lib/status-extra';
 import {useQuery} from '../../lib/use-query';
 import {displayId} from '../../lib/roster-admin';
-import {ErrorNote,Loading,Pager} from '../Ui';
-export default function CenterLeadReport({recent}:{recent:SettlementPerson[]}) {
- const [monthly,setMonthly]=useState(false),[month,setMonth]=useState(''),[page,setPage]=useState(1);
- const records=useQuery<{rows:CenterLead[]}>('getAllCenterLeads',{},monthly),months=leadMonths(records.data?.rows||[]),chosen=month||months[0]||'',summary=monthlyLeaders(records.data?.rows||[],chosen);
- const rows=monthly?summary.people.map(row=>({...row,leadCount:row.count,region:'',tier:''})):recent,pages=Math.max(1,Math.ceil(rows.length/50)),current=Math.min(page,pages);
- return <><label className="check-label"><input type="checkbox" checked={monthly} onChange={event=>{setMonthly(event.target.checked);setPage(1);}}/>월별 기록 조회</label><p className="muted">활동방의 센터 인도 등록 기록입니다. 최근 6개월 순위와 월별 기록은 조회 기간이 다릅니다.</p>{monthly?<><label htmlFor="lead-month">센터 인도 조회 월</label><select id="lead-month" value={chosen} onChange={event=>{setMonth(event.target.value);setPage(1);}} disabled={records.loading||!months.length}>{!months.length?<option value="">기록 없음</option>:months.map(value=><option key={value}>{value}</option>)}</select><ErrorNote message={records.error} retry={records.reload}/>{records.loading?<Loading/>:records.data?<p>{chosen||'선택한 달'} 총 {summary.total.toLocaleString()}건 · 인도자 {summary.people.length.toLocaleString()}명</p>:null}</>:null}
-  {!monthly||records.data?<><Pager page={current} pages={pages} total={rows.length} onPage={setPage}/><div className="table-wrap"><table className="data-table"><caption>{monthly?chosen:'최근 6개월'} 센터 인도 순위</caption><thead><tr><th>순위</th><th>이름</th>{!monthly?<><th>지역</th><th>등급</th></>:null}<th>인도 실적</th></tr></thead><tbody>{rows.slice((current-1)*50,current*50).map((row,index)=><tr key={row.memberId+'-'+index}><td>{(current-1)*50+index+1}</td><th>{row.name||'이름 미등록'}{displayId(row.memberId)?<small className="muted">{displayId(row.memberId)}</small>:null}</th>{!monthly?<><td>{row.region||'-'}</td><td>{row.tier||'-'}</td></>:null}<td>{row.leadCount}명</td></tr>)}</tbody></table>{!rows.length?<p className="empty">이 기간에는 센터 인도 기록이 없어요.</p>:null}</div></>:null}
+import ClassicIcon from '../presentation/ClassicIcon';
+import styles from './SettlementReport.module.css';
+
+export default function CenterLeadReport({recent,month,setMonth,opened,visible}:{recent:SettlementPerson[];month:string;setMonth:(value:string)=>void;opened:boolean;visible:boolean}) {
+ const records=useQuery<{rows:CenterLead[]}>('getAllCenterLeads',{},opened);
+ const months=leadMonths(records.data?.rows||[]);
+ const summary=monthlyLeaders(records.data?.rows||[],month);
+ const rows=month?summary.people.map(row=>({...row,leadCount:row.count,region:'',tier:''})):recent;
+ const reportTitle=(month||'최근 6개월')+' 센터 인도';
+ const showRows=!month||!!records.data;
+ if(!visible)return null;
+ return <>
+  <div className={styles.leadHeading}><ClassicIcon name="target"/> 센터 인도 실적 현황</div>
+  <div className={styles.leadDescription}>활동방 "센터 인도 등록"으로 집계 · ※ OO월 개강 기준(정확한 개강월 확정되면 문구 반영 예정) · 랭킹은 최근 6개월 기준(승급 판정에 사용)</div>
+  <div className={styles.filter}>
+   <label htmlFor="lead-month"><ClassicIcon name="search"/> 월별 검색</label>
+   <select id="lead-month" className={styles.select} value={month}
+     onChange={event=>setMonth(event.target.value)} disabled={records.loading}>
+    <option value="">최근 6개월 랭킹</option>
+    {months.map(value=><option key={value}>{value}</option>)}
+   </select>
+   {records.loading?<span role="status" className={styles.loading} aria-label="월별 기록 조회 중"/>:null}
+   {records.error?<><span className={styles.tiny} role="status">월별 기록을 불러오지 못했어요.</span><button type="button" className={styles.retry} onClick={records.reload}>다시 불러오기</button></>:null}
+  </div>
+  {month&&records.data?<div className={styles.leadTotal}>{month} 총 <strong>{summary.total}건</strong> · 인도자 {summary.people.length}명</div>:null}
+  {showRows&&rows.length>0?
+   <div className={styles.tableFrame}>
+    <div className={styles.scroll}>
+     <table className={styles.table} aria-label={reportTitle}>
+      <thead>
+       <tr><th>#</th><th>이름</th>{!month?<><th>지역</th><th>등급</th></>:null}<th>{reportTitle}</th></tr>
+      </thead>
+      <tbody>{rows.map((row,index)=><tr key={row.memberId+'-'+index}>
+       <td className={styles.muted}>{index+1}</td>
+       <td className={styles.nameCell}>{row.name}<div className={styles.rowSub}>{displayId(row.memberId)}</div></td>
+       {!month?<><td className={`${styles.soft} ${styles.tiny}`}>{row.region}</td><td className={styles.soft}>{row.tier}</td></>:null}
+       <td className={styles.leadCount}>{row.leadCount}명</td>
+      </tr>)}</tbody>
+     </table>
+    </div>
+   </div>
+  :null}
+  {showRows&&!rows.length?<div className={`${styles.empty} ${styles.muted} ${styles.tiny}`}>{month?'이 달에는 센터 인도 실적이 없습니다.':'최근 6개월간 센터 인도 실적(활동방 "센터 인도 등록")이 있는 교사가 없습니다.'}</div>:null}
  </>;
 }

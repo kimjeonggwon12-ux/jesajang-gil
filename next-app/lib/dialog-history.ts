@@ -18,6 +18,7 @@ export class DialogHistory {
   private url = '';
   private openUrl = '';
   private adoptedOwner = '';
+  private afterClose: (() => void) | undefined;
   private scheduled = false;
   private travelling = false;
   private previous: State = {};
@@ -39,7 +40,13 @@ export class DialogHistory {
     this.scheduled = true;
     queueMicrotask(() => {this.scheduled = false; this.sync();});
   }
+  afterCurrentDialogCloses(action: () => void) {
+    const page = this.port.url();
+    this.afterClose = () => {if (this.port.url() === page) action();};
+    this.schedule();
+  }
   register(layer: Layer) {
+    this.afterClose = undefined;
     this.layers.set(layer.key, layer);
     this.schedule();
     return () => {
@@ -53,10 +60,10 @@ export class DialogHistory {
     const samePage = this.samePage();
     let depth = samePage ? this.depth() : null;
     // 링크 이동/페이지 교체 뒤의 unmount가 새 경로를 뒤로 돌리지 않는다.
-    if (!samePage && !desired.length) {this.applied = []; return;}
+    if (!samePage && !desired.length) {this.applied = []; this.afterClose = undefined; return;}
     try {
       if (depth === null) {
-        if (!desired.length) {this.applied = []; return;}
+        if (!desired.length) {this.applied = []; this.finishClose(); return;}
         const address = desired[0].address?.();
         const previousMarker = object(object(this.port.state())[DIALOG_HISTORY_KEY]);
         this.url = address?.base || this.port.url();
@@ -91,6 +98,12 @@ export class DialogHistory {
       this.travelling = false;
       this.applied = desired;
     }
+    if (!desired.length) this.finishClose();
+  }
+  private finishClose() {
+    const action = this.afterClose;
+    this.afterClose = undefined;
+    action?.();
   }
   pop(): boolean {
     const samePage = this.samePage();

@@ -2,7 +2,7 @@ import {beforeEach,test} from 'node:test';
 import assert from 'node:assert/strict';
 import {seedAccess} from './helpers/access-fixture.mjs';
 import {sql,ids,PIN,jwt} from './helpers/local-db.mjs';
-const base='http://127.0.0.1:58434';
+const base='http://127.0.0.1:58734';
 async function api(action,body={},token){const r=await fetch(base+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return {status:r.status,body:await r.json()};}
 const login=async(id,name)=>(await api('verifyLogin',{memberId:id,name,dept:'청년회',pin:PIN})).body.token;
 let admin,coach,member;
@@ -22,13 +22,19 @@ test('두 번째 보직만 수정하고 첫 보직·교사 부서와 감사 기�
  const r=await api('setAdminMember',change(p,1,true,{admin:{...p.admins[1],region:'3지역'}}),admin);assert.equal(r.body.ok,true,JSON.stringify(r));
  const after=JSON.parse(snapshot());assert.deepEqual(after[0],first);assert.equal(after[1].dept,'장년회');assert.equal(after[1].region,'3지역');assert.equal(sql(`select dept from teachers where nid='${ids.coach}'`),'청년회');
  const [log]=audit();assert.equal(log.actor_name,'테스트교육');assert.equal(log.before.assignmentId,p.admins[1].assignmentId);assert.equal(log.before.region,'2지역');assert.equal(log.after.region,'3지역');
- const response=(await api('decideCenterReferral',{ids:[1,2,3,4],decision:'승인'},coach)).body;assert.equal(response.done,1);assert.equal(response.skipped,3);
+ const access=(await api('checkAdmin',{},coach)).body;
+ assert.equal(access.isAdmin,true);assert.equal(access.position,'복음방교관');
+ assert.equal(access.permissions.canManageRoster,false);
 });
 test('선택한 겸직만 해제하고 남은 보직의 권한은 유지하며 회수한 범위는 즉시 거절한다',async()=>{
  const p=await person();assert.equal((await api('setAdminMember',change(p,1,false),admin)).body.ok,true);
  assert.equal(JSON.parse(snapshot()).length,1);assert.equal(audit()[0].after,null);assert.equal(audit()[0].before.assignmentId,p.admins[1].assignmentId);
- const response=(await api('decideCenterReferral',{ids:[1,2,3,4],decision:'승인'},coach)).body;assert.equal(response.done,1);assert.equal(response.skipped,3);
- assert.equal(sql('select string_agg(status,\',\' order by id) from center_referrals'),'승인,요청,요청,요청');
+ const access=(await api('checkAdmin',{},coach)).body;
+ assert.equal(access.isAdmin,true);assert.equal(access.position,'복음방교관');
+ assert.equal(access.permissions.canManageRoster,false);
+ const retired=await api('decideCenterReferral',{ids:[1,2,3,4],decision:'승인'},coach);
+ assert.ok(retired.status>=400||retired.body.error);
+ assert.equal(sql('select string_agg(status,\',\' order by id) from center_referrals'),'요청,요청,요청,요청');
 });
 test('새 겸직 추가와 중복 거절은 기존 보직을 바꾸지 않는다',async()=>{
  let p=await person();const before=JSON.parse(snapshot());let r=await api('setAdminMember',change(p,'new'),admin);assert.equal(r.body.created,true,JSON.stringify(r));
@@ -59,10 +65,10 @@ test('동시 검토 저장 여덟 건은 한 건만 반영하고 감사 실패�
 });
 test('실제 DB 함수는 invoker·비공개이고 조회 후 담당자 권한이 바뀌면 저장하지 않는다',async()=>{
  assert.equal(sql("select prosecdef::text||'|'||array_to_string(proconfig,',') from pg_proc where proname='admin_assignment_apply'"),'false|search_path="",lock_timeout=3s,statement_timeout=10s');
- for(const role of ['anon','authenticated']){const r=await fetch('http://127.0.0.1:58432/rpc/admin_assignment_apply',{method:'POST',headers:{Authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify({p:{}})});assert.ok([401,403].includes(r.status));}
+ for(const role of ['anon','authenticated']){const r=await fetch('http://127.0.0.1:58732/rpc/admin_assignment_apply',{method:'POST',headers:{Authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify({p:{}})});assert.ok([401,403].includes(r.status));}
  const p=await person(),before=snapshot();
  const actorState=JSON.parse(sql(`select jsonb_build_object('teacher',(select jsonb_build_array(member_id,name,dept,position) from teachers where nid='${ids.admin}'),'admins',(select jsonb_agg(jsonb_build_array(id,member_id,name,dept,position) order by id) from admins where nid='${ids.admin}'))`));
  sql(`update admins set dept='청년회',position='서기' where nid='${ids.admin}'`);
- const r=await fetch('http://127.0.0.1:58432/rpc/admin_assignment_apply',{method:'POST',headers:{Authorization:'Bearer '+jwt('service_role'),'content-type':'application/json'},body:JSON.stringify({p:{nid:ids.coach,memberId:ids.coach,on:false,assignmentId:p.admins[0].assignmentId,expected:p.admins,fields:{},actorId:ids.admin,actorName:'테스트교육',actorNid:ids.admin,actorState}})});
+ const r=await fetch('http://127.0.0.1:58732/rpc/admin_assignment_apply',{method:'POST',headers:{Authorization:'Bearer '+jwt('service_role'),'content-type':'application/json'},body:JSON.stringify({p:{nid:ids.coach,memberId:ids.coach,on:false,assignmentId:p.admins[0].assignmentId,expected:p.admins,fields:{},actorId:ids.admin,actorName:'테스트교육',actorNid:ids.admin,actorState}})});
  assert.equal((await r.json()).stale,true);assert.equal(snapshot(),before);assert.equal(audit().length,0);
 });

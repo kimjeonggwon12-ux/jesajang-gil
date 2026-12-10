@@ -1,0 +1,748 @@
+.directory {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 16px 16px;
+}
+
+.banner {
+  position: relative;
+  overflow: hidden;
+  padding: 26px 16px 22px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #14c79a, #00ae82);
+  color: white;
+  box-shadow: 0 6px 20px rgb(0 174 130 / 25%);
+  text-align: center;
+}
+
+.banner :is(h1, h2, p) {
+  margin: 0;
+}
+
+.banner :is(h1, h2) {
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.06em;
+}
+
+.banner p {
+  margin-block-start: 10px;
+  font-size: 13px;
+}
+
+.departments {
+  display: flex;
+  gap: 6px;
+}
+
+.departments button {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 2px;
+  font-size: 13px;
+}
+
+.search {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  margin: 0;
+  padding: 0 40px 0 14px;
+  border-radius: 14px;
+}
+
+.search button[aria-label] {
+  position: absolute;
+  inset-inline-end: 8px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  padding: 4px 6px;
+  min-height: 0;
+  border: 0;
+  background: none;
+}
+
+.search:has(button[type=submit]) button[aria-label] {
+  inset-inline-end: 70px;
+}
+
+.bulk {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.bulk h3 {
+  margin: 0;
+}
+
+.bulkNote {
+  color: var(--color-success);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.bulkNote[role=alert] {
+  color: var(--color-error);
+}
+
+.bulk > button,
+.bulkControls > button {
+  justify-self: start;
+  min-height: 32px;
+  font-size: 12px;
+}
+
+.summary,
+.listOptions,
+.pagination,
+.exportControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.summary {
+  justify-content: space-between;
+}
+
+.summary strong {
+  font-size: 13px;
+  color: var(--color-primary);
+}
+
+.bulkControls,
+.filters {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bulkControls {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-size: 14px;
+}
+
+.filters {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) max-content;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.directory label {
+  margin: 0;
+}
+
+.filters select,
+.bulkControls select {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.numberFilter,
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.numberFilter input {
+  width: 54px;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px;
+}
+
+.segment {
+  display: flex;
+  gap: 6px;
+}
+
+.segment button,
+.pagination button {
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: #f6f6f8;
+  font-size: 13px;
+}
+
+.segment button[aria-pressed=true] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: white;
+}
+
+.pagination {
+  justify-content: center;
+}
+
+.exportControls {
+  justify-content: flex-end;
+}
+
+.exportButton {
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid #cfe9df;
+  border-radius: 999px;
+  background: white;
+  color: #00875f;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.exportForm {
+  padding: 12px;
+  border: 1px solid #cfe9df;
+  border-radius: 14px;
+  background: #f7fcfa;
+}
+
+.exportForm fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+}
+
+.exportForm :is(input, select, button) {
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.exportForm input {
+  width: 130px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--dg-text-sub);
+  font-size: 12px;
+}
+
+.exportForm .hint {
+  margin-block-start: 8px;
+}
+
+.tableWrap {
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table :is(th, td) {
+  padding: 8px 10px;
+  border-bottom: 1px solid #efeff4;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.table thead th {
+  color: var(--color-text-sub);
+  font-size: 13px;
+}
+
+.rosterTable :is(th, td) {
+  padding-inline: 12px;
+  line-height: 20px;
+  white-space: normal;
+}
+.rosterTable thead th {
+  line-height: 16px;
+  white-space: nowrap;
+}
+.rosterTable :is(.activity, .visits, .centered, .group) {
+  text-align: center;
+}
+.rosterTable :is(.badge, .potential, .rank, .cardBadge) {
+  white-space: nowrap;
+}
+.rosterTable .activityToggle {
+  padding-block: 0;
+  line-height: 16px;
+}
+.rosterTable .rowLink {
+  padding-block: 0;
+  text-align: start;
+}
+
+.table tbody tr:nth-child(even) {
+  background: #f1f1f3;
+}
+
+.table tbody tr:focus-within,
+.table tbody tr:hover {
+  background: var(--color-primary-light);
+}
+
+.table :is(th, td).group {
+  background: #f3faf7;
+  font-size: 12px;
+}
+
+.directory input[type=checkbox] {
+  display: inline-grid;
+  appearance: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid #aeb6b2;
+  border-radius: 50%;
+  background: white;
+  vertical-align: middle;
+}
+
+.directory input[type=checkbox]:checked {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.directory input[type=checkbox]:checked::after {
+  content: '✓';
+  color: white;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.directory input[type=checkbox]:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.bulk button:disabled,
+.pagination button:disabled {
+  border-color: #e0e2e6;
+  background: #e0e2e6;
+  color: #5b616a;
+}
+
+.activityToggle,
+.rowLink,
+.detailHeader button {
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+}
+
+.activityToggle,
+.activity b {
+  color: #00875f;
+}
+
+.visits b {
+  color: #2f6bff;
+}
+
+.rowLink:hover {
+  text-decoration: underline;
+}
+
+.positionActions button {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.positionActions button + button {
+  margin-inline-start: 6px;
+}
+
+.table .empty,
+.empty {
+  padding: 14px;
+  color: var(--dg-text-sub);
+  font-size: 13px;
+}
+
+.table .empty {
+  text-align: center;
+}
+
+.badge,
+.cardBadge,
+.potential,
+.rank {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #f1f1f3;
+  color: #565967;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge[data-tier="활동교사"],
+.cardBadge {
+  background: #e3f6ef;
+  color: #00875f;
+}
+.rosterTable .badge[data-tier="활동교사"] {
+  background: var(--color-primary);
+  color: white;
+}
+
+.badge[data-tier="기타"] {
+  background: #e6f5ff;
+  color: #0369a1;
+}
+
+.badge[data-tier="정교사"] {
+  background: #e2f6e7;
+  color: #187a3e;
+}
+
+.badge[data-tier="우수교사"],
+.potential,
+.rank[data-rank="1"] {
+  background: #fff4d6;
+  color: #916200;
+}
+
+.rank[data-rank="3"] {
+  background: #fbeee4;
+  color: #a0522d;
+}
+
+.rank,
+.potential {
+  margin-inline-start: 4px;
+}
+
+.detail {
+  color: var(--dg-text);
+  letter-spacing: -0.02em;
+}
+
+.detailHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+
+.detailHeader h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.detailHeader :is(p, small, button) {
+  color: var(--dg-text-sub);
+}
+
+.detailHeader p {
+  margin: 4px 0 12px;
+  font-size: 13.5px;
+}
+
+.detailHeader small {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.detailHeader button {
+  font-size: 20px;
+}
+
+.detail h3 {
+  margin: 20px 0 8px;
+  padding-block-end: 6px;
+  border-bottom: 1.5px solid var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.detail h3 span {
+  color: var(--dg-text-sub);
+  font-weight: 500;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.detailStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.detailStats div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 3px;
+  padding: 12px 6px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 14px;
+  text-align: center;
+}
+
+.detailStats dd {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.detailStats dt {
+  color: var(--dg-text-sub);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.detailFields {
+  display: grid;
+  grid-template-columns: minmax(80px, 104px) minmax(0, 1fr);
+  gap: 8px 12px;
+  margin: 0 0 8px;
+  font-size: 13.5px;
+}
+
+.detailFields dt {
+  color: var(--dg-text-sub);
+}
+
+.detailFields dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.educationTotal,
+.positionNow {
+  color: var(--dg-text-sub);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.educationList {
+  margin: 0;
+}
+
+.educationList div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-block-end: 6px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.educationList div[data-completed=true] {
+  border-color: #e9f5dc;
+  background: #e9f5dc;
+}
+
+.educationList dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.positions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 7px;
+  margin-block-end: 10px;
+}
+
+.positions button {
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 12px;
+  font-size: 13.5px;
+}
+
+.positions button[aria-pressed=true] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: white;
+}
+
+.memberId {
+  font-size: 12px;
+}
+
+.memberId {
+  margin-block: 18px 8px;
+  color: var(--dg-text-sub);
+  text-align: end;
+}
+
+.encourage {
+  margin-block-start: 12px;
+}
+
+.encourage button {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .directory {
+    padding-inline: 8px;
+  }
+
+  .banner :is(h1, h2) {
+    font-size: 27px;
+  }
+
+  .filters,
+  .bulkControls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .embedded {
+    padding-inline: 16px;
+  }
+
+  .table :is(th, td) {
+    padding-inline: 6px;
+  }
+
+  .rosterTable {
+    font-size: 15px;
+  }
+
+  .table .more {
+    display: none;
+  }
+}
+
+
+.clickable {
+  cursor: pointer;
+}
+
+.contactLinks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  vertical-align: middle;
+}
+
+.contactLinks a {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 9px;
+  border: 1.5px solid #00ae82;
+  border-radius: 999px;
+  background: #fff;
+  color: #00775a;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.contactLinks .telegramLink {
+  border-color: #2aabee;
+  color: #1d78b5;
+  background: #f2fafe;
+}
+
+@media (max-width: 1023px) {
+  :global(.classic-ui dialog.modal.classic-modal.classic-modal-sheet):has(.detail) {
+    inset-block-end: calc(70px + env(safe-area-inset-bottom, 0px));
+    max-height: calc(92dvh - 70px - env(safe-area-inset-bottom, 0px));
+    padding-block-end: 28px;
+  }
+
+  :global(.classic-ui dialog.modal.classic-modal.classic-modal-sheet):has(.detail)::backdrop {
+    background: linear-gradient(to bottom, rgb(0 0 0 / 45%) calc(100% - 70px), transparent calc(100% - 70px));
+  }
+}
+
+/* 원래 교사 상세 시트. 목록 전체의 기본 글꼴·색상을 바꾸지 않는다. */
+:global(.classic-ui dialog.modal.classic-modal.classic-modal-sheet):has(>.detail) {
+  inset-block-end:0; max-height:calc(92dvh - 66px);
+  padding:14px 16px calc(94px + env(safe-area-inset-bottom,0px));
+  font-size:16px; line-height:1.5;
+}
+:global(.classic-ui dialog.modal.classic-modal.classic-modal-sheet):has(>.detail)::backdrop { background:rgba(0,0,0,.45); }
+:global(.classic-ui dialog.modal):has(>.detail)>:global(.classic-sheet-back) { height:auto; margin-bottom:10px; padding:13px 16px; font-size:15px; line-height:1.5; }
+:global(.classic-ui) .detailHeader h2 { font-size:22px; line-height:1.5; letter-spacing:-.04em; }
+.detailHeader p { margin:4px 0 0; line-height:1.5; font-weight:500; }
+.detailHeader button { padding:2px 4px; font-size:20px; line-height:1; }
+.detail>.chips { margin:12px 0 4px; }
+.detail .cardBadge { display:inline-flex; align-items:center; height:25px; padding:0 10px; border:0; font-size:12.5px; line-height:1.5; font-weight:700; background:var(--color-primary-light); color:var(--color-primary); }
+.detail .cardBadge[data-leaf='true'] { background:var(--color-leaf-light); color:var(--color-leaf-dark); }
+.detail .badge[data-tier] { display:inline-flex; align-items:center; justify-content:center; height:20px; padding:0 9px; border:1px solid transparent; font-size:14px; line-height:20px; font-weight:400; }
+.detail .badge[data-tier='기타'] { background:oklch(68.47% .1479 237.32); color:white; }
+.detail .badge[data-tier='활동교사'] { background:oklch(66.62% .1367 166.90); color:white; }
+.detail .badge[data-tier='정교사'] { background:oklch(72.27% .1920 149.58); color:white; }
+.detail .badge[data-tier='우수교사'] { background:oklch(66.58% .1574 58.32); color:white; }
+.detailFields { margin:0; align-items:start; }
+.detailFields dt { font-weight:600; }
+.detail .empty { font-size:13.5px; color:var(--dg-text-sub); background:var(--dg-bg-soft); border-radius:14px; padding:14px; line-height:1.6; margin:0; text-align:left; }
+.tierRule { margin:4px 0 0; font-size:11px; color:color-mix(in srgb,var(--dg-text) 40%,transparent); line-height:1.5; }
+.positionNow { margin:0 0 10px; font-size:14px; font-weight:600; }
+.positions { grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); margin:0; }
+.positions button { height:40px; min-height:40px; font-weight:700; border:1.5px solid var(--color-border); background:white; color:var(--dg-text-sub); white-space:nowrap; }
+.positionHint { margin:10px 0 0; font-size:12.5px; line-height:1.6; color:var(--dg-text-sub); }
+.positionHint b { color:var(--color-primary); }
+.segment { gap:0; }
+.segment button,.segment button[aria-pressed='true'] { min-height:0; height:auto; padding:0; border:0; border-radius:0; background:transparent; color:inherit; font-size:13px; font-weight:400; line-height:1.5; }
+.rosterTable .badge[data-tier] { height:20px; min-height:20px; padding:0 9px; font-size:14px; line-height:20px; font-weight:400; border:1px solid transparent; }
+.rosterTable .badge[data-tier='기타'] { background:oklch(68.47% .1479 237.32); color:white; }
+.rosterTable .badge[data-tier='활동교사'] { background:oklch(66.62% .1367 166.90); color:white; }
+.rosterTable .badge[data-tier='정교사'] { background:oklch(72.27% .1920 149.58); color:white; }
+.rosterTable .badge[data-tier='우수교사'] { background:oklch(66.58% .1574 58.32); color:white; }

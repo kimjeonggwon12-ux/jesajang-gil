@@ -20,10 +20,19 @@ export function eventsOn(rows:CalendarEvent[],date:string,view:string){const ran
 export function monthWeeks(year:number,month:number){const first=new Date(year,month,1),start=new Date(year,month,1-first.getDay()),weeks:string[][]=[];for(let row=0;row<6;row++){if(row===5&&new Date(year,month,1-first.getDay()+35).getMonth()!==month)break;weeks.push(Array.from({length:7},(_,i)=>calendarDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+row*7+i))));}return weeks;}
 export function upcomingEvents(rows:CalendarEvent[],today:string,view:string,max=10){const found:{event:CalendarEvent;date:string}[]=[],seen=new Set<string>();for(let i=0;i<120&&found.length<max;i++){const date=shiftDate(today,i);for(const event of eventsOn(rows,date,view)){const key=event.eventId||event.title+'|'+event.startDate;if(seen.has(key))continue;seen.add(key);found.push({event,date});if(found.length>=max)break;}}return found;}
 export const eventRange=(e:CalendarEvent)=>repeats(e)?`매주 ${e.repeatDays.map(d=>CAL_DAYS[d]).join('·')}요일 (${e.startDate} ~ ${e.repeatUntil})`:e.startDate===e.endDate?e.startDate:`${e.startDate} ~ ${e.endDate}`;
-export function eventPrefix(e:CalendarEvent,view:string){if(e.category!=='부서'||!e.dept)return '';const m=e.region.match(/\d+/),no=m?String(Number(m[0])):'';return view?(no?`${no}지역)`:''):(no?`${e.dept}-${no})`:`${e.dept})`);}
+export function calendarRegionNumber(region:string){const match=String(region||'').match(/\d+/);return match?String(Number(match[0])):'';}
+export function eventPrefix(e:CalendarEvent,view:string){if(e.category!=='부서'||!e.dept)return '';const no=calendarRegionNumber(e.region);return view?(no?`${no}지역)`:''):(no?`${e.dept}-${no})`:`${e.dept})`);}
 export const isNewEvent=(e:CalendarEvent,now=Date.now())=>!!e.createdAt&&e.createdAt>=new Date(now+9*3600e3-3*864e5).toISOString().slice(0,19).replace('T',' ');
 export const intentKey=(e:CalendarEvent)=>'calatt_'+(e.eventId||e.title||'')+'_'+(e.startDate||'');
-export const canEditEvent=(e:CalendarEvent,data:CalendarData,memberId:string)=>e.category==='공식'?data.official:(e.createdBy.replace(/[\s-]/g,'')===memberId.replace(/[\s-]/g,'')||(e.category==='부서'&&(data.deptManager==='all'||data.deptManager===e.dept.trim().charAt(0))));
+function calendarMemberId(value:string){
+  return /^[0-9\s-]+$/.test(value)?value.replace(/[\s-]/g,'').replace(/^0+/,''):'';
+}
+export function canEditEvent(e:CalendarEvent,data:CalendarData,memberId:string){
+  if(e.category==='공식')return data.official;
+  const owner=calendarMemberId(e.createdBy);
+  const isOwner=owner!==''&&owner===calendarMemberId(memberId);
+  return isOwner||(e.category==='부서'&&(data.deptManager==='all'||data.deptManager===e.dept.trim().charAt(0)));
+}
 export function departmentCounts(events:CalendarEvent[]){const rows=events.filter(e=>e.category==='부서'&&e.dept),depts=CAL_DEPTS.filter(d=>rows.some(e=>e.dept===d)),key=(e:CalendarEvent)=>e.region||'(부서 전체)',regions=[...new Set(rows.map(key))].sort((a,b)=>a==='(부서 전체)'?-1:b==='(부서 전체)'?1:a.localeCompare(b,'ko',{numeric:true}));return {rows,depts,regions,count:(dept:string,region:string)=>rows.filter(e=>(!dept||e.dept===dept)&&(!region||key(e)===region)).length};}
 
 // 이전 공식 일정의 주관 부서는 hostDept가 없으면 옛 dept 칸을 사용한다.

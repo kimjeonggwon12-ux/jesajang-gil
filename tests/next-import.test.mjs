@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {stripTypeScriptTypes} from 'node:module';
 import vm from 'node:vm';
 import {monthTabs,parse} from '../next-app/lib/roster-excel.mjs';
 import {defaultKeepIds,toggleId} from '../next-app/lib/roster-import.ts';
@@ -31,4 +32,46 @@ test('첫 미리보기의 남김 선택은 300명 이후도 포함하고 페이�
  const people=Array.from({length:650},(_,i)=>({memberId:'fake-'+i,position:i%2?'교사':'',adminPosition:i%2?'':'교관'}));
  const kept=defaultKeepIds({removed:{rows:people},kept:{rows:[]}});assert.equal(kept.length,650);assert.ok(kept.includes('fake-649'));
  const changed=toggleId(kept,'fake-600',false);assert.equal(changed.length,649);assert.equal(toggleId(changed,'fake-600',true).length,650);
+});
+
+test('명단 반영은 두 번째 클릭만 저장하고 일반 실패 뒤 같은 미리보기와 선택을 다시 쓴다',async()=>{
+ const source=readFileSync(new URL('../next-app/components/roster/RosterImport.tsx',import.meta.url),'utf8');
+ const handler=source.slice(source.indexOf(' async function apply()'),source.indexOf(' function close()'));
+ const rows=[{memberId:'fixture'}],before={applyTiers:false,keepIds:['fixture-leader'],renameIds:[]};
+ const choice={...before,renameIds:['fixture-renamed']},preview={data:{review:'old-plan'},choice:before};
+ const calls=[];
+ let notice,applied,isOpen=true,fail=true,review='current-plan';
+ const context={parsed:{rows},choice,preview,conflict:'',armed:false,pending:{current:false},
+  fileName:'가상.xlsx',tab:'12월',reviewConflict:'미리보기 뒤에 명단이나 선택 내용이 바뀌었어요. 다시 미리보기를 확인해 주세요.',
+  begin:()=>{context.pending.current=true;return true;},finish:()=>{context.pending.current=false;},
+  setArmed:value=>{context.armed=value;},setConflict:value=>{context.conflict=value;},
+  dismissToast:()=>{notice=undefined;},setToast:value=>{notice=value;},setOpen:value=>{isOpen=value;},onApplied:value=>{applied=value;},
+  requestPreview:async(rows,options)=>{calls.push({action:'preview',rows,options});return {after:100,review};},
+  request:async(action,payload)=>{calls.push({action,payload:clone(payload)});if(fail)throw Error('격리 반영 실패');return {after:100};}};
+ const apply=vm.runInNewContext(`${stripTypeScriptTypes(handler)}\napply`,context);
+ await apply();
+ assert.equal(context.armed,true);
+ assert.deepEqual(calls,[]);
+ await apply();
+ assert.deepEqual(calls.map(call=>call.action),['preview','applyRosterImport']);
+ assert.deepEqual(calls[1].payload,{rows,...choice,source:'가상.xlsx "12월" 탭',expectAfter:100,expectReview:'current-plan',requireReview:true});
+ assert.equal(notice.message,'격리 반영 실패');
+ assert.equal(isOpen,true);
+ assert.equal(context.pending.current,false);
+ assert.equal(context.preview,preview);
+ assert.equal(context.choice,choice);
+ fail=false;
+ await apply();
+ assert.equal(isOpen,false);
+ assert.equal(applied,100);
+
+ context.choice=before;
+ context.armed=true;
+ review='changed-elsewhere';
+ const writesBefore=calls.filter(call=>call.action==='applyRosterImport').length;
+ await apply();
+ assert.equal(context.conflict,context.reviewConflict);
+ assert.equal(calls.filter(call=>call.action==='applyRosterImport').length,writesBefore);
+ await apply();
+ assert.equal(calls.at(-1).action,'preview');
 });

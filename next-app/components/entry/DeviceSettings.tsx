@@ -1,6 +1,7 @@
 'use client';
 import {useState} from 'react';
 import Link from 'next/link';
+import {FULL_MENU_PATH} from '../../lib/classic-navigation.mjs';
 import {useDevice} from './AppRuntime';
 import {installSteps} from '../../lib/device';
 import {ErrorNote} from '../Ui';
@@ -8,7 +9,7 @@ import InstallQr from './InstallQr';
 export default function DeviceSettings(){
  const d=useDevice(),[qr,setQr]=useState(false),member=d.owner&&!d.owner.account.guest&&!d.owner.token.startsWith('g');
  const permissionText={loading:'브라우저 설정을 확인하고 있어요.',default:'아직 알림을 허용하지 않았어요.',granted:'이 브라우저에서 알림이 허용돼 있어요.',denied:'브라우저에서 알림을 차단한 상태예요.',unsupported:'현재 브라우저에서는 알림을 사용할 수 없어요.',insecure:'알림은 보안 연결(HTTPS)에서 사용할 수 있어요.'}[d.permission];
- return <><header className="site-header"><Link className="brand" href="/">✦ 교사광장</Link><nav aria-label="기기 안내 메뉴"><Link href="/">홈</Link><Link href="/menu">전체 메뉴</Link></nav></header><main className="workspace device-settings"><h1>앱 설치·기기 알림</h1>{d.message?<p role="status">{d.message}</p>:null}
+ return <><header className="site-header"><Link className="brand" href="/">✦ 교사광장</Link><nav aria-label="기기 안내 메뉴"><Link href="/">홈</Link><Link href={FULL_MENU_PATH}>전체 메뉴</Link></nav></header><main className="workspace device-settings"><h1>앱 설치·기기 알림</h1>{d.message?<p role="status">{d.message}</p>:null}
  <section className="panel" id="install"><h2>홈 화면에 교사광장 추가</h2><p>아이콘을 눌러 교사광장을 바로 열 수 있어요.</p><ol>{installSteps(d.device).map(step=><li key={step}>{step}</li>)}</ol>{d.canInstall&&!d.device.installed?<button className="primary" disabled={d.installBusy} onClick={()=>void d.install()}>{d.installBusy?'설치 창을 확인해 주세요…':'앱 설치하기'}</button>:null}<div id="install-qr"><h3>함께 설치하기</h3><p>모임에서 설치용 QR을 크게 띄우거나 그림으로 저장해 사용할 수 있어요.</p><button className="secondary" onClick={()=>setQr(true)}>앱 설치 QR 보기</button></div></section>
  <section className="panel" id="notifications"><h2>이 기기의 알림</h2><p>{permissionText}</p>{d.permission==='default'?<button className="primary" onClick={()=>void d.allow()}>알림 허용하기</button>:null}{d.permission==='denied'?<p>브라우저의 사이트 설정에서 교사광장 알림을 허용한 뒤 이 화면을 다시 열어 주세요.</p>:null}{d.permission==='unsupported'&&d.device.ios?<p>Safari에서 홈 화면에 추가한 뒤, 홈 화면의 교사광장 아이콘으로 열어 알림을 확인해 주세요.</p>:null}<ErrorNote message={d.workerError}/><ErrorNote message={d.reminderError}/>
  {member?<><p>{d.owner!.account.name}님의 이 기기 알림 설정이에요.</p><label className="check-line"><input type="checkbox" checked={d.preferences.calendar} onChange={e=>d.setPreference('calendar',e.target.checked)}/>일정 하루 전 알림</label><label className="check-line"><input type="checkbox" checked={d.preferences.posts} onChange={e=>d.setPreference('posts',e.target.checked)}/>새 글 알림</label>{d.permission==='granted'&&d.preferences.calendar?<>{!d.reminderError&&!d.workerError?<p role="status">{d.reminderBusy?'이번 주 일정을 확인하고 있어요.':d.reminderCount!==null?`이번 주 일정 ${d.reminderCount}개의 알림을 준비했어요.`:'일정 알림을 준비하고 있어요.'}</p>:null}<button className="secondary" disabled={d.reminderBusy} onClick={d.refresh}>일정 알림 다시 확인</button></>:null}</>:<p>로그인하면 본인 일정과 새 글의 알림을 설정할 수 있어요. <Link href="/">로그인하기</Link></p>}

@@ -7,7 +7,7 @@ import {seedRemaining} from './helpers/remaining-fixture.mjs';
 import {ids,PIN,sql} from './helpers/local-db.mjs';
 import {activityAnalysis,roleBreakdown} from '../next-app/lib/status.ts';
 import {tierChanges} from '../next-app/lib/directory.ts';
-const base='http://127.0.0.1:58434',old='http://127.0.0.1:58433';
+const base='http://127.0.0.1:58734',old='http://127.0.0.1:58733';
 async function api(action,body={},token,origin=base){const res=await fetch(origin+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return {status:res.status,body:await res.json()};}
 let member,admin,education;
 before(async()=>{seedRemaining();member=(await api('verifyLogin',{memberId:ids.member,name:'테스트교사',dept:'청년회',pin:PIN})).body.token;admin=(await api('verifyLogin',{memberId:ids.evangel,name:'테스트전도',dept:'전도부',pin:PIN})).body.token;education=(await api('verifyLogin',{memberId:ids.admin,name:'테스트교육',dept:'청년회',pin:PIN})).body.token;assert.ok(member&&admin&&education);

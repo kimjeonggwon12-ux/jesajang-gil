@@ -1,16 +1,66 @@
 'use client';
 import Link from 'next/link';
-import {ClassicAccountLink} from './ClassicIdentity';
-import {useEffect,useState} from 'react';
-import {usePathname,useSearchParams,useRouter} from 'next/navigation';
-import {classicNav,classicSection} from '../../lib/classic-navigation.mjs';
+import {ClassicAccountLink,ClassicTierBadge} from './ClassicIdentity';
+import {createContext,useCallback,useContext,useEffect,useState,type ReactNode} from 'react';
+import {createPortal} from 'react-dom';
+import {usePathname,useSearchParams} from 'next/navigation';
+import {classicMenuTab,classicNav,classicSection} from '../../lib/classic-navigation.mjs';
+import {useGospelGuideNew} from '../../lib/gospel-guide-news';
 import {useNotices} from '../home/NoticeProvider';
+import {ClassicInstallButton} from './ClassicDeviceButtons';
 import ClassicIcon,{type ClassicIconName} from './ClassicIcon';
+const MobileMenuTarget = createContext<HTMLDivElement|null>(null);
+type RegisterMenuSlot=(node:HTMLDivElement|null)=>void|(()=>void);
+const SetMobileMenuTarget = createContext<RegisterMenuSlot|null>(null);
+const PlazaSearchTarget = createContext<HTMLDivElement|null>(null);
+const SetPlazaSearchTarget = createContext<((node:HTMLDivElement|null)=>void)|null>(null);
+
+export function MobileMenuPlacement({children}:{children:ReactNode}){
+ const [slots,setSlots]=useState<HTMLDivElement[]>([]);
+ const [plazaSearchTarget,setPlazaSearchTarget]=useState<HTMLDivElement|null>(null);
+ const register=useCallback<RegisterMenuSlot>(node=>{
+   if(!node)return;
+   setSlots(previous=>[...previous,node]);
+   return ()=>setSlots(previous=>previous.filter(slot=>slot!==node));
+ },[]);
+ const target=slots.at(-1)??null;
+ return <SetMobileMenuTarget.Provider value={register}><MobileMenuTarget.Provider value={target}>
+  <SetPlazaSearchTarget.Provider value={setPlazaSearchTarget}><PlazaSearchTarget.Provider value={plazaSearchTarget}>{children}</PlazaSearchTarget.Provider></SetPlazaSearchTarget.Provider>
+ </MobileMenuTarget.Provider></SetMobileMenuTarget.Provider>;
+}
+export function MobileMenuSlot({className}:{className:string}){
+ const setTarget=useContext(SetMobileMenuTarget);
+ return <div ref={setTarget} className={className}/>;
+}
+export function DesktopPlazaSearch({children}:{children:ReactNode}){
+ const target=useContext(PlazaSearchTarget);
+ return target?createPortal(children,target):null;
+}
 export default function ClassicNavigation({name,tier,isAdmin,logout}:{name:string;tier?:string;isAdmin:boolean;logout:()=>void}){
  const notice=useNotices(),counts=notice.counts,index=notice.data;
- const badges:Record<string,number|string>={calendar:counts?.board||0,story:counts?.story||0,join:counts?.etc||0,connect:index?.connect.total||0,activity:index?.marks.room||0,ai:counts?.coach||0,textbook:counts?.library?'N':0};
- const path=usePathname(),search=useSearchParams(),active=classicSection(path,search.toString()),items=classicNav(isAdmin),plaza=['calendar','story','join'].includes(active),title=items.find(i=>i.id===active)?.label||'교사광장',router=useRouter(),[q,setQ]=useState(search.get('q')||'');
- useEffect(()=>{setQ(search.get('q')||'');},[active,search]);
- return <><header className="dk-nav"><div className="dk-nav-in"><Link href="/calendar" prefetch={false} className="dk-logo">{plaza?<><span className="room-ic"><ClassicIcon name={active as ClassicIconName}/></span>{title}</>:<><i>✦</i>교사광장</>}</Link><nav className="pz-gnb" aria-label="주 메뉴">{items.map(item=><Link key={item.id} prefetch={false} href={item.href} className={active===item.id?'on':''} aria-current={active===item.id?'page':undefined}>{item.label}{badges[item.id]?<small className="classic-nav-badge">{badges[item.id]}</small>:null}</Link>)}</nav>{plaza?<form className="classic-desktop-search" style={active==='calendar'?{visibility:'hidden'}:undefined} onSubmit={e=>{e.preventDefault();const p=new URLSearchParams(search.toString());p.set('section',search.get('section')||(active==='join'?'questions':'story'));if(q.trim())p.set('q',q.trim());else p.delete('q');router.push('/community?'+p.toString());}}><input type="search" aria-label="게시글 검색" placeholder="검색" value={q} maxLength={40} onChange={e=>setQ(e.target.value)}/><button type="submit" aria-label="검색">⌕</button></form>:null}<Link href="/device#install" prefetch={false} className="hdr-inst"><ClassicIcon name="install"/>앱 설치</Link><button className="classic-home" title="홈으로 (처음부터 다시)" aria-label="홈으로 (처음부터 다시)" onClick={logout}><ClassicIcon name="home"/></button><ClassicAccountLink className="dk-acc"><span className="classic-account-label"><b>{name}</b>{tier?<small>{tier==='휴교사'?'⚪':tier==='활동교사'?'🟡':tier==='정교사'?'🟢':tier==='우수교사'?'💎':''} {tier}</small>:null}</span><ClassicIcon name="account"/></ClassicAccountLink></div></header>
- <nav id="bottomTabBar" aria-label="모바일 주 메뉴">{items.map(item=><Link prefetch={false} key={item.id} href={item.href} className={'tab'+(active===item.id?' tab-active':'')} aria-label={item.label} aria-current={active===item.id?'page':undefined}><span className="tab-icon"><ClassicIcon name={item.id as ClassicIconName}/>{badges[item.id]?<small className="classic-nav-badge mobile">{badges[item.id]}</small>:null}</span><span className="tab-label">{item.label}</span></Link>)}</nav></>;
+ const guideNew=useGospelGuideNew();
+ const path=usePathname(),search=useSearchParams(),section=classicSection(path,search.toString());
+ const active=classicMenuTab(section==='admin'&&!isAdmin&&['/rooms','/status'].includes(path)?'activity':section);
+ const items=classicNav(isAdmin),plaza=['calendar','story'].includes(active),title=items.find(i=>i.id===active)?.label||'교사광장';
+ const [joinSeen,setJoinSeen]=useState(true);
+ useEffect(()=>{
+   try{
+     if(section==='join')localStorage.setItem('ts_join_seen_v1','1');
+     setJoinSeen(!!localStorage.getItem('ts_join_seen_v1'));
+   }catch{}
+ },[section]);
+ const newInTab:Record<string,boolean>={
+   calendar:!!counts?.board,
+   story:!!counts?.story,
+   join:!joinSeen||!!counts?.etc,
+   connect:!!(index?.connect.total||counts?.find||counts?.helps),
+   activity:!!index?.marks.room,
+   textbook:!!counts?.library,
+ };
+ const showBadge=(id:string)=>id!==active&&newInTab[id];
+ const target=useContext(MobileMenuTarget);
+ const setPlazaSearchTarget=useContext(SetPlazaSearchTarget);
+ const mobileMenu=<nav id="bottomTabBar" aria-label="모바일 주 메뉴">{items.map(item=><Link prefetch={false} key={item.id} href={item.href} className={'tab'+(active===item.id?' tab-active':'')} aria-label={item.id==='textbook'?'교재와 영상':item.label} aria-current={active===item.id?'page':undefined}><span className="tab-icon"><ClassicIcon name={item.id as ClassicIconName}/>{showBadge(item.id)?<small className="classic-nav-badge mobile">N</small>:null}{item.id==='calendar'&&guideNew?<b className="classic-nav-guide-new">NEW</b>:null}</span><span className="tab-label">{item.label}</span></Link>)}</nav>;
+ return <><header className="dk-nav"><div className="dk-nav-in"><Link href="/calendar" prefetch={false} className="dk-logo">{plaza?<><span className="room-ic"><ClassicIcon name={active as ClassicIconName}/></span>{title}</>:<><i>✦</i>교사광장</>}</Link><nav className="pz-gnb" aria-label="주 메뉴">{items.map(item=><Link key={item.id} prefetch={false} href={item.href} className={active===item.id?'on':''} aria-current={active===item.id?'page':undefined}>{item.label}{showBadge(item.id)?<small className="classic-nav-badge">N</small>:null}</Link>)}</nav>{plaza?<div ref={setPlazaSearchTarget} className={active==='calendar'?'classic-desktop-search':undefined} style={active==='calendar'?{visibility:'hidden'}:{display:'contents'}}/>:null}<ClassicInstallButton/><button className="classic-home" title="홈으로 (처음부터 다시)" aria-label="홈으로 (처음부터 다시)" onClick={logout}><ClassicIcon name="home"/></button><ClassicAccountLink className="dk-acc"><span className="classic-account-label"><b>{name}</b><ClassicTierBadge tier={tier}/></span><ClassicIcon name="account"/></ClassicAccountLink></div></header>
+ {target?createPortal(mobileMenu,target):mobileMenu}</>;
 }

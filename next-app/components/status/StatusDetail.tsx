@@ -1,35 +1,123 @@
 'use client';
-import Link from 'next/link';
-import {useState} from 'react';
-import {ORG_DEPTS} from '../../lib/directory';
-import type {Participation,Settlement,SettlementPerson} from '../../lib/status';
+import {useState,type ReactNode} from 'react';
+import type {Settlement,SettlementPerson} from '../../lib/status';
 import {transition} from '../../lib/status-extra';
 import {displayId} from '../../lib/roster-admin';
 import {useQuery} from '../../lib/use-query';
-import {useMember} from '../MemberArea';
-import {ErrorNote,Loading,Modal,Pager} from '../Ui';
+import {useRememberSettlement} from '../../lib/analysis-settlement';
+import {TIER_ORDER} from '../../lib/status-charts';
+import ClassicIcon from '../presentation/ClassicIcon';
 import CenterLeadReport from './CenterLeadReport';
-import StatusExport from './StatusExport';
-export type DetailKind='promotions'|'demotions'|'pendingApprovals'|'inactive'|'leaders'|'noActivity'|'noEducation'|'both';
-export const DETAIL_LABELS:Record<DetailKind,string>={promotions:'승급 대상',demotions:'강등 대상',pendingApprovals:'허가 대기',inactive:'비활동자',leaders:'센터 인도',noActivity:'이번 달 활동 0건',noEducation:'이번 달 교육 출석 0회',both:'이번 달 활동·교육 모두 0회'};
-export default function StatusDetail({kind,onClose}:{kind:DetailKind;onClose:()=>void}) {
- const {access}=useMember(),nonPart=['noActivity','noEducation','both'].includes(kind),changes=kind==='promotions'||kind==='demotions';
- const [dept,setDept]=useState(''),[query,setQuery]=useState(''),[filter,setFilter]=useState(''),[page,setPage]=useState(1),[exporting,setExporting]=useState(false);
- const result=useQuery<Participation|Settlement>(nonPart?'getNonParticipants':'getSettlementReport',{});
- const source:SettlementPerson[]=nonPart?((result.data as Participation)?.rows||[]).filter(row=>kind==='noActivity'?row.inactive:kind==='noEducation'?row.noEdu:row.inactive&&row.noEdu):((result.data as Settlement)?.[kind as 'promotions'|'demotions'|'pendingApprovals'|'inactive'|'leaders']||[]);
- const rows=source.filter(row=>(!dept||row.dept===dept)&&(!query||[row.name,row.dept,row.region].some(value=>String(value||'').includes(query)))&&(!filter||(changes?transition(row)===filter:row.inactivity===filter)));
- const options=changes?[...new Set(source.map(transition))]:['danger','warning'],pages=Math.max(1,Math.ceil(rows.length/50)),safePage=Math.min(page,pages);
- return <Modal title={DETAIL_LABELS[kind]} onClose={onClose}>
-  {kind!=='leaders'?<div className="filter-grid">{kind!=='pendingApprovals'?<div><label htmlFor="detail-dept">부서</label><select id="detail-dept" value={dept} onChange={event=>{setDept(event.target.value);setPage(1);}}><option value="">전체 부서</option>{ORG_DEPTS.map(value=><option key={value}>{value}</option>)}</select></div>:null}<div><label htmlFor="detail-query">이름·지역 검색</label><input id="detail-query" value={query} onChange={event=>{setQuery(event.target.value);setPage(1);}}/></div>{changes||kind==='inactive'?<div><label htmlFor="detail-filter">{changes?'등급 변경 유형':'비활동 단계'}</label><select id="detail-filter" value={filter} onChange={event=>{setFilter(event.target.value);setPage(1);}}><option value="">전체</option>{options.map(value=><option key={value} value={value}>{changes?value:value==='danger'?'경고':'주의'}</option>)}</select></div>:null}</div>:null}
-  <ErrorNote message={result.error} retry={result.reload}/>{result.loading?<Loading/>:result.data?<>
-   <p className="muted">{result.data.month} 기준 · 서버가 제공한 상세 목록 {source.length.toLocaleString()}명. 요약 카드의 전체 집계와 상세 표시 한도는 다를 수 있습니다.</p>
-   {kind==='leaders'?<CenterLeadReport recent={source}/>:<>
-    {nonPart&&access.permissions.canExportTeachers?<button className="secondary" onClick={()=>setExporting(true)}>미활동·교육 불참 엑셀 받기</button>:null}
-    {kind==='inactive'?<p>주의 {(result.data as Settlement).inactiveWarn}명 · 경고 {(result.data as Settlement).inactiveDanger}명 · 마지막 활동일 기준</p>:null}
-    <Pager page={safePage} pages={pages} total={rows.length} onPage={setPage}/><div className="table-wrap"><table className="data-table"><thead><tr><th>이름</th><th>부서·지역</th><th>교사 구분</th>{nonPart?<><th>이번 달 활동</th><th>이번 달 교육</th></>:kind==='pendingApprovals'?<><th>유형·사유</th><th>교관 허가 기록</th><th>지역장 허가 기록</th></>:<><th>{kind==='inactive'?'마지막 활동':'사유'}</th>{kind==='inactive'||kind==='demotions'?<th>비활동 단계</th>:null}{kind==='inactive'?<th>이번 달 활동</th>:null}</>}</tr></thead><tbody>{rows.slice((safePage-1)*50,safePage*50).map((row,index)=><tr key={row.memberId+'-'+index}><th scope="row">{row.name||'이름 미등록'}{!nonPart&&displayId(row.memberId)?<small className="muted">{displayId(row.memberId)}</small>:null}</th><td>{[row.dept,row.region].filter(Boolean).join(' · ')||'-'}</td><td>{row.currentTier||row.tier||'-'}{row.suggestedTier?` → ${row.suggestedTier}`:''}</td>{nonPart?<><td>{row.inactive?'0건':'있음'}</td><td>{row.noEdu?'0번':'있음'}</td></>:kind==='pendingApprovals'?<><td>{row.type==='reason'?`사유자 · ${row.reason||''}`:'자동 감지'}</td><td>{row.coachApprover||'대기'}</td><td>{row.leaderApprover||'대기'}</td></>:<><td>{kind==='inactive'?row.lastActivityDate||'기록 없음':row.reason||'-'}</td>{kind==='inactive'||kind==='demotions'?<td>{row.inactivity==='danger'?'경고':row.inactivity==='warning'?'주의':'-'}</td>:null}{kind==='inactive'?<td>{row.monthlyCount||0}건</td>:null}</>}</tr>)}</tbody></table>{!rows.length?<p className="empty">해당하는 교사가 없어요.</p>:null}</div><Pager page={safePage} pages={pages} total={rows.length} onPage={setPage}/>
-    {kind==='pendingApprovals'?<p className="help">기존에 남은 허가 기록입니다. 교관·지역장 단건 승인 기능은 폐지되어 조회만 제공하며, 등급 변경은 전도 담당자가 <Link href="/members">교사 명단</Link>에서 처리합니다.</p>:null}
-   </>}
+import styles from './SettlementReport.module.css';
+
+export type DetailKind='promotions'|'demotions'|'pendingApprovals'|'inactive'|'leaders';
+export const DETAIL_LABELS:Record<DetailKind,string>={promotions:'승급 대상',demotions:'강등 대상',pendingApprovals:'허가 대기',inactive:'비활동자',leaders:'센터 인도'};
+
+function SettlementTable({headers,sticky=false,children,foot}:{headers:string[];sticky?:boolean;children:ReactNode;foot?:ReactNode}){
+ const table=<table className={styles.table}><thead><tr>{headers.map(heading=><th key={heading} scope="col">{heading}</th>)}</tr></thead><tbody>{children}</tbody></table>;
+ return <div className={styles.tableFrame}>{sticky?<div className={styles.scroll}>{table}</div>:table}{foot}</div>;
+}
+
+function TierChange({current='',next=''}:{current?:string;next?:string}){
+ const higher=TIER_ORDER.indexOf(next)>TIER_ORDER.indexOf(current);
+ return <span className={styles.nowrap}><span className={styles.soft}>{current}</span> <span className={styles.muted}>→</span> <span className={styles.badge} data-tone={higher?'success':'error'}>{next}</span></span>;
+}
+
+function InactivityBadge({stage,label}:{stage?:string;label?:string}){
+ return stage?<span className={styles.badge} data-tone={stage==='danger'?'error':'warning'}>{label||(stage==='danger'?'경고':'주의')}</span>:'-';
+}
+
+function Empty({framed=false,compact=false,children}:{framed?:boolean;compact?:boolean;children:ReactNode}){
+ return <div className={[styles.silent,styles.tiny,framed?styles.empty:'',compact?styles.emptySmall:''].join(' ')}>{children}</div>;
+}
+
+function Changes({kind,settlement,filter,setFilter}:{kind:'promotions'|'demotions';settlement:Settlement;filter:string;setFilter:(value:string)=>void}){
+ const source=settlement[kind]||[],promotion=kind==='promotions';
+ const title=promotion?'승급 대상자':'강등 대상자',icon=promotion?'⬆️':'⬇️';
+ if(!source.length)return <Empty>{icon} {title} 없음</Empty>;
+ const types=[...new Set(source.map(transition))], rows=filter?source.filter(row=>transition(row)===filter):source;
+ const total=settlement[promotion?'promotionsTotal':'demotionsTotal'];
+ return <>
+  <div className={styles.controls+' '+styles.changeControls}>
+   <div className={styles.changeHeading} data-kind={kind}>{icon} {title} ({total}{total>source.length?', '+source.length+'명 표시':''})</div>
+   <select aria-label={title+' 유형'} data-size="types" className={styles.select} value={filter} onChange={e=>setFilter(e.target.value)}>
+    <option value="">전체 유형 ({types.length}종)</option>
+    {types.map(type=><option key={type}>{type}</option>)}
+   </select>
+  </div>
+  {rows.length?<SettlementTable headers={promotion?['이름','등급 변경','사유']:['이름','등급 변경','비활동','승급·강등 조건 내역']} sticky={!promotion}>
+   {rows.map((row,index)=><tr key={row.memberId+'-'+index}>
+    <td className={styles.nameCell}>{row.name}<div className={styles.rowSub}>{row.region||row.dept||''}</div></td>
+    <td><TierChange current={row.currentTier} next={row.suggestedTier}/></td>
+    {!promotion?<td><InactivityBadge stage={row.inactivity}/></td>:null}
+    <td className={styles.tiny+' '+styles.soft}>{row.reason}</td>
+   </tr>)}
+  </SettlementTable>:<Empty framed compact>이 유형에 해당하는 {title}가 없습니다.</Empty>}
+ </>;
+}
+
+function Approver({name}:{name?:string}){
+ return name?<span className={styles.badge} data-tone="success">✓ {name}</span>:<span className={styles.tiny+' '+styles.muted}>대기</span>;
+}
+
+function Approvals({rows}:{rows:SettlementPerson[]}){
+ if(!rows.length)return <Empty><ClassicIcon name="hourglass"/> 허가 대기 없음</Empty>;
+ return <>
+  <SettlementTable headers={['이름','제안 등급','유형','🎧 교관','🗺️ 지역장']}>
+   {rows.map((row,index)=><tr key={row.memberId+'-'+index}>
+    <td className={styles.nameCell}>{row.name||row.memberId}</td>
+    <td><TierChange current={row.currentTier||'?'} next={row.suggestedTier}/></td>
+    <td>{row.type==='reason'?<span className={styles.badge} data-tone="outline">사유자{row.reason?' · '+row.reason:''}</span>:<span className={styles.tiny+' '+styles.muted}>자동 감지</span>}</td>
+    <td><Approver name={row.coachApprover}/></td><td><Approver name={row.leaderApprover}/></td>
+   </tr>)}
+  </SettlementTable>
+  <div className={styles.approvalHint}>허가 처리는 부서별 화면(district-dashboard.html)에서 진행합니다.</div>
+ </>;
+}
+
+function Inactive({settlement,filter,setFilter}:{settlement:Settlement;filter:string;setFilter:(value:string)=>void}){
+ const source=settlement.inactive||[],rows=filter?source.filter(row=>row.inactivity===filter):source;
+ if(!source.length)return <Empty framed><ClassicIcon name="checkCircle"/> 2개월 이상 비활동 교사가 없습니다.</Empty>;
+ return <>
+  <div className={styles.controls}>
+   <div className={styles.badges}>
+    <InactivityBadge stage="danger" label={'경고 '+(settlement.inactiveDanger||0)+'명'}/>
+    <InactivityBadge stage="warning" label={'주의 '+(settlement.inactiveWarn||0)+'명'}/>
+    <span className={styles.tiny+' '+styles.muted}>· 마지막 활동일 기준 (활동 종류 무관)</span>
+   </div>
+   <select aria-label="비활동 단계" data-size="inactive" className={styles.select} value={filter} onChange={e=>setFilter(e.target.value)}>
+    <option value="">전체 단계</option><option value="danger">경고만</option><option value="warning">주의만</option>
+   </select>
+  </div>
+  {rows.length?<SettlementTable headers={['단계','이름','지역/부서','등급','마지막 활동','이번 달']} sticky
+   foot={settlement.inactiveTotal>source.length?<div className={styles.overflowNote}>외 {settlement.inactiveTotal-source.length}명 더(전체 기준, 필터 적용 전)</div>:null}>
+   {rows.map((row,index)=><tr key={row.memberId+'-'+index}>
+    <td><InactivityBadge stage={row.inactivity}/></td>
+    <td className={styles.nameCell}>{row.name}<div className={styles.rowSub}>{displayId(row.memberId)}</div></td>
+    <td className={styles.tiny+' '+styles.soft}>{row.region||''}{row.dept?' · '+row.dept:''}</td>
+    <td className={styles.soft}>{row.tier}</td>
+    <td className={styles.tiny+' '+styles.nowrap+(row.lastActivityDate?'':' '+styles.muted)}>{row.lastActivityDate||'기록 없음'}</td>
+    <td className={styles.center}>{row.monthlyCount}건</td>
+   </tr>)}
+  </SettlementTable>:<Empty framed>이 단계에 해당하는 비활동자가 없습니다.</Empty>}
+ </>;
+}
+
+export default function StatusDetail({kind,opened,leadsOpened}:{kind:DetailKind|null;opened:boolean;leadsOpened:boolean}){
+ const result=useQuery<Settlement>('getSettlementReport',{},opened);
+ useRememberSettlement(result.data);
+ const [filters,setFilters]=useState<Partial<Record<DetailKind,string>>>({});
+ const filter=kind?filters[kind]||'':'';
+ function select(value:string){if(kind)setFilters(current=>({...current,[kind]:value}));}
+
+ return <section id="settlement-details" className={styles.detail} aria-label={kind?DETAIL_LABELS[kind]:undefined} hidden={!kind}>
+  {result.loading?<div role="status">상세 불러오는 중…</div>:null}
+  {result.error?<div role="alert">상세를 불러오지 못했어요. <button type="button" className={styles.retry} onClick={result.reload}>다시 불러오기</button></div>:null}
+  {result.data?<>
+   {kind==='promotions'||kind==='demotions'?<Changes kind={kind} settlement={result.data} filter={filter} setFilter={select}/>:null}
+   {kind==='pendingApprovals'?<Approvals rows={result.data.pendingApprovals||[]}/>:null}
+   {kind==='inactive'?<Inactive settlement={result.data} filter={filter} setFilter={select}/>:null}
+   <CenterLeadReport recent={result.data.leaders||[]} month={filters.leaders||''} setMonth={select} opened={leadsOpened} visible={kind==='leaders'}/>
   </>:null}
-  {exporting?<StatusExport dept={dept} onClose={()=>setExporting(false)}/>:null}
- </Modal>;
+ </section>;
 }

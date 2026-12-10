@@ -176,6 +176,7 @@ function toHelp(h, roster, viewerId) {
   };
 }
 
+import { hiddenFrom } from '../lib/shadow.js';
 const allHelps = () => selectAll(() => db().from('help_posts').select('*').order('id'));
 
 async function saveHelpPost(body) {
@@ -219,10 +220,10 @@ async function getHelpPosts(body) {
   const me = clip(body.memberId, 40);
   const type = clip(body.type, 20);
   const dept = clip(body.dept, 4);
-  const helps = await allHelps();
+  const helps = (await allHelps()).filter((h) => !hiddenFrom(h.member_id, me));
   const roster = await rosterFor(helps);
   // 새 화면은 소유자 번호를 내려받지 않고 기존 마감 글 표시 범위를 요청한다.
-  const includeClosed = body.includeClosed === 'owner' ? isOwner(me) : !!body.includeClosed;
+  const includeClosed = isOwner(me) && (body.includeClosed === true || body.includeClosed === 'owner');
   const rows = helps.map((h) => toHelp(h, roster, me)).filter((h) => {
     if (!includeClosed && (h.status !== '진행' || h.expired) && !h.isMine) return false;
     if (type && !h.type.includes(type)) return false;

@@ -2,7 +2,7 @@ import {test,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {seedJungjin,ER,today} from './helpers/jungjin-fixture.mjs';
 import {ids,PIN,sql,jwt} from './helpers/local-db.mjs';
-const base='http://127.0.0.1:58434',params={meetingId:ER.meeting,phase:'최종',audience:'jungjin'};
+const base='http://127.0.0.1:58734',params={meetingId:ER.meeting,phase:'최종',audience:'jungjin'};
 async function api(action,data={},token){const r=await fetch(base+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...data,...(token?{_tk:token}:{})})});return{status:r.status,body:await r.json()};}
 async function ok(action,data,token){const r=await api(action,data,token);assert.equal(r.status,200,action+': '+r.body.error);assert.ok(!r.body.error,action+': '+r.body.error);return r.body;}
 async function deny(action,data,token){const r=await api(action,data,token);assert.ok(r.status>=400||r.body.error,action);return r;}
@@ -14,7 +14,7 @@ test('보고 위임으로 중진과 기존 교육 보고를 조회하고 계산�
  assert.deepEqual(r.audiences,['education','jungjin']);assert.equal(r.parts.length,2);assert.ok(r.parts.every(p=>p.room==='#중진'));assert.ok(!JSON.stringify(r).includes('9900000000201'));
  const asset=await ok('getEduAttendanceAsset',{...params,revision:r.revision,partId:0},reader);assert.equal(Buffer.from(asset.base64,'base64').subarray(1,4).toString(),'PNG');
  const am=await ok('getEduAttendanceReport',{...params,phase:'오전'},reader);assert.equal(am.summary.total.came,1);assert.equal(am.summary.total.excused,1);assert.equal(am.summary.total.absent,2);
- const ordinary=await ok('getEduAttendanceReport',{...params,audience:'education'},reader);assert.equal(ordinary.summary.total.n,10);assert.ok(ordinary.parts.some(p=>p.type==='excel'));assert.ok(!ordinary.parts.some(p=>p.room==='#중진'));
+ const ordinary=await ok('getEduAttendanceReport',{...params,audience:'education'},reader);assert.equal(ordinary.summary.total.n,9);assert.ok(ordinary.parts.some(p=>p.type==='excel'));assert.ok(!ordinary.parts.some(p=>p.room==='#중진'));
  assert.equal(sql('select md5(jsonb_agg(to_jsonb(r) order by id)::text) from attend_records r'),before);assert.equal(sql('select count(*) from edu_delivery_log'),'0');
  for(const token of [undefined,attender])await deny('getEduAttendanceReport',params,token);
  await deny('tsJungjinTest',{},reader);await deny('tsEduAttSend',{...params,jungjin:true,dry:true},reader);
@@ -34,32 +34,44 @@ test('공무 선택 1,000건 뒤도 집계하고 이름을 빼먹지 않는다',
 });
 async function fakeNetwork(work){
  const fetchBefore=globalThis.fetch,keys=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','ATT_BOT_TOKEN','TEACHERSQUARE_BOT_TOKEN','TEACHERSQUARE_CRON_KEY','EDU_ATTENDANCE_TEST_CHAT'],saved=Object.fromEntries(keys.map(k=>[k,process.env[k]])),calls=[];let fault=()=>false;
- Object.assign(process.env,{SUPABASE_URL:'http://127.0.0.1:58433',SUPABASE_SERVICE_ROLE_KEY:jwt('service_role'),ATT_BOT_TOKEN:'fake-jungjin-only',TEACHERSQUARE_CRON_KEY:'fake-jungjin-key',EDU_ATTENDANCE_TEST_CHAT:'-990309'});delete process.env.TEACHERSQUARE_BOT_TOKEN;
+ Object.assign(process.env,{SUPABASE_URL:'http://127.0.0.1:58733',SUPABASE_SERVICE_ROLE_KEY:jwt('service_role'),ATT_BOT_TOKEN:'fake-jungjin-only',TEACHERSQUARE_CRON_KEY:'fake-jungjin-key',EDU_ATTENDANCE_TEST_CHAT:'-990309'});delete process.env.TEACHERSQUARE_BOT_TOKEN;
  globalThis.fetch=async(input,init)=>{
   const u=new URL(typeof input==='string'||input instanceof URL?input:input.url);
   if(u.origin==='https://api.telegram.org'){
    assert.ok(u.pathname.startsWith('/botfake-jungjin-only/'));const b=init.body instanceof FormData?Object.fromEntries(init.body):JSON.parse(init.body),method=u.pathname.split('/').at(-1);assert.match(String(b.chat_id),/^-990\d+$/);
    calls.push({method,chat:String(b.chat_id),text:b.text||b.caption||''});if(fault(calls.at(-1),calls.length))throw Error('가짜 전송 응답 중단');return Response.json({ok:true,result:{message_id:calls.length}});
   }
-  if(u.hostname!=='127.0.0.1'||u.port!=='58433')throw Error('외부 호출 차단');return fetchBefore(input,{...init,redirect:'error'});
+  if(u.hostname!=='127.0.0.1'||u.port!=='58733')throw Error('외부 호출 차단');return fetchBefore(input,{...init,redirect:'error'});
  };
  try{await work(calls,fn=>{fault=fn;});}finally{globalThis.fetch=fetchBefore;for(const k of keys)if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];}
 }
 test('동시 자동 보고는 한 묶음만 전송하고 옛 완료 기록/시험 수신을 구분한다',async()=>{
  await fakeNetwork(async calls=>{
   const {postJungjin}=await import('../server/lib/edu-attendance.js'),{findMeeting}=await import('../server/actions/attendance.js'),m=await findMeeting(ER.meeting);
-  const r=await Promise.all([postJungjin(m,'최종'),postJungjin(m,'최종')]);assert.equal(r.flat().length,1);assert.equal(calls.length,2);assert.deepEqual(calls.map(c=>c.method),['sendPhoto','sendMessage']);assert.equal(sql("select count(*) from cohort_summary_log where cohort_id='#jungjin'"),'1');await postJungjin(m,'최종');assert.equal(calls.length,2);
-  sql(`insert into cohort_summary_log(cohort_id,kind,ref_id,date) values('#jungjin','오전','${ER.meeting}','${today()}')`);await postJungjin(m,'오전');assert.equal(calls.length,2);
-  sql(`update attend_series set summary_to='test' where series_id='${ER.series}'`);await postJungjin(m,'저녁');assert.ok(calls.slice(2).every(c=>c.chat==='-990309'));assert.equal(sql("select count(*) from cohort_summary_log where cohort_id='#jungjin-test'"),'1');
-  sql(`update attend_series set summary_to='live' where series_id='${ER.series}';delete from edu_roster_policy;`);await postJungjin(m,'최종');assert.equal(calls.length,4); // 완료 보고는 재적/카드를 다시 만들지 않음
+  const r=await Promise.all([postJungjin(m,'최종'),postJungjin(m,'최종')]);
+  assert.deepEqual(r.flat().sort(),['중진','중진:교역자']);
+  assert.deepEqual(calls.map(c=>c.method),['sendPhoto','sendMessage','sendPhoto','sendMessage']);
+  assert.match(calls[3].text,/가짜교회교역자/);
+  assert.doesNotMatch(calls[3].text,/가짜정책제외교역자/);
+  assert.equal(sql("select count(*) from cohort_summary_log where cohort_id in ('#jungjin','#jungjin:kyo')"),'2');
+  await postJungjin(m,'최종');assert.equal(calls.length,4);
+  sql(`insert into cohort_summary_log(cohort_id,kind,ref_id,date) values
+   ('#jungjin','오전','${ER.meeting}','${today()}'),('#jungjin:kyo','오전','${ER.meeting}','${today()}')`);
+  await postJungjin(m,'오전');assert.equal(calls.length,4);
+  sql(`update attend_series set summary_to='test' where series_id='${ER.series}'`);
+  await postJungjin(m,'저녁');
+  assert.equal(calls.length,8);assert.ok(calls.slice(4).every(c=>c.chat==='-990309'));
+  assert.equal(sql("select count(*) from cohort_summary_log where cohort_id in ('#jungjin-test','#jungjin:kyo-test')"),'2');
+  sql(`update attend_series set summary_to='live' where series_id='${ER.series}';delete from edu_roster_policy;`);
+  await postJungjin(m,'최종');assert.equal(calls.length,8); // 완료 보고는 재적/카드를 다시 만들지 않음
  });
 });
 test('사진 응답 불명과 카드 뒤 명단 실패는 완료가 아니며 자동 반복하지 않는다',async()=>{
  await fakeNetwork(async(calls,setFault)=>{
   const {postJungjin}=await import('../server/lib/edu-attendance.js'),{findMeeting}=await import('../server/actions/attendance.js'),m=await findMeeting(ER.meeting);
-  setFault(()=>true);assert.deepEqual(await postJungjin(m,'오전'),[]);assert.equal(calls.length,1);await postJungjin(m,'오전');assert.equal(calls.length,1); // 사진 후 글 대체도 없음
-  setFault(c=>c.method==='sendMessage');assert.deepEqual(await postJungjin(m,'최종'),[]);assert.equal(calls.length,3);await postJungjin(m,'최종');assert.equal(calls.length,3);
-  assert.equal(sql("select count(*) from cohort_summary_log where cohort_id='#jungjin'"),'0');assert.equal(sql("select count(*) from edu_delivery_log where status='unknown' and part_no=0"),'2');
+  setFault(()=>true);assert.deepEqual(await postJungjin(m,'오전'),[]);assert.equal(calls.length,2);await postJungjin(m,'오전');assert.equal(calls.length,2); // 사진 후 글 대체도 없음
+  setFault(c=>c.method==='sendMessage');assert.deepEqual(await postJungjin(m,'최종'),[]);assert.equal(calls.length,6);await postJungjin(m,'최종');assert.equal(calls.length,6);
+  assert.equal(sql("select count(*) from cohort_summary_log where cohort_id in ('#jungjin','#jungjin:kyo')"),'0');assert.equal(sql("select count(*) from edu_delivery_log where status='unknown' and part_no=0"),'4');
  });
 });
 test('전송 뒤 옛 완료 기록 저장만 실패하면 재발송 없이 기록을 복구한다',async()=>{

@@ -1,8 +1,46 @@
 'use client';
-import {useState} from 'react';
-import {CAL_VIEWS,eventRange,type CalendarEvent} from '../../lib/calendar';
-export default function CalendarEventList({events,onSelect}:{events:CalendarEvent[];onSelect:(event:CalendarEvent)=>void}){
+import {useState,type ReactNode} from 'react';
+import {CAL_VIEWS,type CalendarEvent} from '../../lib/calendar';
+import styles from './CalendarAdmin.module.css';
+export default function CalendarEventList({events,onSelect,onNew,onEdit,canEdit,editor}:{
+  events:CalendarEvent[];
+  onSelect:(event:CalendarEvent)=>void;
+  onNew?:()=>void;
+  editor?:ReactNode;
+  onEdit:(event:CalendarEvent)=>void;
+  canEdit:(event:CalendarEvent)=>boolean;
+}){
   const [category,setCategory]=useState(''),[dept,setDept]=useState(''),[query,setQuery]=useState(''),[page,setPage]=useState(1);
   const rows=events.filter(e=>(!category||e.category===category)&&(!dept||e.dept.trim().charAt(0)===dept)&&(!query||`${e.title} ${e.place} ${e.desc}`.includes(query))),pages=Math.max(1,Math.ceil(rows.length/50)),current=Math.min(page,pages);
-  return <section className="panel"><h2>전체 일정 관리</h2><div className="filter-grid"><label>일정 분류<select value={category} onChange={e=>{setCategory(e.target.value);setPage(1);}}><option value="">전체</option>{['공식','부서','내일정'].map(v=><option key={v}>{v}</option>)}</select></label><label>일정 부서<select value={dept} onChange={e=>{setDept(e.target.value);setPage(1);}}><option value="">전체 부서</option>{CAL_VIEWS.filter(([d])=>d).map(([d,label])=><option key={d} value={d}>{label}</option>)}</select></label><label>일정 검색<input value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}} placeholder="제목·장소·안내"/></label></div><p>{rows.length.toLocaleString()}개 · 지나간 일정도 포함됩니다.</p><div className="table-wrap"><table className="data-table"><thead><tr><th>일정</th><th>분류</th><th>기간</th><th>부서·지역</th><th>장소</th></tr></thead><tbody>{rows.slice((current-1)*50,current*50).map(e=><tr key={e.eventId}><td><button className="row-link" onClick={()=>onSelect(e)}>{e.title}</button></td><td>{e.category} {e.category==='공식'?e.type:''}</td><td>{eventRange(e)}</td><td>{e.dept} {e.region}</td><td>{e.place}</td></tr>)}</tbody></table></div><div className="toolbar"><span>{current} / {pages}쪽</span><button className="secondary" disabled={current<=1} onClick={()=>setPage(current-1)}>이전</button><button className="secondary" disabled={current>=pages} onClick={()=>setPage(current+1)}>다음</button></div></section>;
+  return <>
+    {onNew&&<section className={styles.reportCard}><button type="button" className={styles.newEvent} onClick={onNew}>+ 새 행사 등록</button></section>}
+    {editor}
+    <section className={styles.reportCard}>
+      <h2 className={styles.eventHeading}>등록된 행사 ({events.length.toLocaleString()})</h2>
+      {events.length>50&&<details>
+        <summary>행사 검색</summary>
+        <div className="filter-grid">
+          <label>일정 분류<select value={category} onChange={e=>{setCategory(e.target.value);setPage(1);}}><option value="">전체</option>{['공식','부서'].map(v=><option key={v}>{v}</option>)}</select></label>
+          <label>부서<select value={dept} onChange={e=>{setDept(e.target.value);setPage(1);}}><option value="">전체 부서</option>{CAL_VIEWS.filter(([key])=>key).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+          <label>일정 검색<input type="search" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label>
+        </div>
+      </details>}
+      {rows.slice((current-1)*50,current*50).map(event=>(
+        <div className={styles.event} key={event.eventId}>
+          <span className={styles.eventType} data-opening={event.type==='개강'}>{event.type}</span>
+          <div className={styles.eventText}>
+            <button className={styles.eventTitle} type="button" onClick={()=>onSelect(event)}><strong>{event.title}</strong></button>
+            <small>{event.startDate}{event.endDate&&event.endDate!==event.startDate?' ~ '+event.endDate:''}{event.place?' · '+event.place:''}{event.type==='행사'?` · 스탭 ${event.staffCount}명 · 참석 ${event.attendeeCount}명`:''}</small>
+          </div>
+          {canEdit(event)&&<button type="button" className={styles.smallButton} onClick={()=>onEdit(event)}>수정</button>}
+        </div>
+      ))}
+      {!rows.length&&<p className="muted">등록된 행사가 없습니다.</p>}
+      {pages>1&&<div className="toolbar">
+        <span>{current} / {pages}쪽</span>
+        <button type="button" className="secondary" disabled={current<=1} onClick={()=>setPage(current-1)}>이전</button>
+        <button type="button" className="secondary" disabled={current>=pages} onClick={()=>setPage(current+1)}>다음</button>
+      </div>}
+    </section>
+  </>;
 }

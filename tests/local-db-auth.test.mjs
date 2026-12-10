@@ -160,12 +160,12 @@ test('익명·일반 DB 역할로 인증 표와 복구 함수를 직접 이용�
   for(const role of ['anon','authenticated']) {
     const headers={Authorization:'Bearer '+jwt(role),'content-type':'application/json'};
     for(const table of ['member_pins','pin_recovery_challenges','pin_enrollment_attempts','member_registration_contacts']) {
-      const r=await fetch('http://127.0.0.1:58432/'+table+'?select=*',{headers});assert.ok([401,403].includes(r.status),role+'/'+table+':'+r.status);
+      const r=await fetch('http://127.0.0.1:58732/'+table+'?select=*',{headers});assert.ok([401,403].includes(r.status),role+'/'+table+':'+r.status);
       // RLS의 빈 응답만으로는 표 권한(특히 RLS가 보호하지 않는 TRUNCATE)을 차단한 것이 아니다.
       assert.equal(sql(`select has_table_privilege('${role}','public.${table}','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')`),'f',role+'/'+table);
       assert.equal(sql(`select relrowsecurity from pg_class where oid='public.${table}'::regclass`),'t',table);
     }
-    const r=await fetch('http://127.0.0.1:58432/rpc/pin_account_action',{method:'POST',headers,body:JSON.stringify({p:{op:'register'}})});assert.ok([401,403].includes(r.status));
+    const r=await fetch('http://127.0.0.1:58732/rpc/pin_account_action',{method:'POST',headers,body:JSON.stringify({p:{op:'register'}})});assert.ok([401,403].includes(r.status));
   }
   for(const privilege of ['SELECT','INSERT','UPDATE','DELETE'])assert.equal(sql(`select has_table_privilege('service_role','public.member_pins','${privilege}')`),'t',privilege);
 });

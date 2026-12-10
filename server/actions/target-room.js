@@ -4,6 +4,7 @@
 // 들어올 수 있는 사람 = 그 섭외자의 담당(처음 기록한 교사·인도자·섬김이) + 담당이 초대한 사람. 초대·내보내기는 담당만.
 // 초대 화면의 명단 찾기는 고유번호를 돌려주지 않는다(로그인 = 번호·이름·부서라서) — 서버 서명(inviteKey)을 열쇠로 쓴다.
 import { currentActor, AccessError } from '../lib/request-context.js';
+import { PLAN_FIELDS, LESSON_KIND } from '../../shared/lesson-plan.mjs';
 import { createHmac, randomBytes } from 'node:crypto';
 import { db, run, isDuplicate, selectAll } from '../lib/db.js';
 import { normId, str, kstDateTime, fmtTs } from '../lib/util.js';
@@ -15,10 +16,10 @@ import {sensitiveActor} from '../lib/sensitive-actor.js';
 import {uploadRoomFile,uploadRoomPhoto,readyAttachment,attachmentResponse} from '../lib/room-attachments.js';
 export {COUNSEL_STAGES} from '../lib/room-scope.js';
 import { targetNamesOf, scrubDeep, scrubNames } from '../lib/name-scrub.js';
-import { findTarget, owns, activitiesAbout, coachingAbout } from './targets.js';
+import { findTarget, owns, activitiesAbout, coachingAbout, roomEditableTarget } from './targets.js';
 
 // targets.js 와 같은 값
-const INFO_KIND = '파악정보', INFO_FB_KIND = 'AI 파악정보 피드백', MASTER_KIND = 'AI 종합 피드백', PLAN_KIND = '개강 인도 계획';
+const INFO_KIND = '파악정보', INFO_FB_KIND = 'AI 파악정보 피드백', MASTER_KIND = 'AI 종합 피드백', PLAN_KIND = '개강 인도 계획', MOVING_KIND = 'AI 감동주기 방법', CONCEPT_KIND = 'AI 컨셉 짜기';
 const MAX_TEXT = 3000;
 
 // 11/10(사용자) 개강피드백: 상담 이상 섭외자 방은 관리자(교관 이상)가 목록에서 눌러 바로 들어가고, 인교섬협 초대를 맡는다.
@@ -68,6 +69,8 @@ async function forViewer(a, out) {
 /** 방 열기·새 글 받기. afterId 가 있으면 그 뒤 글만(15초마다 확인용 — 가볍게). */
 async function getTargetRoom(body) {
   const a=await access(body.memberId,body.targetId,body.name);
+  // Plans and feedback can remain visible without opening or marking chat read.
+  if(body.accessOnly===true)return a?{ok:true}:{...DENIED,code:'ROOM_ACCESS_DENIED'};
   if(!a)return DENIED;
   const after = Number(body.afterId) || 0;
   let q = db().from('target_room_messages').select('*').eq('target_id', a.target.target_id);
@@ -87,7 +90,7 @@ async function getTargetRoom(body) {
   const members = await run(db().from('target_room_members').select('*').eq('target_id', a.target.target_id).order('id'));
   const keyOf = new Map(members.map((m) => [m.nid, Number(m.id)]));
   const reads = members.map((m) => [Number(m.id), m.nid === a.nid ? Math.max(lastId, Number(m.last_read_id) || 0) : Number(m.last_read_id) || 0]);
-  const out = { ok: true, messages: rows.map((m) => toMsg(m, a.nid, keyOf)), isOwner: a.isOwner, canManage: a.canManage, reads };
+  const out = { ok: true, messages: rows.map((m) => toMsg(m, a.nid, keyOf)), isOwner: a.isOwner, canManage: a.canManage, canEdit: !!(await roomEditableTarget(a.memberId, a.target.target_id)), reads };
   if (after) return forViewer(a, out);
   // 처음 열 때만: 섭외자·멤버·고정 글(300개보다 오래된 고정 글도)
   const [pins, invites] = await Promise.all([
@@ -362,7 +365,7 @@ async function getRoomRecords(body) {
   const t = a.target;
   const [notes, acts, hist, coach] = await Promise.all([
     run(db().from('target_ai_notes').select('id, kind, input, text, created_at').eq('target_id', t.target_id)
-      .in('kind', [INFO_KIND, INFO_FB_KIND, MASTER_KIND, PLAN_KIND]).order('id', { ascending: false })),
+      .in('kind', [INFO_KIND, INFO_FB_KIND, MASTER_KIND, PLAN_KIND, MOVING_KIND, CONCEPT_KIND]).order('id', { ascending: false })),
     activitiesAbout(t),
     run(db().from('target_history').select('*').eq('target_id', t.target_id).order('id', { ascending: false })),
     coachingAbout(t, t.creator_id).catch(() => []),
@@ -373,7 +376,7 @@ async function getRoomRecords(body) {
   return forViewer(a, {
     ok: true,
     goalMonth: t.goal_cohort ? Number(t.goal_cohort.slice(5)) : 0,
-    infoFeedback: of(INFO_FB_KIND), master: of(MASTER_KIND), plans,
+    infoFeedback: of(INFO_FB_KIND), master: of(MASTER_KIND), moving: of(MOVING_KIND), concept: of(CONCEPT_KIND), plans,
     stageFb: acts.filter((x) => x.ai_feedback).sort((x, y) => (String(x.submitted_at) < String(y.submitted_at) ? 1 : -1))
       .map((x) => ({ at: fmtTs(x.ai_feedback_at || x.submitted_at).slice(0, 16), about: `${fmtTs(x.submitted_at).slice(5, 10).replace('-', '/')} ${(x.activities || []).join(', ')}`, text: x.ai_feedback })),
     hearts: coach.slice().reverse().map((f) => ({ at: fmtTs(f.submitted_at).slice(0, 16), source: f.source, situation: f.situation, ai: f.ai_coach_text, handler: f.handler, answer: f.handler_answer })),
@@ -438,4 +441,70 @@ export async function roomUnread(nid) {
   return msgs.filter((x) => Number(x.id) > last.get(x.target_id) && x.from_nid !== nid).length;
 }
 
-export default { listOpeningRooms, deleteRoom, createRoomInvite, revokeRoomInvite, joinRoomByCode, getTargetRoom, sendRoomMessage, roomFileUpload, pinRoomMessage, deleteRoomMessage, searchRoomInvitees, inviteToRoom, leaveRoom, getRoomRecords, listMyRooms };
+// 운영 A와 같은 저장 형식. 담당자 화면에서는 원문, 피드백방에서는 기존 방 마스킹을 적용한다.
+const lessonRows = targetId => db().from('target_ai_notes').select('id, input, text, created_at').eq('target_id', targetId).eq('kind', LESSON_KIND);
+
+async function lessonItems(targetId) {
+  const rows = await selectAll(() => lessonRows(targetId).order('id'));
+  const days = new Map();
+  for (const row of rows) {
+    let value;
+    try { value = JSON.parse(row.text); } catch { value = { plan: row.text }; }
+    const fields = Object.fromEntries(PLAN_FIELDS.map(([key]) => [key, str(value?.[key])]));
+    // 12/1: '피드백 실행' 칸을 없앰 — 예전에 적은 글은 기타 상세 계획 아래에 붙여 그대로 보이게(다음 저장 때 그 칸에 남음)
+    const oldFb = str(value?.fbDo);
+    if (oldFb && !fields.plan.includes(oldFb)) fields.plan = [fields.plan, '[피드백 실행] ' + oldFb].filter(Boolean).join(String.fromCharCode(10));
+    days.set(row.input, { date: row.input, ...fields, by: str(value?.by), at: fmtTs(row.created_at).slice(0, 16) });
+  }
+  return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+async function getLessonPlan(body) {
+  const actor = currentActor(), targetId = str(body.targetId);
+  if (!actor || actor.cron) throw new AccessError('로그인이 필요해요.', 401);
+  if (body.view === 'detail') {
+    // 11/30: 담당 교사 + 방에 초대된 분이 함께 쓰고 고침
+    const target = targetId && await roomEditableTarget(actor.memberId, targetId);
+    if (!target) return DENIED;
+    const items = await lessonItems(targetId);
+    return { ok: true, canEdit: true, items };
+  }
+  const room = await access(actor.memberId, targetId, actor.name);
+  if (!room) return DENIED;
+  return forViewer(room, { ok: true, canEdit: false, items: await lessonItems(targetId) });
+}
+
+async function saveLessonPlan(body) {
+  const actor = currentActor(), targetId = str(body.targetId);
+  if (!actor || actor.cron) throw new AccessError('로그인이 필요해요.', 401);
+  const target = targetId && await roomEditableTarget(actor.memberId, targetId);   // 11/30: 방 멤버 공동 편집(누가 적었는지 by에 남음)
+  if (!target) return { error: '계획표는 담당 교사와 이 방에 초대된 분만 적을 수 있어요.' };
+  const date = str(body.date), parsed = new Date(date + 'T00:00:00Z');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(+parsed) || parsed.toISOString().slice(0, 10) !== date) {
+    return { error: '날짜를 확인해 주세요.' };
+  }
+  const forDay = query => query.eq('target_id', targetId).eq('kind', LESSON_KIND).eq('input', date);
+  if (body.remove === true) {
+    await run(forDay(db().from('target_ai_notes').delete()));
+  } else {
+    const fields = {};
+    const [row] = await run(lessonRows(targetId).eq('input', date).order('id', { ascending: false }).limit(1));
+    // 12/1: 칸이 늘었음 — 옛 화면이 보내지 않은 칸은 지우지 않고 그대로 둔다
+    let prev = {}; if (row) { try { prev = JSON.parse(row.text) || {}; } catch { prev = { plan: row.text }; } }
+    for (const [key, label, max] of PLAN_FIELDS) {
+      fields[key] = key in body ? str(body[key]) : str(prev[key]);
+      if (fields[key].length > max) return { error: `${label}은(는) ${max}자 이내로 적어 주세요.` };
+    }
+    if (!Object.values(fields).some(Boolean)) return { error: '한 칸 이상 적어 주세요.' };
+    const edit = { member_id: actor.memberId, text: JSON.stringify({ ...fields, by: actor.name }), created_at: kstDateTime() };
+    if (row) {
+      const updated = await run(forDay(db().from('target_ai_notes').update(edit)).eq('id', row.id).select('id'));
+      if (!updated.length) return { error: '이날 계획이 변경됐어요. 다시 열고 확인해 주세요.' };
+    } else {
+      await run(db().from('target_ai_notes').insert({ ...edit, target_id: targetId, kind: LESSON_KIND, input: date }));
+    }
+  }
+  return getLessonPlan({ targetId, view: 'detail' });
+}
+
+export default { listOpeningRooms, deleteRoom, createRoomInvite, revokeRoomInvite, joinRoomByCode, getTargetRoom, sendRoomMessage, roomFileUpload, pinRoomMessage, deleteRoomMessage, searchRoomInvitees, inviteToRoom, leaveRoom, getRoomRecords, listMyRooms, getLessonPlan, saveLessonPlan };

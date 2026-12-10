@@ -1,6 +1,15 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {db,run} from './db.js';
 import {kstDateTime} from './util.js';
+import {AccessError} from './request-context.js';
+
+const EDUCATION_FAILURES = new Set(['education_policy_missing','education_roster_empty','education_destination_invalid']);
+export class EducationReportError extends AccessError {
+ constructor(reason,message) { super(message,409); this.reportReason=reason; }
+}
+export function reportFailureReason(error) {
+ return EDUCATION_FAILURES.has(error?.reportReason) ? error.reportReason : 'report_generation_failed';
+}
 
 const deliveryKey=({namespace,kind,ref,date,room},batch='auto')=>createHash('sha256').update(JSON.stringify([namespace,batch,kind,ref,date,room.chat_id])).digest('hex');
 const legacyQuery=c=>db().from('cohort_summary_log').select('ref_id').eq('cohort_id',c.namespace).eq('kind',c.kind).eq('ref_id',c.ref).eq('date',c.date).limit(1);
@@ -48,7 +57,8 @@ export async function deliverReportBatch(c,send,{manual=false,prepare}={}){
 // 예약 응답에는 성공과 확인 필요를 분리한다. 한 방 실패로 다른 방의 처리를 막지 않는다.
 export async function runReportBatch(c,send,failures=[],options={}){
  let result;
- try{result=await deliverReportBatch(c,send,options);}catch{result={ok:false,state:'review'};}
- if(!result.ok)failures.push({scope:c.namespace,ref:c.ref,phase:c.kind,date:c.date,state:result.state});
+ try{result=await deliverReportBatch(c,send,options);}
+ catch(error){result={ok:false,state:'review',reason:reportFailureReason(error)};}
+ if(!result.ok)failures.push({scope:c.namespace,ref:c.ref,phase:c.kind,date:c.date,state:result.state,reason:result.reason||'delivery_unconfirmed'});
  return result;
 }

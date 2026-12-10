@@ -7,18 +7,20 @@
 //   summary_to='test' 면 실제 방 대신 나만의 교사광장 시험 방으로(어느 방에 갈 글인지 머리에 적어서).
 import { db, run, selectAll } from './db.js';
 import { kstDateTime, normId } from './util.js';
-import { sendRoomText, sendRoomBoard, topicPending, orgLabel, BOARD_THEME } from './report-room.js';
+import { sendRoomText, sendRoomBoard, topicPending, orgLabel, BOARD_THEME, EDU_STAT_ROOMS, EARLY_NEWS_ROOMS, eduStatDeptOff, attendanceAlert } from './report-room.js';
 import { tablePng } from './table-image.js';
 import { workbookFiles } from './xlsx-multi.js';
 import { zip } from './zip.js';
 import { eduCardPng, REASONS } from './edu-card.js';
 import { AccessError } from './request-context.js';
 import { deliverEduParts, sendEduPart } from './edu-delivery.js';
-import { deliverReportBatch } from './report-delivery-batch.js';
+import { deliverReportBatch, EducationReportError } from './report-delivery-batch.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export const testChat = () => { const value = String(process.env.EDU_ATTENDANCE_TEST_CHAT || ''); if (!/^-\d+(?:\/\d+)?$/.test(value)) throw new AccessError('교육 보고 시험 방 설정을 먼저 확인해 주세요.', 503); return value; };
 const DEPTS = ['자문회', '장년회', '부녀회', '청년회'];
+const isThursdayMission = (m, edu) => edu.series.roster_key === '목요사명자'
+  || /목요\s*사명자|목사교/.test(edu.series.title || m.title || '');
 // 엑셀 오른쪽 집계 표 순서
 const GROUPS = ['교회교역', '신학교역', '협력교회', '장로회', '자문회', '장년회', '부녀회', '청년회', '24부서'];
 const GROUP_LABEL = { 교회교역: '교회 교역자', 신학교역: '신학부 교역자', 협력교회: '협력 교회', '24부서': '24부서' };
@@ -35,10 +37,35 @@ const dayOf = (m) => { const [y, mo, d] = m.date.split('-').map(Number); return 
 const pct = (a, b) => (b ? (Math.round((a / b) * 1000) / 10).toFixed(1) + '%' : '-');
 const isLate = (r) => !!r && /지각/.test(r.late || '');
 const lateMin = (r) => (String(r.late || '').match(/(\d+)분/) || [])[1] || '';
+// 11/20(사용자): 화요 전도단·목요 사명자 교육·금요 교사 교육 모두 '항상 참석(오전 정상)'으로 셈 — 오봉림(요청엔 '오봉임')·탁미경·고병희(부녀회), 채희성(청년회 구역장)
+export const ALWAYS_ATTEND = [
+  { id: '00301128-00192', name: '오봉림', dept: '부녀회', region: '10지역', teacher: true },
+  { id: '00230526-00057', name: '탁미경', dept: '부녀회', region: '11지역', teacher: true },
+  { id: '00231119-00262', name: '고병희', dept: '부녀회', region: '기타', teacher: true },
+  { id: '00220123-00109', name: '채희성', dept: '청년회', region: '02지역', teacher: false },
+].map((p) => ({ ...p, nid: normId(p.id) }));
 const comma = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const groupOfKey = (key) => (key === '교역자' ? '교역자' : key.split('/')[0]);
 
-/** 이 모임이 교육별 재적을 쓰면 { series, roster } */
+export const MONDAY_KEY = '월요모임';
+
+const cooperativeIds = policy => Object.entries(policy.dept_overrides)
+  .filter(([, dept]) => dept === '협력교회')
+  .map(([nid]) => normId(nid));
+
+function mondayPolicy(stored) {
+  if (!stored) throw new MissingEducationPolicy();
+  // 원본에서도 협력교회로 분류된 개인을 먼저 제외하고 월요 명단에는 소속 덮어쓰기를 하지 않았다.
+  return {...stored, cooperating_nids:cooperativeIds(stored), dept_overrides:{}};
+}
+
+export class MissingEducationPolicy extends EducationReportError {
+  constructor(message = '교육 집계 예외 설정이 준비되지 않았어요. 운영 기준을 먼저 확인해 주세요.') {
+    super('education_policy_missing', message);
+  }
+}
+
+/** 이 모임이 사용하는 교육 재적과 집계 기준을 읽는다. */
 export async function eduFor(m) {
   if (!m?.seriesId) return null;
   const [series] = await run(db().from('attend_series').select('series_id, title, roster_key, summary_to').eq('series_id', m.seriesId).limit(1));
@@ -47,10 +74,11 @@ export async function eduFor(m) {
     selectAll(() => db().from('edu_roster').select('nid, member_id, name, dept, region, district, affiliation, position, sort_order').eq('roster_key', series.roster_key).order('sort_order').order('id')),
     run(db().from('edu_roster_policy').select('excluded_positions, always_present_nids, dept_overrides').eq('roster_key', series.roster_key)),
   ]);
-  if (!roster.length) throw new AccessError('연결된 교육 재적이 비어 있어요. 재적을 확인한 뒤 다시 집계해 주세요.', 409);
-  if (!policies.length) throw new AccessError('교육 집계 예외 설정이 준비되지 않았어요. 운영 기준을 먼저 확인해 주세요.', 409);
-  if (!['live', 'room', 'test'].includes(series.summary_to)) throw new AccessError('교육 보고 수신 설정을 확인해 주세요.', 409);
-  return { series, roster, policy: policies[0] };
+  if (!roster.length) throw new EducationReportError('education_roster_empty', '연결된 교육 재적이 비어 있어요. 재적을 확인한 뒤 다시 집계해 주세요.');
+  const policy = series.roster_key === MONDAY_KEY ? mondayPolicy(policies[0]) : policies[0];
+  if (!policy) throw new MissingEducationPolicy();
+  if (!['live', 'room', 'test'].includes(series.summary_to)) throw new EducationReportError('education_destination_invalid', '교육 보고 수신 설정을 확인해 주세요.');
+  return { series, roster, policy };
 }
 
 /** 사명자 한 명 → 방 열쇠(교역자 / 부서/지역 / '' = 방 없음) */
@@ -78,12 +106,40 @@ async function prepareRaw(m, phase, edu) {
   }
   for (const nid of edu.policy.always_present_nids.map(normId)) {
     const att = byNid.get(nid) || {};
-    for (const s of sessions) att[s] = { ...(att[s] || {}), late: '정상 출석' };
+    // 11/17(사용자): 지파장·지파총무는 '항상 오전 교육 참석자'로(저녁까지 채우지 않음). 오전 타임이 없는 모임이면 첫 타임에
+    const s0 = sessions.includes('오전') ? '오전' : order.includes('오전') ? null : sessions[0];
+    if (s0) att[s0] = { ...(att[s0] || {}), late: '정상 출석' };
     byNid.set(nid, att);
+  }
+  // 11/20: ALWAYS_ATTEND — 재적에 있는 분만(재적 밖이면 이 교육 집계 대상 아님) 오전(없으면 첫 타임) 정상 참석
+  const rosterNids = new Set(edu.roster.map((p) => p.nid));
+  for (const a of ALWAYS_ATTEND) {
+    if (!rosterNids.has(a.nid)) continue;
+    const s0 = sessions.includes('오전') ? '오전' : order.includes('오전') ? null : sessions[0];
+    if (!s0) continue;
+    const att = byNid.get(a.nid) || {};
+    if (!att[s0]) att[s0] = { id: a.id, name: a.name, dept: a.dept, region: a.region, late: '정상 출석' };
+    byNid.set(a.nid, att);
   }
   // 11/12(사용자): 원장님들은 계수·참석·불참 명단에서 계속 뺀다(재적 밖 참석에도 안 나오게)
   const EXCLUDED = (p) => edu.policy.excluded_positions.includes(String(p.position || '').trim());
-  const people = edu.roster.filter((p) => !EXCLUDED(p)).map((p) => ({ ...p, dept: edu.policy.dept_overrides[p.nid] || p.dept })).map((p) => ({ ...p, key: personRoom(p), att: byNid.get(p.nid) || {} }));
+  const thursday = isThursdayMission(m, edu);
+  const cooperating = new Set(thursday ? cooperativeIds(edu.policy) : edu.policy.cooperating_nids || []);
+  for (const nid of cooperating) byNid.delete(nid);
+  const people = edu.roster.filter((p) => !EXCLUDED(p) && !cooperating.has(normId(p.nid))).map((p) => ({ ...p, dept: edu.policy.dept_overrides[p.nid] || p.dept })).map((p) => ({ ...p, key: personRoom(p), att: byNid.get(p.nid) || {} }));
+  if (thursday) {
+    // 목사교 원본처럼 청년회 기타는 교사 명단의 비번호 지역을 사용한다.
+    const others = people.filter(p => p.key === roomKeyOf('청년회','기타'));
+    const matching = [];
+    for (let i = 0; i < others.length; i += 200) {
+      matching.push(...await run(db().from('teachers').select('nid, dept, region').in('nid', others.slice(i,i+200).map(p => p.nid))));
+    }
+    const teachers = new Map(matching.map(t => [t.nid,t]));
+    for (const p of others) {
+      const t = teachers.get(p.nid);
+      if (t?.dept === p.dept && t.region && !/^0*\d+지역$/.test(t.region.trim())) p.key = roomKeyOf(p.dept,t.region);
+    }
+  }
   const inRoster = new Set(edu.roster.map((p) => p.nid));
   // 재적 밖 참석(교사·일반) — 교사면 등록 지역 방, 아니면 적은 부서
   const outside = [];
@@ -101,12 +157,15 @@ export function statOf(list, sessions) {
   const st = { n: list.length, by: {}, came: 0, late: 0, absent: 0 };
   for (const s of sessions) st.by[s] = list.filter((p) => p.att[s]).length;
   for (const p of list) {
+    if (p.excused !== undefined) st.excused ??= 0;
     const came = sessions.some((s) => p.att[s]);
-    if (came) st.came++; else st.absent++;
+    if (came) st.came++; else if (p.excused) st.excused++; else st.absent++;
     if (sessions.some((s) => isLate(p.att[s]))) st.late++;
   }
   return st;
 }
+const excusedCountText = (st) => st.excused === undefined ? '' : ` · 📋 공무 ${st.excused}명`;
+const missingPeople = (people, sessions) => people.filter((p) => !sessions.some((s) => p.att[s]));
 const nameRows = (names, per = 5) => {
   const out = [];
   for (let i = 0; i < names.length; i += per) out.push('   ' + names.slice(i, i + per).join(' · '));
@@ -115,7 +174,7 @@ const nameRows = (names, per = 5) => {
 const headLine = (phase, sessions) => (phase === '최종' ? (sessions.length > 1 ? `${sessions.map((s) => ICON[s] + ' ' + s).join(' · ')} 교육 마감 · 하루 통합` : '교육 마감') : `${ICON[phase] || '🙋'} ${phase} 교육 마감`);
 
 /** 한 묶음(지역·교회 교역자·신학부)의 숫자 + 명단 줄 */
-function sectionLines(label, list, outside, phase, sessions) {
+function sectionLines(label, list, outside, phase, sessions, withCame = true) {
   const st = statOf(list, sessions);
   const L = [`📍 <b>${esc(label)}</b> · 사명자 재적 ${st.n}명`, LINE];
   if (phase === '최종' && sessions.length > 1) {
@@ -124,8 +183,9 @@ function sectionLines(label, list, outside, phase, sessions) {
   } else {
     L.push(`${ICON[sessions[0]] || '👥'} ${sessions[0]} 참석 <b>${st.came}명</b> / ${st.n}명 (${pct(st.came, st.n)})`);
   }
-  L.push(`⏰ 지각 ${st.late}명 · ❌ ${phase === '최종' ? '불참' : '미참석'} ${st.absent}명`, LINE);
-  for (const s of sessions) {
+  L.push(`⏰ 지각 ${st.late}명${excusedCountText(st)} · ❌ ${phase === '최종' ? '불참' : '미참석'} ${st.absent}명`, LINE);
+  // 11/29(사용자): 화전단·목사교 출석 글은 지역 방 글에만 출석자 이름 — 그 밖의 방은 지각·공무·불참만
+  if (withCame) for (const s of sessions) {
     const came = list.filter((p) => p.att[s]);
     L.push(`${ICON[s] || '🙋'} <b>${s} 참석자 ${came.length}명</b>`);
     if (came.length) L.push(...nameRows(came.map((p) => esc(p.name))));
@@ -136,7 +196,12 @@ function sectionLines(label, list, outside, phase, sessions) {
     L.push(`⏰ <b>지각자 ${late.length}명</b>`);
     L.push(...nameRows(late.map((p) => esc(p.name) + '(' + sessions.filter((s) => isLate(p.att[s])).map((s) => (sessions.length > 1 ? s : '') + lateMin(p.att[s]) + '분').join('·') + ')'), 4));
   }
-  const absent = list.filter((p) => !sessions.some((s) => p.att[s]));
+  const missing = missingPeople(list, sessions);
+  const excused = missing.filter((p) => p.excused);
+  if (excused.length) {
+    L.push(`📋 <b>공무(사전보고자) ${excused.length}명</b>`, ...nameRows(excused.map((p) => esc(p.name))));
+  }
+  const absent = missing.filter((p) => !p.excused);
   L.push(`❌ <b>${phase === '최종' ? '불참자' : sessions[0] + ' 미참석자'} ${absent.length}명</b>`);
   L.push(...(absent.length ? nameRows(absent.map((p) => esc(p.name))) : ['   없음 🎉']));
   if (outside.length) {
@@ -194,7 +259,7 @@ function orgBoard(m, P) {
 
 /** 지각자·불참자 전체 명단(교육 방) — 부서 → 지역 */
 function nameListTexts(m, P, kind) {
-  const pick = kind === '지각' ? (p) => P.sessions.some((s) => isLate(p.att[s])) : (p) => !P.sessions.some((s) => p.att[s]);
+  const pick = kind === '지각' ? (p) => P.sessions.some((s) => isLate(p.att[s])) : (p) => !p.excused && !P.sessions.some((s) => p.att[s]);
   const label = kind === '지각' ? '⏰ 지각자 명단' : P.phase === '최종' ? '❌ 불참자 명단' : `❌ ${P.phase} 미참석자 명단`;
   const shown = (p) => esc(p.name) + (kind === '지각' ? '(' + P.sessions.filter((s) => isLate(p.att[s])).map((s) => (P.sessions.length > 1 ? s : '') + lateMin(p.att[s]) + '분').join('·') + ')' : '');
   const lines = [...top(m, P.phase, P.sessions), `${label} (사명자 재적 기준)`, ''];
@@ -223,7 +288,7 @@ function nameListTexts(m, P, kind) {
 const XS = { plain: 0, head: 1, cell: 2, title: 3, session: 4, warn: 6, total: 7, text: 8 };
 const xc = (v, st = XS.cell) => ({ v, s: st });
 // 카드·총합 시트 줄(사용자 9/10 표 순서 + 교역자 둘을 맨 위에)
-const CARD_ROWS = [['교회 교역자', ['교회교역']], ['신학부 교역자', ['신학교역']], ['협력 교회', ['협력교회']], ['24부서', ['24부서']], ['장로, 자문회', ['장로회', '자문회']], ['장년회', ['장년회']], ['부녀회', ['부녀회']], ['청년회', ['청년회']]];
+export const CARD_ROWS = [['교회 교역자', ['교회교역']], ['신학부 교역자', ['신학교역']], ['협력 교회', ['협력교회']], ['24부서', ['24부서']], ['장로, 자문회', ['장로회', '자문회']], ['장년회', ['장년회']], ['부녀회', ['부녀회']], ['청년회', ['청년회']]];
 /** 같은 정기 교육의 바로 앞 모임(지난주) 부서별 참석률 { label: 숫자% } — 없으면 null */
 const ORG_DEFS = CARD_ROWS.map(([l, d]) => [l, (p) => d.includes(p.dept)]);
 async function previousPeople(m, edu) {
@@ -251,7 +316,7 @@ export function cardData(m, P, prev, defs = ORG_DEFS, scope = null, head = '', f
   const one = (label, list) => {
     const t = statOf(list, P.sessions);
     const pv = prev && prev[label] != null ? prev[label].toFixed(1) + '%' : '-';
-    return { label, n: t.n, came: t.came, rate: pct(t.came, t.n), prev: pv, absent: t.absent, absentRate: pct(t.absent, t.n), late: t.late, by: t.by, rateNum: pctNum(t.came, t.n), prevNum: prev ? prev[label] : null };
+    return { label, n: t.n, came: t.came, rate: pct(t.came, t.n), prev: pv, ...(t.excused === undefined ? {} : { excused: t.excused }), absent: t.absent, absentRate: pct(t.absent, t.n), late: t.late, by: t.by, rateNum: pctNum(t.came, t.n), prevNum: prev ? prev[label] : null };
   };
   const all = scope ? P.people.filter(scope) : P.people;
   const rows = defs.map(([l, fn]) => one(l, all.filter(fn))).filter((r) => r.n);
@@ -271,14 +336,14 @@ function conclusion(C, P) {
   if (sorted.length > 1) L.push(`가장 높은 곳 ${sorted[0].label} ${sorted[0].rate} · 가장 낮은 곳 ${sorted.at(-1).label} ${sorted.at(-1).rate}`);
   const low = sorted.filter((r) => r.rateNum < 50).map((r) => r.label);
   if (low.length) L.push(`참석률 50% 아래: ${low.join(' · ')} — 집중 독려 필요`);
-  L.push(`불참 ${comma(T.absent)}명(${T.absentRate}) · 지각 ${comma(T.late)}명 · 불참 사유는 아직 받지 않아 칸이 비어 있음`);
+  L.push(`${T.excused ? `공무(사전보고) ${comma(T.excused)}명 · ` : ''}불참 ${comma(T.absent)}명(${T.absentRate}) · 지각 ${comma(T.late)}명 · 불참 사유는 아직 받지 않아 칸이 비어 있음`);
   return L;
 }
 function eduCard(m, P, C) {
   let png = null;
   try { png = eduCardPng(C); } catch (e) { console.log('출석현황 카드 오류: ' + e.message); }
   const caption = [`📊 <b>${esc(C.title)}</b> (사명자 재적 기준)`, '', ...conclusion(C, P).map((l) => '▸ ' + esc(l))].join(String.fromCharCode(10));
-  const text = [caption, '', ...C.rows.map((r) => ` ▸ ${esc(r.label)} ${r.came}/${r.n} (${r.rate}) · 불참 ${r.absent}`)].join(String.fromCharCode(10));
+  const text = [caption, '', ...C.rows.map((r) => ` ▸ ${esc(r.label)} ${r.came}/${r.n} (${r.rate})${r.excused ? ` · 공무 ${r.excused}` : ''} · 불참 ${r.absent}`)].join(String.fromCharCode(10));
   return { png, caption, text };
 }
 
@@ -332,7 +397,7 @@ function kyoTexts(m, phase, P) {
   const church = P.people.filter((p) => p.dept === '교회교역' || p.dept === '협력교회').map((p) => (p.dept === '협력교회' ? { ...p, name: p.name + '(협력 교회)' } : p));
   return [['교회 교역자', church, outside], ['신학부 교역자 (센터 강사·센터 전도사 등)', P.people.filter((p) => p.dept === '신학교역'), []]]
     .filter(([, list]) => list.length)
-    .map(([label, list, out]) => [...top(m, phase, P.sessions), ...sectionLines(label, list, out, phase, P.sessions)].join(String.fromCharCode(10)));
+    .map(([label, list, out]) => [...top(m, phase, P.sessions), ...sectionLines(label, list, out, phase, P.sessions, false)].join(String.fromCharCode(10)));
 }
 
 // 11/12(사용자): 부서 대표 방(지역 없이 연결한 부서 전체 방) = 지역별 출석현황 카드 + 지역마다 참석자·지각자·불참자 글. 먼저 청년회.
@@ -372,13 +437,18 @@ function deptListTexts(m, phase, P, label, list, groupOf) {
   const L = [...top(m, phase, P.sessions), `📍 <b>${esc(label)} 전체</b> · 사명자 재적 ${st.n}명`, LINE];
   if (P.sessions.length > 1) { L.push(P.sessions.map((s) => `${ICON[s] || '🙋'} ${s} ${st.by[s]}명`).join(' · ')); L.push(`👥 합계 <b>${st.came}명</b> / ${st.n}명 (${pct(st.came, st.n)})`); }
   else L.push(`${ICON[P.sessions[0]] || '👥'} ${P.sessions[0]} 참석 <b>${st.came}명</b> / ${st.n}명 (${pct(st.came, st.n)})`);
-  L.push(`⏰ 지각 ${st.late}명 · ❌ ${phase === '최종' ? '불참' : '미참석'} ${st.absent}명`, LINE);
+  L.push(`⏰ 지각 ${st.late}명${excusedCountText(st)} · ❌ ${phase === '최종' ? '불참' : '미참석'} ${st.absent}명`, LINE);
   const groups = [...new Set(list.map(groupOf))];
   const byGroup = (arr, fmt) => groups.map((g) => [g, arr.filter((p) => groupOf(p) === g)]).filter(([, a]) => a.length).map(([g, a]) => ` ▸ ${esc(g)}(${a.length}): ${a.map(fmt).join(', ')}`);
-  for (const s of P.sessions) { const c = list.filter((p) => p.att[s]); L.push(`${ICON[s] || '🙋'} <b>${s} 참석자 ${c.length}명</b>`, ...(c.length ? byGroup(c, (p) => esc(p.name)) : ['   없음'])); }
+  // 11/29(사용자): 참석자 이름은 지역 방 글에만 — 부서 전체 명단은 지각·공무·불참만
   const late = list.filter((p) => P.sessions.some((s) => isLate(p.att[s])));
   if (late.length) L.push(`⏰ <b>지각자 ${late.length}명</b>`, ...byGroup(late, (p) => esc(p.name) + '(' + P.sessions.filter((s) => isLate(p.att[s])).map((s) => (P.sessions.length > 1 ? s : '') + lateMin(p.att[s]) + '분').join('·') + ')'));
-  const absent = list.filter((p) => !P.sessions.some((s) => p.att[s]));
+  const missing = missingPeople(list, P.sessions);
+  const excused = missing.filter((p) => p.excused);
+  if (excused.length) {
+    L.push(`📋 <b>공무(사전보고자) ${excused.length}명</b>`, ...byGroup(excused, (p) => esc(p.name)));
+  }
+  const absent = missing.filter((p) => !p.excused);
   L.push(`❌ <b>${phase === '최종' ? '불참자' : '미참석자'} ${absent.length}명</b>`, ...(absent.length ? byGroup(absent, (p) => esc(p.name)) : ['   없음 🎉']));
   const parts = [];
   let cur = '';
@@ -393,7 +463,8 @@ async function deptWhole(m, phase, P, edu, dept) {
   const labelOf = new Map(defs.map(([l, , k]) => [k, l]));
   const keyOf = defs.keyOf || ((p) => p.key);
   // 11/13(사용자): 카드 아래 요약 글과 부서 전체 명단을 한 통으로 합침 — 카드 사진엔 제목만, 다음 글 = 요약(결론) + 참석·지각·불참 명단
-  const card = eduCard(m, P, C);
+  const alert = attendanceAlert(dept);
+  const card = eduCard(m, P, alert && isThursdayMission(m, edu) ? {...C, alert} : C);
   // 11/13(사용자): 24부서도 장년회 전체 방 글과 똑같이 — 카드(설명에 요약) + 부서 전체 참석·지각·불참 명단
   return [{ ...card }, ...deptListTexts(m, phase, P, dept, P.people.filter(defs.scope), (p) => labelOf.get(keyOf(p)) || p.region).map((text) => ({ text }))];
 }
@@ -415,7 +486,7 @@ async function deptSheet(m, P, edu, dept) {
     if (!r) return;
     const came = list.filter((p) => P.sessions.some((x) => p.att[x]));
     const late = list.filter((p) => P.sessions.some((x) => isLate(p.att[x])));
-    const absent = list.filter((p) => !P.sessions.some((x) => p.att[x]));
+    const absent = missingPeople(list, P.sessions).filter((p) => !p.excused);
     const names = [came.map((p) => p.name + (both ? '(' + P.sessions.filter((x) => p.att[x]).join('·') + ')' : '')).join(', '), late.map(lateName).join(', '), absent.map((p) => p.name).join(', ')];
     heights[rows.length] = hOf(names);
     rows.push([xc(label), xc(r.n), xc(r.came), ...(both ? P.sessions.map((x) => xc(r.by[x])) : []), xc(r.rate), xc(r.prev), xc(r.late), xc(r.absent, XS.warn), xc(r.absentRate), ...names.map((t) => xc(t, XS.text))]);
@@ -437,9 +508,17 @@ async function kyoWhole(m, phase, P, edu) {
   return [{ ...eduCard(m, P, C) }, ...kyoTexts(m, phase, P).map((text) => ({ text }))];
 }
 
-/** 보낼 것 목록 [{ room, text } | { room, png, caption, text }] */
-export async function buildEduAttendance(m, phase, edu, { test = false, allRegions = false, eduOnly = false } = {}) {
+async function prepareEduReport(m, phase, edu) {
   const P = { ...(await prepare(m, phase, edu)), phase };
+  if (!isThursdayMission(m, edu)) return P;
+  const excused = await jungjinExcusedOf('목사교', m.date);
+  // 캐시된 재적은 중진 보고와 주간 현황에서도 사용한다. 공무는 이 보고의 출석 타임에만 붙인다.
+  return { ...P, people: P.people.map((p) => ({ ...p, excused: excused.has(p.nid) && !P.sessions.some((s) => p.att[s]) })) };
+}
+
+/** 보낼 것 목록 [{ room, text } | { room, png, caption, text }] */
+export async function buildEduAttendance(m, phase, edu, { test = false, allRegions = false, eduOnly = false, prepared } = {}) {
+  const P = prepared ?? await prepareEduReport(m, phase, edu);
   const rooms = await selectAll(() => db().from('report_rooms').select('*').eq('active', true).order('dept'));
   const out = [], seen = new Set();
   const once = (k) => (seen.has(k) ? false : (seen.add(k), true));
@@ -447,6 +526,7 @@ export async function buildEduAttendance(m, phase, edu, { test = false, allRegio
   // 시험: 교육 방이 아직 연결 전이어도 보여 주고, 같은 표 사본(부서 총합 방·전체 방)은 한 번, 지역 방은 견본 3곳만
   if (test && !rooms.some((r) => r.dept === eduKey)) rooms.unshift({ dept: eduKey, chat_id: testChat(), title: `${edu.series.title} 방(도우미연결에서 연결 전)` });
   let samples = 0;
+  const cardLast = ([card, ...rest]) => [...rest, card];
   // 11/12 밤 최종(사용자): 목사교 방 = 부서 총합 카드+부서 명단(장·부·청) → 교역자 총합 카드+명단 → 오전·저녁 총합 엑셀 → 교회 총합 최종 카드(맨 끝)
   //   교역자 방 = 교회 교역자(협력 교회 이름 옆 표시만)·신학부 명단 / 장부청 전체 방 = 그 부서 카드 1장 + 부서 전체 참석·지각·불참 모음
   //   지역 방 = 그 지역 글만. 총합 방(#총합)·회장단 등엔 안 보냄 — 같은 것이 두 번 들어가지 않게.
@@ -462,13 +542,23 @@ export async function buildEduAttendance(m, phase, edu, { test = false, allRegio
       out.push({ room, part: '종합', ...eduCard(m, P, C) });
       continue;
     }
-    if (eduOnly || room.dept.startsWith('#') || room.dept.includes('#')) continue;
+    const statsDept = EDU_STAT_ROOMS[room.dept];
+    if (statsDept) {
+      if (isThursdayMission(m, edu) && once('stat|' + room.dept) && P.people.some(p => p.dept === statsDept)) {
+        out.push(...cardLast(await deptWhole(m, phase, P, edu, statsDept)).map(part => ({room, ...part})));
+      }
+      continue;
+    }
+    if (eduStatDeptOff(room.dept) || eduOnly || room.dept.startsWith('#') || room.dept.includes('#')) continue;
     if (room.dept === '교역자') {
       if (once('교역자|' + chat)) for (const t of kyoTexts(m, phase, P)) out.push({ room, text: t });
       continue;
     }
     if (DEPTS.includes(room.dept)) {   // 부서 전체 방
-      if (once('whole|' + room.dept) && P.people.some((p) => p.dept === room.dept)) for (const x of await deptWhole(m, phase, P, edu, room.dept)) out.push({ room, ...x });
+      if (once('whole|' + room.dept) && P.people.some((p) => p.dept === room.dept)) {
+        const parts = await deptWhole(m, phase, P, edu, room.dept);
+        out.push(...(EARLY_NEWS_ROOMS.includes(room.dept) ? cardLast(parts) : parts).map(part => ({room, ...part})));
+      }
       continue;
     }
     const list = P.people.filter((p) => p.key === room.dept);   // 지역 방
@@ -481,10 +571,12 @@ export async function buildEduAttendance(m, phase, edu, { test = false, allRegio
 
 /** 기존 자동 보고 호출은 성공한 목적지 배열 계약을 유지한다. */
 export async function postEduAttendance(m, phase, edu, prefix = '', failures = []) {
+  if (edu.series.roster_key === MONDAY_KEY) return prefix ? [] : postMonday(m, phase, edu, failures);
   const test = edu.series.summary_to === 'test';
   const list = await buildEduAttendance(m, phase, edu, { test, eduOnly: edu.series.summary_to === 'room' });
+  if (!test && !prefix) await (await import('./room-attendance.js')).earlyNewsFirst(m, phase, failures);
   const result = await deliverEduParts(m, phase, list, { testChat: test ? testChat() : '', manual: !!prefix, prefix });
-  if (!result.ok) failures.push({scope:'#edu-att',ref:m.meetingId,phase,state:'unknown',count:result.failed.length});
+  if (!result.ok) failures.push({scope:'#edu-att',ref:m.meetingId,date:m.date,phase,state:'unknown',reason:'delivery_unconfirmed',count:result.failed.length});
   return result.sent.map(x => x.room);
 }
 export function validEduPhase(phase) {
@@ -494,13 +586,14 @@ export function validEduPhase(phase) {
 }
 export async function eduReport(m, phase, edu) {
   phase = validEduPhase(phase);
-  const P = { ...(await prepare(m, phase, edu)), phase };
+  const P = await prepareEduReport(m, phase, edu);
   const C = cardData(m, P, await prevRates(m, edu));
   return { P, C };
 }
 export async function eduPreview(m, phase, edu) {
+  if (edu.series.roster_key === MONDAY_KEY) return mondayPreview(m, phase, edu);
   const { P, C } = await eduReport(m, phase, edu);
-  const parts = await buildEduAttendance(m, phase, edu, { test: edu.series.summary_to === 'test', allRegions: true, eduOnly: edu.series.summary_to === 'room' });
+  const parts = await buildEduAttendance(m, phase, edu, { test: edu.series.summary_to === 'test', allRegions: true, eduOnly: edu.series.summary_to === 'room', prepared: P });
   return { P, C, parts };
 }
 // 기존 비밀 키 운영 도구의 동작을 별도 진입점으로 보존한다. 이 함수도 실제 전송이다.
@@ -529,6 +622,12 @@ async function tsEduAttSend(body) {
   if (!edu) throw new AccessError('재적이 연결된 교육 모임을 골라 주세요.', 400);
   const phase = validEduPhase(body.phase || (body.excel || body.wholeDept ? '최종' : '오전'));
 
+  if (edu.series.roster_key === MONDAY_KEY) {
+    if (body.excel || body.wholeDept || body.previewDept || body.part) throw new AccessError('월요모임은 카드와 명단을 함께 전달합니다.', 400);
+    const preview = await mondayPreview(m, phase, edu, body.test ? 'test' : edu.series.summary_to);
+    if (body.dry) return {ok:true, sent:preview.parts.map(p => p.text)};
+    return deliverMonday(m, phase, preview, true);
+  }
   let list;
   if (body.excel || body.wholeDept) {
     if (body.wholeDept && !WHOLE_DEPTS.includes(body.wholeDept)) throw new AccessError('부서를 골라 주세요.', 400);
@@ -559,7 +658,9 @@ async function tsEduAttTest(body) {
     if (!roster.length || !policy) throw new AccessError('시험 재적과 확인된 집계 기준이 필요해요.', 400);
     edu = {series:{series_id:m.seriesId || 'PREVIEW',title:body.title || m.title},roster,policy};
   }
-  const phase = validEduPhase(body.phase || '오전'), chat = testChat();
+  const phase = validEduPhase(body.phase || '오전');
+  if (edu.series.roster_key === MONDAY_KEY) return deliverMonday(m, phase, await mondayPreview(m, phase, edu, 'test'), true);
+  const chat = testChat();
   const skip = new Set(Array.isArray(body.skip) ? body.skip.map(String) : []);
   const list = (await buildEduAttendance(m, phase, edu, {test:true,allRegions:body.all!==false})).filter(p => !skip.has(p.room.dept));
   const result = await deliverEduParts(m, phase, list, {testChat:chat, manual:true});
@@ -581,6 +682,7 @@ export const JUNGJIN_KEY='#중진';
 export const jungjinKind=m=>/화요전도단|화전단/.test(String(m.title||''))?'화전단':null;
 export async function jungjinKindFor(m){
  if(jungjinKind(m))return '화전단';
+ if(/금요\s*교사/.test(String(m.title||'')))return '금요교사';   // 12/8(사용자): 금요 교사 교육도 24부서 카드(#24부서 방만, 중진 방 X)
  if(!m.seriesId)return null;
  const [s]=await run(db().from('attend_series').select('roster_key').eq('series_id',m.seriesId));
  return s?.roster_key==='목요사명자'?'목사교':null;
@@ -588,6 +690,12 @@ export async function jungjinKindFor(m){
 export const roster24=()=>selectAll(()=>db().from('edu_roster').select('nid, member_id, name, dept, region, district, affiliation, position, sort_order').eq('roster_key','목요사명자').eq('dept','24부서').order('sort_order').order('id'));
 export async function excusedOf(kind,date){
  return new Set((await selectAll(()=>db().from('cohort_summary_log').select('id,ref_id').eq('cohort_id','#excused').eq('kind',kind).eq('date',date).order('id'))).map(x=>x.ref_id));
+}
+// 11/17: 중진 방 공무 = 관리자 명단 ∪ 본인 신고(나의 교실 '공무 결석 보고')
+export async function jungjinExcusedOf(kind,date){
+ const ex=await excusedOf(kind,date);
+ try{const {selfExcusedOf}=await import('../actions/edu-excused-self.js');for(const n of (await selfExcusedOf(kind,date)).keys())ex.add(n);}catch(e){console.log('본인 공무 신고 읽기 실패: '+e.message);}
+ return ex;
 }
 export function buildJungjinReport(m,phase,kind,P,ex){
   const came = (p) => P.sessions.some((x) => p.att[x]);
@@ -601,14 +709,16 @@ export function buildJungjinReport(m,phase,kind,P,ex){
   const rows = defs.map(([l, fn]) => one(l, all.filter(fn))).filter((r) => r.n);
   const total = one('종합', all);
   const [mo, d] = m.date.slice(5).split('-').map(Number);
-  const absentWord = phase === '최종' ? '불참' : '미참석';
-  const title = `${mo}/${d} 24부서 ${kind === '화전단' ? '화요전도단' : '목요 사명자 교육'} ${phase === '최종' ? '' : phase + ' '}출석현황`;
+  const monday = kind === '월요모임';
+  const mondayTitle = '24부서 월요모임 참석자 현황';
+  const absentWord = monday ? '결석' : phase === '최종' ? '불참' : '미참석';
+  const title = monday ? `${mo}/${d} ${mondayTitle}` : `${mo}/${d} 24부서 ${kind === '화전단' ? '화요전도단' : kind === '금요교사' ? '금요 교사 교육' : '목요 사명자 교육'} ${phase === '최종' ? '' : phase + ' '}출석현황`;
   const C = { title, rows, total, reasonTotal: total.absent, firstHead: '부서', excusedCol: true };
   let png = null;
   try { png = eduCardPng(C); } catch (e) { console.log('중진 카드 오류: ' + e.message); }
   const sorted = [...rows].sort((a, b) => b.r - a.r);
   const NL = String.fromCharCode(10);
-  const sum = [`📊 <b>${esc(title)}</b> (24부서 사명자 기준)`, '',
+  const sum = [`📊 <b>${esc(title)}</b> (${monday ? '명단 기준' : '24부서 사명자 기준'})`, '',
     `▸ 전체 참석률 ${total.rate} (대상 ${total.n}명 중 ${total.came}명 참석)`,
     ...(P.sessions.length > 1 ? [`▸ ${P.sessions.map((x) => `${x} ${total.by[x]}명`).join(' · ')} (두 번 온 분은 한 번)`] : []),
     ...(sorted.length > 1 ? [`▸ 가장 높은 곳 ${esc(sorted[0].label)} ${sorted[0].rate} · 가장 낮은 곳 ${esc(sorted.at(-1).label)} ${sorted.at(-1).rate}`] : []),
@@ -618,17 +728,23 @@ export function buildJungjinReport(m,phase,kind,P,ex){
   const g = (p) => labelOf.get(defs.keyOf(p)) || p.affiliation;
   const groups = [...new Set(all.map(g))];
   const byGroup = (arr, fmt) => groups.map((x) => [x, arr.filter((p) => g(p) === x)]).filter(([, a]) => a.length).flatMap(([x,a])=>{const head=` ▸ ${esc(x)}(${a.length}): `,out=[];let line=head;for(const p of a){const name=fmt(p);if(line.length+name.length+2>3800){out.push(line);line=head;}line+=(line===head?'':', ')+name;}out.push(line);return out;});
-  const L = [...top(m, phase, P.sessions), `📍 <b>24부서 전체</b> · 사명자 재적 ${total.n}명`, LINE];
+  const header = monday
+    ? [`📋 <b>${mondayTitle}</b> (월요모임 명단 기준)`, `🗓 ${dayOf(m)} · ${headLine(phase, P.sessions)}`]
+    : top(m, phase, P.sessions);
+  const groupTitle = monday ? '【 24부서 월요모임 】' : '【 24부서 장부청 소속 】';
+  const basis = monday ? '대상' : '사명자 재적';
+  const L = [...header, `📍 <b>${groupTitle}</b> · ${basis} ${total.n}명`, LINE];
   if (P.sessions.length > 1) L.push(P.sessions.map((x) => `${ICON[x] || '🙋'} ${x} ${total.by[x]}명`).join(' · '), `👥 합계 <b>${total.came}명</b> / ${total.n}명 (${total.rate})`);
   else L.push(`${ICON[P.sessions[0]] || '👥'} ${P.sessions[0]} 참석 <b>${total.came}명</b> / ${total.n}명 (${total.rate})`);
   L.push(`⏰ 지각 ${total.late}명 · 📋 공무 ${total.excused}명 · ❌ ${absentWord} ${total.absent}명`, LINE);
-  for (const x of P.sessions) { const c = all.filter((p) => p.att[x]); L.push(`${ICON[x] || '🙋'} <b>${x} 참석자 ${c.length}명</b>`, ...(c.length ? byGroup(c, (p) => esc(p.name)) : ['   없음'])); }
+  // 11/29(사용자): 화전단·목사교는 참석자 이름 없이(지각·공무·불참만). 월요모임은 그대로
+  if (monday) for (const x of P.sessions) { const c = all.filter((p) => p.att[x]); L.push(`${ICON[x] || '🙋'} <b>${x} 참석자 ${c.length}명</b>`, ...(c.length ? byGroup(c, (p) => esc(p.name)) : ['   없음'])); }
   const late = all.filter((p) => P.sessions.some((x) => isLate(p.att[x])));
   if (late.length) L.push(`⏰ <b>지각자 ${late.length}명</b>`, ...byGroup(late, (p) => esc(p.name) + '(' + P.sessions.filter((x) => isLate(p.att[x])).map((x) => (P.sessions.length > 1 ? x : '') + lateMin(p.att[x]) + '분').join('·') + ')'));
   const exs = all.filter(isEx);
   L.push(`📋 <b>공무(사전보고자) ${exs.length}명</b>`, ...(exs.length ? byGroup(exs, (p) => esc(p.name)) : ['   없음']));
   const absent = all.filter((p) => !came(p) && !isEx(p));
-  L.push(`❌ <b>${phase === '최종' ? '불참자' : '미참석자'} ${absent.length}명</b>`, ...(absent.length ? byGroup(absent, (p) => esc(p.name)) : ['   없음 🎉']));
+  L.push(`❌ <b>${absentWord + '자'} ${absent.length}명</b>`, ...(absent.length ? byGroup(absent, (p) => esc(p.name)) : ['   없음 🎉']));
   const texts = [];
   let cur = '';
   for (const l of L) { if (cur && cur.length + l.length + 1 > 3900) { texts.push(cur); cur = ''; } cur += (cur ? NL : '') + l; }
@@ -636,11 +752,62 @@ export function buildJungjinReport(m,phase,kind,P,ex){
   return {P, C, parts:[{png, caption:sum, text:sum, part:'중진 카드'}, ...texts.map(text=>({text,part:'중진 명단'}))]};
 }
 
+async function mondayRoom(mode) {
+  const query = db().from('report_rooms').select('dept,title,chat_id,active').eq('active', true);
+  const rooms = await run((mode === 'live' ? query.eq('dept','#24부서') : query.like('dept','#교육:%')).limit(2));
+  if (rooms.length !== 1 || !rooms[0].chat_id || topicPending(rooms[0])) {
+    throw new AccessError('월요모임 보고를 받을 방 한 곳을 확인해 주세요.', 409);
+  }
+  return rooms[0];
+}
+
+export async function mondayPreview(m, phase, edu, mode = edu.series.summary_to) {
+  phase = validEduPhase(phase);
+  const [prepared, excused, room] = await Promise.all([
+    prepare(m, phase, edu), jungjinExcusedOf(MONDAY_KEY, m.date), mondayRoom(mode),
+  ]);
+  const report = buildJungjinReport(m, phase, MONDAY_KEY, {...prepared, phase}, excused);
+  const parts = report.parts.map((p, index) => ({...p, room, part:index === 0 ? '월요모임 카드' : '월요모임 명단'}));
+  return {...report, parts};
+}
+
+export async function deliverMonday(m, phase, preview, manual = false) {
+  const [card, first, ...rest] = preview.parts;
+  if (!card || !first) throw new AccessError('월요모임 보고 자료를 확인해 주세요.', 409);
+  const target = card.room;
+  const ref = {room:target.dept, part:1};
+  // 원본은 회차와 단계마다 한 번만 보냈다. 방 주소 변경도 미확인 전송을 다시 시도할 사유가 아니다.
+  const context = {namespace:'#monday', kind:phase, ref:m.meetingId, date:m.date, room:{dept:target.dept,chat_id:'#monday'}};
+  const result = await deliverReportBatch(context, async () => {
+    const {sendRoomCardText,sendRoomText} = await import('./report-room.js');
+    if (card.png) await sendRoomCardText(target, card.png, first.text);
+    else {
+      await sendRoomText(target.chat_id, card.text);
+      await sendRoomText(target.chat_id, first.text);
+    }
+    for (const part of rest) {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      await sendRoomText(target.chat_id, part.text);
+    }
+  }, {manual});
+  return {ok:result.ok, sent:result.state === 'delivered' ? [ref] : [],
+    failed:result.ok ? [] : [{...ref,state:'확인 필요'}],
+    skipped:result.ok && result.state !== 'delivered' ? [ref] : []};
+}
+
+export async function postMonday(m, phase, edu, failures = []) {
+  const result = await deliverMonday(m, phase, await mondayPreview(m, phase, edu));
+  if (!result.ok) failures.push({scope:'#monday', ref:m.meetingId, date:m.date, phase, state:'unknown',reason:'delivery_unconfirmed'});
+  return result.sent.map(p => p.room);
+}
+
+
 export async function jungjinReport(m,phase){
  const kind=await jungjinKindFor(m);if(!kind)return null;
  phase=validEduPhase(phase);
- const [roster,policies,ex]=await Promise.all([roster24(),run(db().from('edu_roster_policy').select('*').eq('roster_key','목요사명자')),excusedOf(kind,m.date)]);
- if(!roster.length||!policies.length)throw new AccessError('24부서 재적과 확인된 교육 집계 기준이 필요해요.',409);
+ const [roster,policies,ex]=await Promise.all([roster24(),run(db().from('edu_roster_policy').select('*').eq('roster_key','목요사명자')),jungjinExcusedOf(kind,m.date)]);
+ if(!policies.length)throw new MissingEducationPolicy('24부서 재적의 교육 집계 기준을 먼저 확인해 주세요.');
+ if(!roster.length)throw new EducationReportError('education_roster_empty','24부서 재적을 확인해 주세요.');
  const edu={series:{series_id:m.seriesId||'',title:m.title,roster_key:'목요사명자'},roster,policy:policies[0]};
  const P={...(await prepare(m,phase,edu)),phase};
  return{...buildJungjinReport(m,phase,kind,P,ex),edu,kind};
@@ -648,24 +815,46 @@ export async function jungjinReport(m,phase){
 export async function jungjinParts(m,phase){return (await jungjinReport(m,phase))?.parts||[];}
 async function jungjinMode(m){
  const [series]=m.seriesId?await run(db().from('attend_series').select('roster_key,summary_to').eq('series_id',m.seriesId)):[];
- if(series?.roster_key&&!['live','room','test'].includes(series.summary_to))throw new AccessError('교육 보고 수신 설정을 확인해 주세요.',409);
+ if(series?.roster_key&&!['live','room','test'].includes(series.summary_to))throw new EducationReportError('education_destination_invalid','교육 보고 수신 설정을 확인해 주세요.');
  return series?.roster_key&&series.summary_to==='test'?'test':'live';
 }
 export async function jungjinPreview(m,phase,roomOverride=null){
  const report=await jungjinReport(m,phase);if(!report)return null;
- const [room]=roomOverride?[roomOverride]:await run(db().from('report_rooms').select('*').eq('dept',JUNGJIN_KEY).eq('active',true));
+ const [room]=roomOverride?[roomOverride]:await run(db().from('report_rooms').select('*').eq('dept',report.kind==='금요교사'?'#24부서':JUNGJIN_KEY).eq('active',true));
  report.edu.series.summary_to=await jungjinMode(m);
  return{...report,parts:room&&!topicPending(room)?report.parts.map(p=>({...p,room})):[]};
 }
+// 11/17(사용자): '24부서 사랑(전도)하자!' 방 General(방 열쇠 '#24부서')에도 같은 24부서 장부청 소속 출석 — 화·목 오전 마감·최종마다
+export const JUNGJIN_ROOM_KEYS=[JUNGJIN_KEY,'#24부서'];
 export async function postJungjin(m,phase,{to=null,force=false,failures=[]}={}){
  phase=validEduPhase(phase);
- if(!await jungjinKindFor(m))return [];
- const [room]=to?[to]:await run(db().from('report_rooms').select('*').eq('dept',JUNGJIN_KEY).eq('active',true));
- if(!room||topicPending(room))return [];
- const mode=await jungjinMode(m),target=to||{...room,chat_id:mode==='test'?testChat():room.chat_id};
- const result=await deliverReportBatch({namespace:mode==='test'&&!to?'#jungjin-test':'#jungjin',kind:phase,ref:m.meetingId,date:m.date,room:target},async report=>{
-  for(const [i,p] of report.parts.entries()){if(i)await new Promise(r=>setTimeout(r,3200));await sendEduPart(p,target);}
- },{manual:force||!!to,prepare:()=>jungjinReport(m,phase)});
- if(!result.ok){failures.push({scope:'#jungjin',ref:m.meetingId,phase,state:result.state});console.log('중진 보고 수신 확인 필요: 자동 재전송하지 않습니다.');}
- return result.state==='delivered'?['중진']:[];
+ const jk=await jungjinKindFor(m);if(!jk)return [];
+ const rooms=to?[to]:await run(db().from('report_rooms').select('*').in('dept',jk==='금요교사'?['#24부서']:JUNGJIN_ROOM_KEYS).eq('active',true));
+ const mode=await jungjinMode(m),sent=[];
+ for(const room of rooms){
+  if(!room||topicPending(room))continue;
+  const base=room.dept===JUNGJIN_KEY||to?'#jungjin':'#jungjin:'+room.dept;
+  const target=to||{...room,chat_id:mode==='test'?testChat():room.chat_id};
+  const result=await deliverReportBatch({namespace:mode==='test'&&!to?base+'-test':base,kind:phase,ref:m.meetingId,date:m.date,room:target},async report=>{
+   // 11/17(사용자): 카드 + 첫 명단 글을 한 통으로(카드 아래 요약 글은 없음)
+   const ps=report.parts,list=ps[0]?.png&&ps[1]?.text&&!ps[1].png?[{merged:true,png:ps[0].png,text:ps[1].text},...ps.slice(2)]:ps;
+   for(const [i,p] of list.entries()){if(i)await new Promise(r=>setTimeout(r,3200));if(p.merged){const {sendRoomCardText}=await import('./report-room.js');await sendRoomCardText(target,p.png,p.text);}else await sendEduPart(p,target);}
+  },{manual:force||!!to,prepare:()=>jungjinReport(m,phase)});
+  if(!result.ok){failures.push({scope:base,ref:m.meetingId,date:m.date,phase,state:result.state,reason:'delivery_unconfirmed'});console.log(room.dept+' 보고 수신 확인 필요: 자동 재전송하지 않습니다.');}
+  if(result.state==='delivered')sent.push(room.dept===JUNGJIN_KEY?'중진':room.dept);
+ }
+ // 11/17(사용자): 중진 대화방('#중진')에는 교역자 출석 현황도 — 교역자 방(교사 앱 기본)과 같은 카드+실명 명단. 오전 마감·최종마다 한 번
+ for(const room of rooms.filter(r=>r&&r.dept===JUNGJIN_KEY&&!topicPending(r))){
+  const target=to||{...room,chat_id:mode==='test'?testChat():room.chat_id};
+  const result=await deliverReportBatch({namespace:mode==='test'&&!to?'#jungjin:kyo-test':'#jungjin:kyo',kind:phase,ref:m.meetingId,date:m.date,room:target},async k=>{
+   const {sendRoomCardText,sendRoomText}=await import('./report-room.js');
+   await sendRoomCardText(target,k.png,k.texts[0]);
+   for(const t of k.texts.slice(1)){await new Promise(r=>setTimeout(r,3200));await sendRoomText(target.chat_id,t);}
+  },{manual:force||!!to,prepare:async()=>(await import('./room-attendance.js')).kyoPreview(m,phase)});
+  if(!result.ok)failures.push({scope:'#jungjin:kyo',ref:m.meetingId,date:m.date,phase,state:result.state,reason:'delivery_unconfirmed'});
+  if(result.state==='delivered')sent.push('중진:교역자');
+ }
+ return sent;
 }
+// 2026-11-16 교육 관리 탭(edu-mgmt.js)이 같은 재적·출석 판정(오전·저녁 중복 제거, 항상 출석·제외 직책)을 그대로 쓰도록 공개한다.
+export const eduPeople = (m, phase, edu) => prepare(m, validEduPhase(phase), edu);

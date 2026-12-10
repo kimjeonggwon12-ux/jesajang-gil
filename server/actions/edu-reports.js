@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {requireMeetingTask} from '../lib/education-access.js';
 import {AccessError} from '../lib/request-context.js';
 import {findMeeting} from './attendance.js';
-import {eduFor,eduPreview,validEduPhase,testChat,jungjinKindFor,jungjinPreview} from '../lib/edu-attendance.js';
+import {eduFor,eduPreview,validEduPhase,testChat,jungjinKindFor,jungjinPreview,MONDAY_KEY,deliverMonday} from '../lib/edu-attendance.js';
 import {deliverEduParts} from '../lib/edu-delivery.js';
 
 export const eduText=text=>String(text||'').replace(/<\/?(?:b|i|u|s)>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
@@ -37,6 +37,7 @@ async function sendEduAttendanceReport(body){
   const c=await context(body);if(!c.edu)throw new AccessError('별도 재적이 연결된 교육을 골라 주세요.',400);
   if(body.confirmed!==true)throw new AccessError('교육·집계 시간·받는 방을 확인해 주세요.',400);
   if(body.revision!==c.revision)throw new AccessError('집계나 수신 대상이 바뀌었어요. 미리보기를 다시 확인해 주세요.',409);
+  if (c.edu.series.roster_key === MONDAY_KEY) return deliverMonday(c.m, c.phase, c, true);
   return deliverEduParts(c.m,c.phase,c.parts,{manual:true,testChat:c.edu.series.summary_to==='test'?testChat():''});
 }
 export default {getEduAttendanceReport,getEduAttendanceAsset,sendEduAttendanceReport};

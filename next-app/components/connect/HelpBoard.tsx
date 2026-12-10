@@ -1,20 +1,230 @@
 'use client';
-import {useRef,useState} from 'react';
-import {useMember} from '../MemberArea';
+import {useCallback,useRef,useState} from 'react';
+import {useConnectionView,useMember} from '../MemberArea';
 import {useNoticeOpened} from '../home/NoticeProvider';
 import {useQuery} from '../../lib/use-query';
-import {ErrorNote,Loading,Modal} from '../Ui';
+import {AppToast,ErrorNote,Loading,Modal} from '../Ui';
 import {CONNECT_DEPTS,CONNECT_ROLES,connectItemsForRoles,filterHelps,type HelpPost} from '../../lib/connect';
-function HelpEditor({onClose,onSaved}:{onClose:()=>void;onSaved:()=>void}){
- const {request}=useMember(),[role,setRole]=useState(''),[item,setItem]=useState(''),[dept,setDept]=useState(''),[startDate,setStart]=useState(''),[endDate,setEnd]=useState(''),[oneLiner,setOne]=useState(''),[target,setTarget]=useState(''),[need,setNeed]=useState(''),[desc,setDesc]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),pending=useRef(false);
- return <Modal title="도움 요청하기" busy={busy} onClose={onClose}><form onSubmit={async e=>{e.preventDefault();if(pending.current)return;pending.current=true;setBusy(true);setError('');try{await request('saveHelpPost',{data:{type:role+' · '+item,dept,startDate,endDate,oneLiner,target,need,desc}});onSaved();}catch(e){setError((e as Error).message);}finally{pending.current=false;setBusy(false);}}}><fieldset disabled={busy} className="connect-form"><div className="filter-grid"><label>필요한 역할<select required value={role} onChange={e=>{setRole(e.target.value);setItem('');}}><option value="">선택하세요</option>{CONNECT_ROLES.map(r=><option key={r}>{r}</option>)}</select></label><label>필요한 항목<select required value={item} onChange={e=>setItem(e.target.value)}><option value="">선택하세요</option>{connectItemsForRoles(role?[role]:[]).map(r=><option key={r}>{r}</option>)}</select></label><label>대상 부서<select required value={dept} onChange={e=>setDept(e.target.value)}><option value="">선택하세요</option>{CONNECT_DEPTS.map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><label>시작일<input required type="date" value={startDate} onChange={e=>setStart(e.target.value)}/></label><label>마감일<input required type="date" min={startDate} value={endDate} onChange={e=>setEnd(e.target.value)}/></label></div><label>대상자 소개 한 마디<input required maxLength={80} value={oneLiner} onChange={e=>setOne(e.target.value)}/></label><label>대상자 상황<textarea required maxLength={1000} value={target} onChange={e=>setTarget(e.target.value)}/></label><label>필요한 도움<textarea required maxLength={1000} value={need} onChange={e=>setNeed(e.target.value)}/></label><label>추가 설명<textarea maxLength={1000} value={desc} onChange={e=>setDesc(e.target.value)}/></label><button className="primary">{busy?'등록 중…':'도움 글 등록'}</button></fieldset><ErrorNote message={error}/></form></Modal>;
+
+const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format();
+const deptOptions=CONNECT_DEPTS.map(([code])=>code);
+
+function isOpen(post:HelpPost){return post.status==='진행'&&!post.expired;}
+function deadlineLabel(post:HelpPost){
+ if(!isOpen(post))return '마감';
+ if(!post.endDate)return '';
+ const days=(Date.parse(post.endDate)-Date.parse(today()))/86400000;
+ return days>0?'D-'+days:'D-day';
 }
+function SelectOptions({empty,options}:{empty:string;options:string[]}){
+ return <><option value="">{empty}</option>{options.map(option=><option key={option}>{option}</option>)}</>;
+}
+
+function HelpEditor({onClose,onSaved}:{onClose:()=>void;onSaved:()=>void}){
+ const {request}=useMember();
+ const [role,setRole]=useState('');
+ const [startDate,setStart]=useState(today);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const dismissError=useCallback(()=>setError(''),[]);
+ const pending=useRef(false);
+
+ return <Modal title="도와주세요 글 등록" variant="sheet" busy={busy} onClose={onClose}>
+  <h3 className="classic-help-editor-title">도와주세요 글 등록</h3>
+  <p className="cn-sec-sub">어떤 대상자에게 어떤 사람이 필요한지 적어주세요. 조건에 맞는 교사가 찾아옵니다.</p>
+  <form noValidate onSubmit={async e=>{
+   e.preventDefault();
+   if(pending.current)return;
+   const {role,item,...data}=Object.fromEntries(new FormData(e.currentTarget));
+   const missing=[
+    [role,'필요한 역할을 선택해주세요.'],
+    [item,'필요한 항목을 선택해주세요.'],
+    [data.dept,'부서를 선택해주세요.'],
+    [data.startDate&&data.endDate,'날짜를 선택해주세요.'],
+    [String(data.oneLiner||'').trim(),'한 줄 요약을 입력해주세요.'],
+    [String(data.target||'').trim(),'어떤 대상자인지 적어주세요.'],
+    [String(data.need||'').trim(),'어떤 분이 필요한지 적어주세요.'],
+   ].find(([value])=>!value);
+   if(missing){setError(String(missing[1]));return;}
+   pending.current=true;
+   setBusy(true);
+   setError('');
+   try{
+    await request('saveHelpPost',{data:{...data,type:role+' · '+item}});
+    onSaved();
+   }catch(e){setError((e as Error).message);}
+   finally{pending.current=false;setBusy(false);}
+  }}>
+   <fieldset disabled={busy} className="connect-form classic-help-form">
+    <label className="cn-lbl">어떤 역할이 필요한가요? <span className="cn-req">*</span>
+     <select name="role" className="kko-input" required value={role} onChange={e=>setRole(e.target.value)}>
+      <SelectOptions empty="4역할 중 선택" options={CONNECT_ROLES}/>
+     </select>
+    </label>
+    <label className="cn-lbl">어떤 항목인가요? <span className="cn-req">*</span>
+     <select key={role} name="item" className="kko-input" required>
+      <SelectOptions empty="항목 중 선택" options={connectItemsForRoles(role?[role]:[])}/>
+     </select>
+    </label>
+    <label className="cn-lbl">부서 <span className="cn-req">*</span>
+     <select name="dept" className="kko-input" required><SelectOptions empty="부서 선택" options={deptOptions}/></select>
+    </label>
+    <label className="cn-lbl">언제부터 <span className="cn-req">*</span>
+     <input name="startDate" className="kko-input" type="date" required value={startDate} onChange={e=>setStart(e.target.value)}/>
+    </label>
+    <label className="cn-lbl">마감일 <span className="cn-req">*</span>
+     <input name="endDate" className="kko-input" type="date" required min={startDate}/>
+    </label>
+    <label className="cn-lbl">한 줄 요약 <span className="cn-req">*</span>
+     <input name="oneLiner" className="kko-input" required maxLength={80} placeholder="예: 목요일 저녁 복음방 섬김이 한 분 구합니다"/>
+    </label>
+    <p className="cn-hint">목록에 이 문장이 제목처럼 보여요.</p>
+    <label className="cn-lbl">어떤 대상자인가요? <span className="cn-req">*</span>
+     <textarea name="target" className="kko-input" required maxLength={1000} placeholder="예) 30대 직장인 자매, 지난달 섭외해서 만남2까지 왔어요. 주중 저녁만 가능하고 교회 이야기에 거부감은 없습니다."/>
+    </label>
+    <p className="cn-hint">성별·연령대·현재 단계·성향·가능한 시간처럼 아는 만큼 적어주세요.</p>
+    <label className="cn-lbl">어떤 분이 필요한가요? <span className="cn-req">*</span>
+     <textarea name="need" className="kko-input" required maxLength={1000} placeholder="예) 같은 또래 자매 섬김이면 좋겠어요. 3주간 목요일 19시에 동행해 주실 분을 찾습니다."/>
+    </label>
+    <p className="cn-hint">원하는 조건과 해주셨으면 하는 일을 적어주세요.</p>
+    <label className="cn-lbl">그 밖에 하고 싶은 말 <small>(선택)</small>
+     <textarea name="desc" className="kko-input" maxLength={1000}/>
+    </label>
+    <AppToast message={error} error onDismiss={dismissError}/>
+    <div className="classic-help-actions">
+     <button className="kko-btn-outline" type="button" onClick={onClose}>취소</button>
+     <button className="kko-btn-main" type="submit">{busy?'등록하는 중…':'등록하기'}</button>
+    </div>
+   </fieldset>
+  </form>
+ </Modal>;
+}
+
 export default function HelpBoard({onChat,active=true}:{onChat:(id:string,name:string,text?:string)=>void;active?:boolean}){
- const [filters,setFilters]=useState(false),{request}=useMember(),[dept,setDept]=useState(''),list=useQuery<{rows:HelpPost[]}>('getHelpPosts',{dept,includeClosed:'owner'}),[role,setRole]=useState(''),[item,setItem]=useState(''),[region,setRegion]=useState(''),[keyword,setKeyword]=useState(''),[page,setPage]=useState(1),[editing,setEditing]=useState(false),[selected,setSelected]=useState<HelpPost|null>(null),[confirm,setConfirm]=useState<'close'|'delete'|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),pending=useRef(false);
+ const {request,access}=useMember();
+ const {view:{helpKeyword:keyword,helpFilters},setView}=useConnectionView();
+ const {expanded:filters,dept,role,item,region}=helpFilters;
+ const updateFilters=(next:Partial<typeof helpFilters>)=>setView(view=>({...view,helpFilters:{...view.helpFilters,...next}}));
+ const list=useQuery<{rows:HelpPost[]}>('getHelpPosts',{dept,includeClosed:access.permissions.canManageBackup??!!access.permissions.canViewBackupStatus});
+ const [editing,setEditing]=useState(false);
+ const [selected,setSelected]=useState<HelpPost|null>(null);
+ const [notice,setNotice]=useState('');
+ const dismissNotice=useCallback(()=>setNotice(''),[]);
+ const [confirm,setConfirm]=useState<'delete'|null>(null);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const dismissError=useCallback(()=>setError(''),[]);
+ const pending=useRef(false);
+
  useNoticeOpened('helps',active&&!!list.data&&!list.error);
- const rows=filterHelps(list.data?.rows||[],{role,item,region,keyword}),pages=Math.max(1,Math.ceil(rows.length/20)),current=Math.min(page,pages),regions=[...new Set((list.data?.rows||[]).map(h=>h.region).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
- async function change(){if(!selected||!confirm||pending.current)return;pending.current=true;setBusy(true);setError('');try{await request(confirm==='delete'?'deleteHelpPost':'closeHelpPost',{helpId:selected.helpId});setSelected(null);setConfirm(null);list.reload();}catch(e){setError((e as Error).message);}finally{pending.current=false;setBusy(false);}}
- async function contact(h:HelpPost){if(pending.current)return;pending.current=true;setBusy(true);setError('');try{await request('recordMatch',{kind:'도와주세요',refId:h.helpId,toId:h.memberId,toName:h.name});setSelected(null);onChat(h.memberId,h.name,`[도와주세요] "${h.oneLiner}" (${h.type}) 글을 보고 연락드려요. 도와드리고 싶습니다!`);}catch(e){setError('연결 기록을 남기지 못했어요. '+(e as Error).message);}finally{pending.current=false;setBusy(false);}}
- return <section className="classic-help-board"><div className="cn-banner warm"><div className="cn-banner-eye">도와주세요</div><div className="cn-banner-t">도움을 기다리는 교사들 <span>- 연결을 기다립니다.</span></div><div className="cn-banner-s">도움이 필요한 전도 활동을 올리고, 도와줄 교사를 만나보세요.</div><span className="cn-banner-art" aria-hidden="true">🙋</span></div><div className="cn-lbl">도와주세요 글 검색</div><div className="cn-fbar"><input className="kko-input" type="search" aria-label="도움 글 검색" placeholder="이름·소개·대상자·요구 내역 검색" value={keyword} onChange={e=>{setKeyword(e.target.value);setPage(1);}}/><button className={'cn-ftg'+(filters?' on':'')} aria-expanded={filters} onClick={()=>setFilters(v=>!v)}>필터 {filters?'▴':'▾'}</button></div><button className="cn-fab" onClick={()=>setEditing(true)}>+ 도와주세요 글 등록</button><div className="cn-fbox" hidden={!filters}><div className="filter-grid"><label>대상 부서<select value={dept} onChange={e=>{setDept(e.target.value);setPage(1);}}><option value="">전체</option>{CONNECT_DEPTS.map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><label>역할<select value={role} onChange={e=>{setRole(e.target.value);setItem('');setPage(1);}}><option value="">전체</option>{CONNECT_ROLES.map(r=><option key={r}>{r}</option>)}</select></label><label>항목<select value={item} onChange={e=>{setItem(e.target.value);setPage(1);}}><option value="">전체</option>{connectItemsForRoles(role?[role]:[]).map(r=><option key={r}>{r}</option>)}</select></label><label>작성자 지역<select value={region} onChange={e=>{setRegion(e.target.value);setPage(1);}}><option value="">전체</option>{regions.map(r=><option key={r}>{r}</option>)}</select></label></div></div><ErrorNote message={list.error} retry={list.reload}/>{list.loading?<Loading/>:list.data?<><nav className="pager" aria-label="도움 글 페이지"><span>전체 {rows.length}건 · {current} / {pages}쪽</span><button className="secondary" disabled={current===1} onClick={()=>setPage(current-1)}>이전</button><button className="secondary" disabled={current===pages} onClick={()=>setPage(current+1)}>다음</button></nav><div className="classic-help-cards">{rows.slice((current-1)*20,current*20).map(h=><button className="kko-card classic-help-card" key={h.helpId} onClick={()=>{setSelected(h);setError('');setConfirm(null);}}><strong>{h.oneLiner}</strong><span>{h.type} · {h.name}{h.isMine?' (내 글)':''}</span><span>{h.dept} · {h.region} · {h.startDate} ~ {h.endDate}</span><small>{h.status}{h.expired?' · 기간 지남':''}</small></button>)}</div>{!rows.length?<p>조건에 맞는 도움 글이 없어요.</p>:null}</>:null}
- {editing?<HelpEditor onClose={()=>setEditing(false)} onSaved={()=>{setEditing(false);list.reload();}}/>:null}{selected?<Modal title={selected.oneLiner} onClose={()=>setSelected(null)} busy={busy}><p>{selected.type} · {selected.name} · {selected.dept} {selected.region}</p><p>{selected.startDate} ~ {selected.endDate} · {selected.status}{selected.expired?' · 기간 지남':''}</p>{[['대상자 상황',selected.target],['필요한 도움',selected.need],['추가 설명',selected.desc]].map(([label,value])=><section key={label}><h3>{label}</h3><p className="pre-wrap">{value||'등록된 내용이 없어요.'}</p></section>)}<ErrorNote message={error}/><div className="toolbar">{selected.isMine&&selected.status==='진행'?<button className="secondary" disabled={busy} onClick={()=>setConfirm('close')}>모집 마감</button>:null}{selected.canDelete?<button className="text-button danger" disabled={busy} onClick={()=>setConfirm('delete')}>글 삭제</button>:null}{!selected.isMine&&selected.status==='진행'&&!selected.expired?<button className="primary" disabled={busy} onClick={()=>void contact(selected)}>도와드릴게요 · 대화하기</button>:null}</div>{confirm?<Modal title={confirm==='delete'?'도움 글을 영구 삭제할까요?':'모집을 마감할까요?'} busy={busy} onClose={()=>setConfirm(null)}><p>{confirm==='delete'?'삭제한 글은 복구할 수 없습니다. 기존 대화는 남아요.':'더 이상 새로운 도움 요청으로 표시되지 않아요.'}</p><button className="primary danger" disabled={busy} onClick={()=>void change()}>{confirm==='delete'?'영구 삭제 확인':'마감 확인'}</button></Modal>:null}</Modal>:null}</section>;
+ const rows=filterHelps(list.data?.rows||[],{role,item,region,keyword});
+ const regions=[...new Set((list.data?.rows||[]).map(post=>post.region).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
+ const filterCount=[role,item,region,dept].filter(Boolean).length;
+
+ async function change(kind:'close'|'delete'){
+  if(!selected||pending.current)return;
+  pending.current=true;
+  setBusy(true);
+  setError('');
+  try{
+   await request(kind==='delete'?'deleteHelpPost':'closeHelpPost',{helpId:selected.helpId});
+   setSelected(null);
+   setConfirm(null);
+   setNotice(kind==='delete'?'글을 삭제했어요.':'마감했어요.');
+   list.reload();
+  }catch(e){
+   setConfirm(null);
+   setError((e as Error).message);
+  }
+  finally{pending.current=false;setBusy(false);}
+ }
+
+ function contact(post:HelpPost){
+  void request('recordMatch',{kind:'도와주세요',refId:post.helpId,toId:post.memberId,toName:post.name}).catch(()=>{});
+  setSelected(null);
+  onChat(post.memberId,post.name,`[도와주세요] "${post.oneLiner}" (${post.type}) 글을 보고 연락드려요. 도와드리고 싶습니다!`);
+ }
+
+ return <section className="classic-help-board">
+  <div className="cn-banner warm">
+   <div className="cn-banner-eye">도와주세요</div>
+   <div className="cn-banner-t">도움을 기다리는 교사들 <span>- 연결을 기다립니다.</span></div>
+   <div className="cn-banner-s">도움이 필요한 전도 활동을 올리고, 도와줄 교사를 만나보세요.</div>
+   <span className="cn-banner-art" aria-hidden="true">🙋</span>
+  </div>
+  <div className="cn-lbl">도와주세요 글 검색</div>
+  <div className="cn-fbar">
+   <input className="kko-input" type="search" aria-label="도움 글 검색" placeholder="이름·소개·대상자·요구 내역 검색" value={keyword}
+    onChange={e=>{const helpKeyword=e.target.value;setView(view=>({...view,helpKeyword}));}}/>
+   <button className={'cn-ftg'+(filters?' on':'')+(filterCount?' has':'')} aria-expanded={filters} onClick={()=>updateFilters({expanded:!filters})}>
+    필터{filterCount>0&&<em>{filterCount}</em>} {filters?'▴':'▾'}
+   </button>
+  </div>
+  {filters&&<div className="cn-fbox classic-help-filters">
+   <select className="kko-input" aria-label="역할" value={role} onChange={e=>{
+    const value=e.target.value;
+    updateFilters({role:value,item:connectItemsForRoles(value?[value]:[]).includes(item)?item:''});
+   }}><SelectOptions empty="4역할 전체" options={CONNECT_ROLES}/></select>
+   <select className="kko-input" aria-label="항목" value={item} onChange={e=>updateFilters({item:e.target.value})}>
+    <SelectOptions empty="항목 전체" options={connectItemsForRoles(role?[role]:[])}/>
+   </select>
+   <select className="kko-input" aria-label="작성자 지역" value={region} onChange={e=>updateFilters({region:e.target.value})}>
+    <SelectOptions empty="지역 전체" options={regions}/>
+   </select>
+   <select className="kko-input" aria-label="대상 부서" value={dept} onChange={e=>updateFilters({dept:e.target.value})}>
+    <SelectOptions empty="부서 전체" options={deptOptions}/>
+   </select>
+  </div>}
+  <button className="cn-fab" onClick={()=>setEditing(true)}>+ 도와주세요 글 등록</button>
+  <ErrorNote message={list.error} retry={list.reload}/>
+  {list.loading?<Loading/>:list.data&&<>
+   <div className="cn-hint classic-help-count">{rows.length}건</div>
+   <div className="classic-help-cards">{rows.map(post=>(
+    <button className="kko-card kko-card-in classic-help-card" data-closed={!isOpen(post)} key={post.helpId} onClick={()=>{
+     setSelected(post);
+     setError('');
+     setConfirm(null);
+    }}>
+     <span className="classic-help-badges">
+      <span className="cn-pill cn-pill-tag">{post.type}</span>
+      <span className="cn-pill cn-pill-tool">{post.dept}</span>
+      <span className={'cn-badge'+(isOpen(post)?' cn-badge-hot':'')}>{deadlineLabel(post)}</span>
+     </span>
+     <strong>{post.oneLiner}</strong>
+     <span className="cn-hint">{post.startDate} ~ {post.endDate} · {post.name}{post.isMine?' (내 글)':''}</span>
+    </button>
+   ))}</div>
+   {!rows.length&&<div className="kko-card classic-empty-card">등록된 글이 없어요.</div>}
+  </>}
+  <AppToast message={notice} onDismiss={dismissNotice}/>
+  {editing&&<HelpEditor onClose={()=>setEditing(false)} onSaved={()=>{setEditing(false);setNotice('요청서를 올렸어요!');list.reload();}}/>}
+  {selected&&<Modal title={selected.oneLiner} variant="sheet" onClose={()=>setSelected(null)} busy={busy}>
+   <div className="classic-help-badges">
+    <span className="cn-pill cn-pill-tag">{selected.type}</span>
+    <span className="cn-pill cn-pill-tool">{selected.dept}</span>
+    <span className="cn-badge cn-badge-hot">{deadlineLabel(selected)}</span>
+   </div>
+   <h3 className="classic-help-title">{selected.oneLiner}</h3>
+   {[
+    ['기간',selected.startDate+' ~ '+selected.endDate],
+    ['어떤 대상자인가요',selected.target],
+    ['어떤 도움이 필요한가요',selected.need],
+    ['상세 설명',selected.desc],
+    ['등록자',[selected.name,selected.region].filter(Boolean).join(' · ')],
+   ].filter(([,value])=>value).map(([label,value])=>(
+    <section className="classic-help-detail" key={label}><h4 className="cn-hint">{label}</h4><p className="pre-wrap">{value}</p></section>
+   ))}
+   <AppToast message={error} error onDismiss={dismissError}/>
+   <div className="classic-help-actions">
+    {isOpen(selected)?
+     selected.isMine?<button className="kko-btn-main" disabled={busy} onClick={()=>{if(window.confirm('이 글을 마감할까요?'))void change('close');}}>마감하기</button>:
+     <button className="kko-btn-main" onClick={()=>contact(selected)}>💬 채팅으로 신청</button>:
+     <p className="cn-hint">마감된 글입니다.</p>}
+   </div>
+   {selected.canDelete&&<button className="classic-help-delete" data-armed={confirm==='delete'} disabled={busy} onClick={()=>confirm==='delete'?void change('delete'):setConfirm('delete')}>
+    {confirm==='delete'?(busy?'삭제하는 중...':'한 번 더 누르면 영구 삭제돼요'):<>🗑 이 글 삭제{selected.isMine?'':' (관리자)'}</>}
+   </button>}
+   <div className="classic-connect-sheet-footer"><button className="text-button" disabled={busy} onClick={()=>setSelected(null)}>닫기</button></div>
+  </Modal>}
+ </section>;
 }

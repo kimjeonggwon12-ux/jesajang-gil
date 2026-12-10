@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {ids,api,login,sql,jwt} from './helpers/local-db.mjs';
 import {seedStatus} from './helpers/status-fixture.mjs';
 import {legacyStatusCharts} from './helpers/legacy-status-ui.mjs';
-process.env.SUPABASE_URL='http://127.0.0.1:58433';process.env.SUPABASE_SERVICE_ROLE_KEY=jwt('service_role');
+process.env.SUPABASE_URL='http://127.0.0.1:58733';process.env.SUPABASE_SERVICE_ROLE_KEY=jwt('service_role');
 const old=await import('./helpers/legacy-status.mjs'), next=await import('../server/actions/tiers.js');
 const {default:activities}=await import('../server/actions/activities.js');
 const {forgetRoster}=await import('../server/actions/roster.js');
@@ -49,7 +49,7 @@ test('지역 표·그래프는 원본 활동 전체 대신 가중 집계로 같�
   assert.ok(report.analysisRows.every(r=>!('submittedAt' in r)&&!('note' in r)&&!('targetName' in r)));
  }
 });
-const metric=async reset=>(await fetch('http://127.0.0.1:58433/__local_metrics',{method:reset?'POST':'GET'})).json();
+const metric=async reset=>(await fetch('http://127.0.0.1:58733/__local_metrics',{method:reset?'POST':'GET'})).json();
 const sum=m=>Object.values(m.db).reduce((s,x)=>s+x.bytes,0);
 const requests=m=>Object.values(m.db).reduce((s,x)=>s+x.requests,0);
 test('동일 가짜 자료에서 개인·지역·전체 조회의 DB 원본 전송과 요청 수를 줄인다',async()=>{

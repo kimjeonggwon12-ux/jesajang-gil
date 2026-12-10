@@ -1,0 +1,9 @@
+.ts-owner-backup{box-sizing:border-box;margin:12px 14px;padding:16px;border:1px solid #e2e6e5;border-radius:16px;background:#fff;color:#18252a;font-size:14px;line-height:1.5}
+.ts-owner-backup h2{margin:0 0 10px;font-size:18px;font-weight:700}
+.ts-owner-backup p{margin:6px 0;line-height:1.5}
+.ts-owner-backup [data-message]{padding:10px 12px;border-radius:8px;background:#edf7f3}
+.ts-owner-backup [role=alert]{background:#fff1ec;color:#9b301d}
+.ts-owner-backup [data-times][hidden]{display:none}
+.ts-backup-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ts-backup-buttons button{min-height:0;padding:8px 12px;border:1px solid #cad6d1;border-radius:8px;background:#fff;color:#12634e;font:inherit;font-weight:700;cursor:pointer}
+.ts-backup-buttons button:disabled{opacity:.6;cursor:wait}

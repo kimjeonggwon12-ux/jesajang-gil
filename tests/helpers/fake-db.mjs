@@ -67,7 +67,8 @@ class Query {
       matched = [];
       for (const input of this.value) {
         const next = generated(clone(input));
-        const unique = this.table === 'attend_records' ? ['meeting_id', 'nid'] : this.table === 'target_room_members' ? ['target_id', 'nid'] : null;
+        const unique = { attend_records: ['meeting_id', 'nid'], target_room_members: ['target_id', 'nid'],
+          videos: ['video_key'], cohort_summary_log: ['cohort_id', 'kind', 'ref_id', 'date'] }[this.table];
         if (unique && table.some(r => unique.every(k => r[k] === next[k]))) return { data: null, error: { message: 'duplicate key' } };
         const existing = this.operation === 'upsert' && table.find(r => this.conflict.split(',').every(k => r[k] === next[k]));
         if (existing) { Object.assign(existing, next); matched.push(existing); }

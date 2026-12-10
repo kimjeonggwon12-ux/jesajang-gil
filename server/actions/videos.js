@@ -122,13 +122,29 @@ function similarTitle(rawA, rawB) {
 }
 
 /** 같은 영상(same)과 제목이 비슷한 영상(similar, 3개까지). 반려된 신청은 보지 않는다. */
+function compareVideos(catalog, videoId, title, exceptKey) {
+  let same = null;
+  const similar = [];
+  for (const video of catalog) {
+    if (video.video_key === exceptKey || video.status === '반려') continue;
+    if (video.youtube_id === videoId) {
+      same ??= video;
+    } else if (similar.length < 3 && similarTitle(video.title, title)) {
+      similar.push({ title: video.title, videoId: video.youtube_id, pending: video.status === '신청' });
+    }
+    if (same && similar.length === 3) break;
+  }
+  return { same, similar };
+}
+
 async function findDuplicates(videoId, title, exceptKey) {
-  const rows = (await videoRows(true)).filter((v) => v.video_key !== exceptKey && v.status !== '반려');
-  return {
-    same: rows.find((v) => v.youtube_id === videoId) || null,
-    similar: rows.filter((v) => v.youtube_id !== videoId && similarTitle(v.title, title)).slice(0, 3)
-      .map((v) => ({ title: v.title, videoId: v.youtube_id, pending: v.status === '신청' })),
-  };
+  return compareVideos(await videoRows(true), videoId, title, exceptKey);
+}
+
+function reviewMatches(catalog, row) {
+  const { same, similar } = compareVideos(catalog, row.youtube_id, row.title, row.video_key);
+  if (same) return { same: { title: same.title, pending: same.status === '신청' }, similar: [] };
+  return { same: null, similar };
 }
 
 /** 화면에서 받은 영상 정보를 다듬는다. 문제가 있으면 { error }. */
@@ -227,11 +243,16 @@ async function getVideoRequests(body) {
   const [approver, requester, videos, wishRows] = await Promise.all([isApprover(mid), canRequest(mid), videoRows(true), allWishes()]);
   const mine = (id) => normId(id) === nid;
 
+  // 원본 승인 카드의 순서대로 게시 영상을 먼저 비교하고 대기 신청을 뒤에 둔다.
+  const catalog = approver && body.reviewMatches === true
+    ? videos.filter(v => v.status !== '신청' && v.status !== '반려').concat(videos.filter(v => v.status === '신청'))
+    : null;
   const requests = videos
     .filter((v) => (v.status === '신청' || v.status === '반려') && (mine(v.created_by_id) || (approver && v.status === '신청')))
     .map((v) => ({
       id: v.video_key, videoId: v.youtube_id, title: v.title, part: v.parts.join(','), description: v.description, requestDate: v.upload_date,
       createdBy: v.created_by, status: v.status, mine: mine(v.created_by_id), phone: approver ? v.phone : '',
+      ...(catalog && v.status === '신청' ? { matches: reviewMatches(catalog, v) } : {}),
     }));
   const wishes = wishRows
     .filter((w) => mine(w.member_id) || (approver && (w.status || '신청') === '신청'))
@@ -253,8 +274,10 @@ async function reviewVideoRequest(body) {
   const current = (await videoRows(true)).find((v) => v.video_key === key);
   if (!current || current.status !== '신청') return { error: '이미 처리됐거나 없는 신청이에요.' };
   const now = kstDateTime();
+  const pending = (fields) => db().from('videos').update(fields).eq('id', current.id).eq('status', '신청').select('id');
   if (!body.approve) {
-    await run(db().from('videos').update({ status: '반려', updated_at: now }).eq('id', current.id));
+    const [updated] = await run(pending({ status: '반려', updated_at: now }));
+    if (!updated) return { error: '이미 처리됐거나 없는 신청이에요.' };
     return { ok: true, status: '반려' };
   }
   const asked = partsOf(body.parts || body.part);
@@ -262,7 +285,8 @@ async function reviewVideoRequest(body) {
   if (!parts.length) return { error: '넣을 코너를 하나 이상 골라 주세요.' };
   const title = clip(body.title, 120) || current.title;
   const description = body.description == null ? current.description : clip(body.description, 50);
-  await run(db().from('videos').update({ title, parts, description, upload_date: kstDate(), status: '', updated_at: now }).eq('id', current.id));
+  const [updated] = await run(pending({ title, parts, description, upload_date: kstDate(), status: '', updated_at: now }));
+  if (!updated) return { error: '이미 처리됐거나 없는 신청이에요.' };
   return { ok: true, status: '승인', id: key, videoId: current.youtube_id, title, part: parts.join(',') };
 }
 
@@ -303,11 +327,14 @@ async function requestTextbook(body) {
 async function reviewTextbookRequest(body) {
   const mid = clip(body.memberId, 40);
   if (!mid || !(await isApprover(mid))) return { error: '확인은 교육부·전도부만 할 수 있어요.' };
-  const [current] = await run(db().from('textbook_wishes').select('id').eq('wish_id', clip(body.id, 40)).neq('status', '삭제').limit(1));
+  const [current] = await run(db().from('textbook_wishes').select('id,status').eq('wish_id', clip(body.id, 40)).neq('status', '삭제').limit(1));
   if (!current) return { error: '신청을 찾을 수 없어요.' };
-  await run(db().from('textbook_wishes').update({
+  if (!body.remove && current.status && current.status !== '신청') return { error: '이미 처리된 교재 신청이에요.' };
+  const update = db().from('textbook_wishes').update({
     status: body.remove ? '삭제' : '확인', handler: (await findAdmin(mid))?.name || '', handled_at: kstDateTime(),
-  }).eq('id', current.id));
+  }).eq('id', current.id);
+  const [updated] = await run(update.eq('status', current.status).select('id'));
+  if (!updated) return { error: '이미 처리된 교재 신청이에요.' };
   return { ok: true };
 }
 

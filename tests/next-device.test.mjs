@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {stripTypeScriptTypes} from 'node:module';
 import vm from 'node:vm';
 import {calendarReminders,deviceInfo,installSteps,installAddress,noticePreferences,noticePreferenceKey,newPostAlerts} from '../next-app/lib/device.ts';
 import {calendarDate,eventPrefix} from '../next-app/lib/calendar.ts';
@@ -11,7 +12,7 @@ test('설치 안내는 iPad·앱 내부·Android·설치된 창을 구분한다'
  assert.match(installSteps(deviceInfo('iPhone','',0,false)).join(' '),/Safari/);assert.match(installSteps(deviceInfo('Android','',0,false)).join(' '),/Chrome/);
 });
 test('설치 QR 주소는 현재 출처 첫 화면만 담고 이름·번호·초대·로그인 힌트를 제외한다',()=>{
- assert.equal(installAddress('https://example.invalid/app.html?name=private&memberId=12345678#carry=secret'),'https://example.invalid/');assert.equal(installAddress('http://127.0.0.1:58434/device#install'),'http://127.0.0.1:58434/');assert.throws(()=>installAddress('javascript:alert(1)'));
+ assert.equal(installAddress('https://example.invalid/app.html?name=private&memberId=12345678#carry=secret'),'https://example.invalid/');assert.equal(installAddress('http://127.0.0.1:58734/device#install'),'http://127.0.0.1:58734/');assert.throws(()=>installAddress('javascript:alert(1)'));
 });
 test('일정 알림의 내 부서/작성자·토요일·기기 09시·과거/7일 범위는 원본 실행 코드와 같다',()=>{
  const html=readFileSync(new URL('../app.html',import.meta.url),'utf8'),start=html.indexOf('const pushNoti = {'),end=html.indexOf('    pushNoti.init();',start),rows=[];
@@ -32,4 +33,46 @@ test('워커 준비/계정 재확인·응답 확인을 마쳐야 예약 건수�
  const descriptor=Object.getOwnPropertyDescriptor(globalThis,'navigator'),sent=[];
  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{serviceWorker:{getRegistration:async()=>({active:{postMessage:(data,ports)=>{sent.push(data);ports[0].postMessage({ok:true,count:2});ports[0].close();}}})}}});
  try{assert.equal(await syncReminders('a'.repeat(64),[],()=>false),null);assert.equal(sent.length,0);assert.equal(await syncReminders('a'.repeat(64),[],()=>true),2);assert.equal(sent.length,1);navigator.serviceWorker.getRegistration=async()=>undefined;await assert.rejects(syncReminders('',[],()=>true),/알림 준비/);}finally{if(descriptor)Object.defineProperty(globalThis,'navigator',descriptor);else delete globalThis.navigator;}
+});
+
+test('종의 기존 권한과 허용·차단·닫기·권한 조회 실패 안내는 A와 B에서 같다',async()=>{
+ const source=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+ const aSource=source('../app.html');
+ const bSource=source('../next-app/components/presentation/ClassicDeviceButtons.tsx');
+ const runtime=source('../next-app/components/entry/AppRuntime.tsx');
+ const aOpen=aSource.slice(aSource.indexOf('async function openPushNotiSheet()'),aSource.indexOf('window.openPushNotiSheet ='));
+ const bStart=bSource.indexOf(" const allowed=d.permission==='granted'");
+ const bOpen=stripTypeScriptTypes(bSource.slice(bStart,bSource.indexOf('\n return <>',bStart)));
+ const permissionAction=runtime.slice(runtime.indexOf(' async function allow()'),runtime.indexOf('\n const value:DeviceContext'));
+ for(const [initial,outcome] of [['granted'],['denied'],['default','granted'],['default','denied'],['default','default'],['default','reject']]){
+  const native=async()=>{if(outcome==='reject')throw Error('격리 권한 응답 오류');return outcome;};
+  const aNotes=[],bNotes=[],bChanges=[];
+  let aPanel='',aCloses=0,aRuns=0,bPanel=false,bRuns=0;
+  const permission={permission:initial,requestPermission:native},button={};
+  const a=vm.runInNewContext(aOpen+'\nopenPushNotiSheet',{
+   Notification:permission,window:{Notification:permission},document:{getElementById:()=>button},
+   pushNoti:{requestPermission:native,scheduleWeekEvents:()=>aRuns++},
+   openSheet:html=>{aPanel=html;},closeSheet:()=>{aCloses++;aPanel='';},
+   toast:(message,error)=>aNotes.push([message,!!error]),
+  });
+  const allow=vm.runInNewContext(permissionAction+'\nallow',{
+   permission:initial,permissionLock:{current:false},Notification:permission,setPermission:value=>bChanges.push(value),setMessage(){},
+  });
+  const b=vm.runInNewContext(bOpen+'\n({title,show,allow})',{
+   d:{permission:initial,refresh:()=>bRuns++,allow},setOpen:value=>{bPanel=value;},setBusy(){},
+   setNotice:value=>{if(value)bNotes.push([value.message,!!value.error]);},
+  });
+  await a();b.show();
+  assert.equal(!!aPanel,bPanel,initial);
+  if(initial==='granted')assert.equal(aRuns,bRuns);
+  if(initial==='denied')assert.match(aPanel,new RegExp(b.title));
+  if(initial==='default'){
+   assert.match(aPanel,new RegExp(b.title));
+   await button.onclick();await b.allow();
+   assert.equal(aCloses,1);assert.equal(bPanel,false);
+   assert.equal(aRuns,outcome==='granted'?1:0);
+   assert.deepEqual(bChanges,outcome==='reject'?[]:[outcome]);
+  }
+  assert.deepEqual(aNotes,bNotes,`${initial}: ${outcome}`);
+ }
 });

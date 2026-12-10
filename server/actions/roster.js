@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {canManagePilot} from '../lib/pilot.js';
 import {isSystemOwner} from '../lib/system-owner.js';
 import {sensitiveActor} from '../lib/sensitive-actor.js';
+import {signAccessScope} from '../lib/auth.js';
 import { educationCandidates } from '../../shared/education-search.js';
 // 교사명단 · 관리자 명단
 import { invalidateDirectory } from '../lib/directory-cache.js';
@@ -189,6 +190,9 @@ export async function isAdmin(memberId) {
 
 export const isOwner = (memberId) => isSystemOwner(memberId) || normId(memberId) === OWNER_NID;
 
+export const activeEducationGrants = nid => run(db().from('education_delegations')
+  .select('scope_type, scope_id, permissions').eq('nid', nid).eq('revoked', false));
+
 /** 교육·전도 담당 관리자(또는 앱 관리자): 영상 승인, 명단 관리처럼 한 단계 높은 권한. */
 export async function isApprover(memberId) {
   if (isOwner(memberId)) return true;
@@ -204,6 +208,7 @@ export async function findCoaches(dept, region) {
 }
 
 const getRoster = async (body = {}) => {
+  if (body.countsOnly === true) return { counts: await rosterCounts(), tiers: TEACHER_TIERS };
   let rows = await loadRoster();
   // 기존 전체 조회 계약은 유지하고, 명시한 이수 검색만 번호 가림 전에 대조한다.
   if (body.indexOnly === true && Object.hasOwn(body, 'query')) rows = educationCandidates(rows, String(body.query || ''), String(body.dept || ''));
@@ -213,10 +218,24 @@ const getRoster = async (body = {}) => {
 async function checkAdmin(body) {
   const mid = str(body.memberId);
   if (!mid) return { isAdmin: false };
-  const { admin, teacher } = await memberInfo(mid);
+  const actor = currentActor();
+  const hasActorRoles = actor?.nid === normId(mid) && Array.isArray(actor.admins);
+  const { admin, teacher } = hasActorRoles
+    ? { admin: actor.admins[0], teacher: actor.teacher }
+    : await memberInfo(mid);
   const roster = teacher ? toRosterRow(teacher) : null;
-  const permissions = { canManagePilot: canManagePilot(mid), canViewBackupStatus: isSystemOwner(mid), canManageBackup: isOwner(mid), canManageRoster: await isApprover(mid), canExportTeachers: await isApprover(mid), canChangeTier: await isEvangelism(mid) };
-  return { isAdmin: await isAdmin(mid), name: admin?.name || teacher?.name || '', position: admin?.position || teacher?.position || '', dept: admin?.dept || teacher?.dept || '', roster, permissions };
+  const adminAccess = await isAdmin(mid);
+  const permissions = { canManagePilot: canManagePilot(mid, !!admin), canViewBackupStatus: isSystemOwner(mid), canManageBackup: isOwner(mid), canManageRoster: await isApprover(mid), canExportTeachers: await isApprover(mid), canChangeTier: await isEvangelism(mid) };
+  // 과정 위임 조회 장애로 로그인이나 다른 관리자 업무가 막히지 않게 이 탭만 숨긴다.
+  const grants = adminAccess && !isOwner(mid) ? await activeEducationGrants(normId(mid)).catch(() => null) : [];
+  permissions.canManageCourses = isOwner(mid) || !!grants?.some(grant => grant.scope_type === 'cohort' && grant.permissions?.length > 0);
+  const access = { isAdmin: adminAccess, name: admin?.name || teacher?.name || '', position: admin?.position || teacher?.position || '', dept: admin?.dept || teacher?.dept || '', roster, permissions };
+  if (!hasActorRoles || !grants) return access;
+
+  const roleScope = row => [row.dept, row.region, row.district, row.affiliation, row.position, row.note?.includes('센터') || false];
+  const adminScopes = actor.admins.map(row => JSON.stringify(roleScope(row))).sort();
+  const grantScopes = grants.map(row => JSON.stringify([row.scope_type, row.scope_id, [...(row.permissions || [])].sort()])).sort();
+  return { ...access, scopeRevision: signAccessScope([actor.nid, teacher ? roleScope(teacher) : null, adminScopes, grantScopes, permissions]) };
 }
 
 /** 상세에서 본 부서·지역·직책을 검토한다. 삭제된 교사를 오래된 화면에서 재생성하지 않는다. */

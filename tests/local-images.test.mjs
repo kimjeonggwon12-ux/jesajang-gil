@@ -8,7 +8,7 @@ import {imageFixture} from './helpers/image-fixture.mjs';
 const targetId='IMAGE-LOCAL',artifact=new URL('../../artifacts/images-20261112/',import.meta.url);
 let token,input,original;
 const hash=b=>createHash('sha256').update(b).digest('hex');
-const stats=()=>fetch('http://127.0.0.1:58433/__local_image_stats').then(r=>r.json());
+const stats=()=>fetch('http://127.0.0.1:58733/__local_image_stats').then(r=>r.json());
 before(async()=>{
   seed();sql(`truncate target_room_messages,target_room_members,target_room_invites,target_history,targets restart identity;
     insert into targets(target_id,creator_id,target_name,stage) values('${targetId}','${ids.member}','가짜 이미지검증','섭외');`);
@@ -29,16 +29,16 @@ test('권한 있는 사용자의 사진은 실제 API·DB·가짜 저장소를 �
   for(const side of [320,960]){
     const item=attachment.variants[side];assert.ok(item);assert.equal(item.mime,'image/webp');
     // 이 주소는 격리 저장소의 검사 도구다. 제품의 공개 다운로드 경로가 아니다.
-    const storedVariant=await fetch('http://127.0.0.1:58433/__local_image_fixture/private/'+item.key);assert.equal(storedVariant.status,200);
+    const storedVariant=await fetch('http://127.0.0.1:58733/__local_image_fixture/private/'+item.key);assert.equal(storedVariant.status,200);
     const bytes=Buffer.from(await storedVariant.arrayBuffer()),meta=await sharp(bytes).metadata();
     assert.equal(bytes.length,item.size);assert.equal(Math.max(meta.width,meta.height),side);assert.ok(bytes.length<input.length);
     const object=(await stats()).objects.find(o=>o.key==='private/'+item.key);assert.equal(object.sha256,hash(bytes));
-    assert.equal((await fetch('http://127.0.0.1:58433/__local_images/private/'+item.key)).status,404);
+    assert.equal((await fetch('http://127.0.0.1:58733/__local_images/private/'+item.key)).status,404);
     if(side===960){const preview=await download('preview');assert.equal(preview.status,200);assert.equal(hash(Buffer.from(await preview.arrayBuffer())),hash(bytes));}
     variants.push({side,bytes:bytes.length,width:meta.width,height:meta.height});
     await fs.writeFile(new URL(`sample-${side}.webp`,artifact),bytes);
   }
-  assert.equal((await fetch('http://127.0.0.1:58433/__local_images/private/'+attachment.object_key)).status,404);
+  assert.equal((await fetch('http://127.0.0.1:58733/__local_images/private/'+attachment.object_key)).status,404);
   await fs.writeFile(new URL('image-transfer.json',artifact),JSON.stringify({fakeData:true,authenticatedDownload:true,publicDownloadDenied:true,originalBytes:input.length,originalSha256:hash(input),storedOriginalSha256:hash(originalBytes),variants},null,2));
 });
 test('초대되지 않은 계정은 사진 저장 전에 거절되고 원본 저장 범위가 넓어지지 않는다',async()=>{

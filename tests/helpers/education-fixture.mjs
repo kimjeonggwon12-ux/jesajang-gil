@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {seed,sql,ids} from './local-db.mjs';
 // 제품의 기존 앱 관리자 판정을 검증하되 인물 정보·실제 PIN은 사용하지 않는다.
-export const OWNER=readFileSync(new URL('../../server/actions/roster.js',import.meta.url),'utf8').match(/const OWNER_NID = '([0-9]+)'/)[1];
+export const OWNER='9900000000990';
 export const A='CH990001', B='CH990002', MA='MT990001', MB='MT990002', FREE='MT990003', SERIES='RS990001';
 export function seedEducation() {
   seed();

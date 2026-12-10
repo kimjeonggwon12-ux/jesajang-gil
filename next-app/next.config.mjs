@@ -6,7 +6,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = {
   poweredByHeader: false,
   outputFileTracingRoot: root,
-  outputFileTracingIncludes: {'/api': ['../server/assets/**/*'], '/api/tg': ['../server/assets/**/*'], '/api/pilot-page':['../*.html']},
+  outputFileTracingIncludes: {'/api': ['../server/assets/**/*'], '/api/tg': ['../server/assets/**/*']},
   serverExternalPackages: ['sharp', '@resvg/resvg-js'],
   webpack(config, {isServer}) {
     // 공유 server/와 Next에 각각 설치된 sharp의 경로 차이 때문에 기본 외부화가

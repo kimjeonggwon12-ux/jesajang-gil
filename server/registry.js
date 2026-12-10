@@ -3,7 +3,6 @@ import directory from './actions/directory.js';
 import pilot from './lib/pilot.js';
 import deliveryReview from './actions/delivery-review.js';
 import roster from './actions/roster.js';
-import centerPolicy from './lib/center-policy.js';
 import rosterAdmin from './actions/roster-admin.js';
 import rosterImport from './actions/roster-import.js';
 import backup from './actions/backup.js';
@@ -20,6 +19,7 @@ import calendar from './actions/calendar.js';
 import connect from './actions/connect.js';
 import videos from './actions/videos.js';
 import lectures from './actions/lectures.js';
+import gospel from './actions/gospel.js';
 import visits from './actions/visits.js';
 import transcripts from './actions/transcripts.js';
 import attendance from './actions/attendance.js';
@@ -29,7 +29,6 @@ import cohorts from './actions/cohorts.js';
 import cohortBot from './actions/cohort-bot.js';
 import cohortSchedule from './actions/cohort-schedule.js';
 import pins from './actions/pins.js';
-import centerSend from './actions/center-send.js';
 import newMarks from './actions/new-marks.js';
 import homeNotices from './actions/home-notices.js';
 import targetRoom from './actions/target-room.js';
@@ -39,11 +38,14 @@ import eduAtt from './lib/edu-attendance.js';
 import eduReports from './actions/edu-reports.js';
 import eduRosterAdmin from './actions/edu-roster-admin.js';
 import eduExcused from './actions/edu-excused.js';
+import eduMgmt from './actions/edu-mgmt.js';
+import dailyBread from './lib/daily-bread.js';   // 11/19 내일의양식 방 글 관리(11/30 되살림)
+import eduExcusedSelf from './actions/edu-excused-self.js';   // 11/16 공무 본인 신고   // 2026-11-16 교육 관리(화전단·목사교) — 기본 꺼짐 EDU_MGMT_ENABLED
 
 export const actions = {
   ...pilot,
+  ...dailyBread,
   ...roster,
-  ...centerPolicy,
   ...directory,
   ...rosterAdmin,
   ...rosterImport,
@@ -61,6 +63,7 @@ export const actions = {
   ...connect,
   ...videos,
   ...lectures,
+  ...gospel,
   ...visits,
   ...transcripts,
   ...attendance,
@@ -70,7 +73,6 @@ export const actions = {
   ...cohortBot,
   ...cohortSchedule,
   ...pins,
-  ...centerSend,
   ...newMarks,
   ...homeNotices,
   ...targetRoom,
@@ -80,13 +82,15 @@ export const actions = {
   ...eduReports,
   ...eduRosterAdmin,
   ...eduExcused,
+  ...eduMgmt,
+  ...eduExcusedSelf,
   ...deliveryReview,
 };
 
 // 11/4 개인정보: AI(제미나이)를 부르는 기능은 요청한 교사의 섭외자 이름을 '섭외자A·B…'로 가려서 보낸다(lib/gemini.js withPrivacy).
 import { withPrivacy } from './lib/gemini.js';
 const AI_ACTIONS = ['generateContent', 'getActivityFeedback', 'analyzeDistrictData', 'aiCoach',
-  'planCohortLead', 'writeCaseDraft', 'targetInfoFeedback', 'targetMasterFeedback'];
+  'planCohortLead', 'writeCaseDraft', 'targetInfoFeedback', 'targetMasterFeedback', 'targetConceptFeedback', 'targetMovingFeedback'];
 for (const name of AI_ACTIONS) {
   const fn = actions[name];
   if (fn) actions[name] = (body) => withPrivacy(body || {}, () => fn(body));

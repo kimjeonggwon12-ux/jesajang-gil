@@ -87,7 +87,7 @@ test('서버가 신원을 고정하고 비로그인·손님·다른 사람 상�
   for(const role of ['anon','authenticated']){
     assert.equal(sql(`select has_function_privilege('${role}','public.my_activity_page(text,text,text,integer,integer,bigint)','execute')`),'f');
     assert.equal(sql(`select has_table_privilege('${role}','public.activity_list_index','select')`),'f');
-    const r=await fetch('http://127.0.0.1:58432/rpc/my_activity_page',{method:'POST',headers:{authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify({p_nid:ids.member})});assert.ok(r.status>=400);
+    const r=await fetch('http://127.0.0.1:58732/rpc/my_activity_page',{method:'POST',headers:{authorization:'Bearer '+jwt(role),'content-type':'application/json'},body:JSON.stringify({p_nid:ids.member})});assert.ok(r.status>=400);
   }
 });
 test('잘못된 페이지는 거부하고 마지막 페이지 초과는 마지막으로 보정한다',async()=>{

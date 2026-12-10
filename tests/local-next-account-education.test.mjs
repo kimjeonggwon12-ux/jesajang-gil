@@ -1,7 +1,7 @@
 import {beforeEach,test} from 'node:test';
 import assert from 'node:assert/strict';
 import {seed,sql,ids,PIN} from './helpers/local-db.mjs';
-const next='http://127.0.0.1:58434',old='http://127.0.0.1:58433';
+const next='http://127.0.0.1:58734',old='http://127.0.0.1:58733';
 async function api(action,body={},token,base=next){const r=await fetch(base+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return {status:r.status,body:await r.json()};}
 const login=async(id,name,dept='청년회',pin=PIN)=>(await api('verifyLogin',{memberId:id,name,dept,pin})).body.token;
 let member,education,evangel;

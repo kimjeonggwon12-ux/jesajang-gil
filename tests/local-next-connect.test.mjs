@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {seedConnect,connectChat} from './helpers/connect-fixture.mjs';
 import {ids,PIN,sql,quote} from './helpers/local-db.mjs';
-const next='http://127.0.0.1:58434',legacy='http://127.0.0.1:58433';
+const next='http://127.0.0.1:58734',legacy='http://127.0.0.1:58733';
 async function api(action,body={},token,base=next){const r=await fetch(base+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return{status:r.status,body:await r.json()};}
 async function ok(action,body,token){const r=await api(action,body,token);assert.equal(r.status,200,action);assert.equal(r.body.error,undefined,action+': '+r.body.error);return r.body;}
 let member,admin,other,coach;
@@ -22,7 +22,7 @@ test('공개 이름·전화번호가 같아도 다른 계정 명함을 병합하
  assert.equal((await api('saveConnectCard',{memberId:ids.other,data:source},member)).status,403);await ok('saveConnectCard',{data:source},member);
 });
 test('도움 글의 본인 마감·영구 삭제와 관리자 마감만 허용하며 잘못된 수정은 새 글을 만들지 않는다',async()=>{
- const rows=(await ok('getHelpPosts',{includeClosed:'owner'},member)).rows;assert.equal(rows.length,2);assert.equal(rows.find(h=>h.helpId==='CONNECT-MY').canDelete,true);assert.equal(rows.find(h=>h.helpId==='CONNECT-OTHER').canDelete,false);assert.equal((await ok('getHelpPosts',{includeClosed:true},member)).rows.length,3);
+ const rows=(await ok('getHelpPosts',{includeClosed:'owner'},member)).rows;assert.equal(rows.length,2);assert.equal(rows.find(h=>h.helpId==='CONNECT-MY').canDelete,true);assert.equal(rows.find(h=>h.helpId==='CONNECT-OTHER').canDelete,false);assert.deepEqual((await ok('getHelpPosts',{includeClosed:true},member)).rows,rows);
  const data={type:'교사 · 상담1',dept:'청',startDate:'2026-01-01',endDate:'2099-12-31',oneLiner:'가짜 새 도움 글',target:'상황',need:'도움'};assert.ok((await api('saveHelpPost',{data:{...data,helpId:'CONNECT-OTHER'}},member)).body.error);assert.equal(sql('select count(*) from help_posts'),'3');const saved=await ok('saveHelpPost',{data},member);assert.ok(saved.helpId);
  assert.ok((await api('closeHelpPost',{helpId:saved.helpId},other)).body.error);assert.ok((await api('deleteHelpPost',{helpId:saved.helpId},admin)).body.error);await ok('closeHelpPost',{helpId:saved.helpId},admin);assert.equal(sql(`select status from help_posts where help_id=${quote(saved.helpId)}`),'마감');await ok('deleteHelpPost',{helpId:saved.helpId},member);assert.equal(sql('select count(*) from help_posts'),'3');
 });

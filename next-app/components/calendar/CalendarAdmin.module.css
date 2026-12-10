@@ -1,0 +1,123 @@
+.loadWarning {white-space:pre-line; border:1px solid #f1c7c1; background:#fff2f0; color:#9e342a; padding:12px; border-radius:10px; font-size:.9rem; line-height:1.5; margin:16px 0}
+.loadWarning > button {min-height:44px; border:0; background:transparent; color:inherit; text-decoration:underline; padding:6px}
+
+.tabs {
+  display: flex;
+  gap: 0.375rem;
+  overflow-x: auto;
+  margin-bottom: 0.875rem;
+}
+
+.tabs button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: var(--color-text-sub);
+  border: 1px solid var(--color-border);
+  background: #fff;
+}
+
+.tabs button[aria-pressed="true"] {
+  color: white;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+:global(.classic-ui) .management .eventHeading {margin:0 0 8px;font-size:16px;font-weight:700;line-height:24px}
+.newEvent {height:40px;min-height:48px;padding:0 16px;border:0;border-radius:10px;background:var(--color-primary);color:white;font-weight:700}
+.event {display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--color-border);border-radius:10px;margin-bottom:8px}
+.eventType {flex-shrink:0;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;color:white;background:#e8590c}
+.eventType[data-opening=true] {background:#2d9b6f}
+.eventText {min-width:0;flex:1;overflow-wrap:anywhere}
+.event .eventTitle {display:block;min-height:0;border:0;background:transparent;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.eventText small {display:block;color:var(--color-text-sub);font-size:12px;line-height:16px}
+.event .smallButton {height:32px;min-height:32px;padding:0 10px}
+
+.department {
+  margin-top: 1rem;
+}
+
+.department h3 small {
+  color: var(--color-text-sub);
+}
+
+:global(.classic-ui) .departmentStatus {border-radius:16px;padding:16px}
+.departmentStatus > .tabs {margin:0 0 14px;gap:8px}
+.departmentStatus > .tabs button {flex:1;height:38px;min-height:38px;padding:0 3px;border:1.5px solid var(--color-border);border-radius:10px;font-size:13px;font-weight:700}
+:global(.classic-ui) .departmentStatus h2 {margin:0 0 8px;font-size:16px;line-height:24px;font-weight:700}
+:global(.classic-ui) .departmentStatus :global(.data-table) {border:0;border-radius:0;overflow:visible;font-size:13px}
+:global(.classic-ui) .departmentStatus :global(.data-table) th,
+:global(.classic-ui) .departmentStatus :global(.data-table) td {padding:7px 6px;border-bottom:1px solid var(--color-border);white-space:nowrap}
+:global(.classic-ui) .departmentStatus :global(.data-table) thead {background:white;color:var(--color-text-sub);font-size:12px}
+:global(.classic-ui) .departmentStatus[data-view=summary] :global(.data-table) tbody td:last-child,
+:global(.classic-ui) .departmentStatus[data-view=summary] :global(.data-table) tfoot td:last-child {color:var(--color-primary);font-weight:800}
+:global(.classic-ui) .departmentStatus[data-view=list] :global(.data-table) td {text-align:left}
+:global(.classic-ui) .departmentStatus[data-view=list] :global(.data-table) td:first-child {color:var(--color-primary);font-weight:700}
+:global(.classic-ui) .departmentStatus :global(.data-table) td:first-child {text-align:left}
+.departmentStatus .department {margin:0 0 16px}
+.departmentStatus .department h3 {margin:0 0 6px;font-size:15px;font-weight:800}
+.departmentStatus .department h3 small {font-size:13px;font-weight:600}
+.departmentStatus .event {align-items:flex-start}
+.departmentStatus > :global(.table-wrap) {border:0;border-radius:0}
+.departmentStatus .eventText small {font-size:12px;line-height:1.7}
+.exportSheet > p {margin:0}
+.exportSheet input {display:block;margin:12px 0;width:100%;height:48px}
+.exportSheet button {width:100%}
+
+:global(.classic-ui) .editor {border:1px solid #ededed;box-shadow:none}
+:global(.classic-ui) .editor h2 {margin:0 0 8px;font-size:16px;line-height:24px;font-weight:700}
+.editor label,.editorContact>span {display:block;margin:10px 0 4px;font-size:12px;font-weight:700;color:var(--color-text-sub)}
+.editor label input,.editor label select,.editor label textarea,.editorContact input {display:block;width:100%;min-height:40px;height:40px;margin:4px 0 0;border:1px solid var(--color-border);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:14px;font-weight:400;color:var(--color-text);background:white}
+.editor label textarea {height:56px;min-height:56px}
+.editorRow {display:flex;gap:8px}
+.editorRow>label,.editorRow>input {flex:1;min-width:0}
+.editorContact .editorRow>input:last-child {flex:1.4}
+.editorContact input {margin-top:0}
+.editor .highlight {display:flex;align-items:center;gap:8px;margin:14px 0 10px;padding:10px 12px;border:1.5px solid #FBD5D5;border-radius:12px;background:#FFF5F5;color:#B42318;font-size:14px}
+.editor .highlight input {width:18px;height:18px;min-height:0;margin:0;padding:0}
+.editor .highlight :global(.cal-hl-dot) {margin:0}
+.editor .highlight small {font-size:12px;font-weight:400;color:#6B7280}
+.editorPlan label textarea {height:52px;min-height:52px}
+.editorPlan :global(.cal-w) {display:inline-block;margin-right:6px;padding:0 7px;border-radius:6px;background:#00AE82;color:#fff;font-size:11.5px;font-style:normal;font-weight:900;line-height:19px;vertical-align:1px}
+.editorActions {display:flex;gap:8px;margin-top:12px}
+.editorActions button {min-height:48px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:700}
+
+.signupCard {position:relative}
+.cardLink::after {content:""; position:absolute; inset:0; border-radius:inherit}
+.signupLinks {position:relative}
+.management {margin:0 auto; max-width:1200px; min-width:0}
+:global(.classic-ui .classic-admin-content):has(.management) {padding:0; background:white}
+@media(min-width:1024px){:global(.classic-ui .classic-admin-content):has(.management) {padding-inline:2px}}
+.management > .tabs {gap:8px; margin:10px 12px}
+.management > .tabs button {flex:1; min-width:0; height:38px; min-height:38px; padding:0 3px; white-space:normal; line-height:1.2; border-radius:10px; border:1.5px solid var(--color-border); font-size:13px; font-weight:700}
+.report {min-width:0}
+.reportCard {background:#fff; border-radius:16px; box-shadow:var(--shadow-card); padding:16px; margin:0 0 14px; min-width:0}
+.reportCard:has(.eventHeading, .newEvent) {border:1px solid var(--color-border)}
+.reportCard > label {display:block; font-size:12px; font-weight:700; margin:10px 0 4px; color:var(--color-text-sub)}
+:global(.classic-ui) .reportCard > select {width:100%; height:40px; min-height:40px; border:1px solid var(--color-border); border-radius:8px; padding:6px 10px; font:inherit; font-size:14px; background:white}
+.reportHeading {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px}
+.reportHeading h2 {margin:0; font-size:16px; font-weight:700; line-height:1.5}
+.reportGroup + .reportGroup {margin-top:12px}
+.reportGroup h3 {margin:0 0 4px; font-size:12px; font-weight:400; color:var(--color-text-sub)}
+.statGrid {margin:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px}
+.statGrid[data-group=byApplicantRole] {grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:639px){.statGrid[data-group=byStage] {grid-template-columns:repeat(3,minmax(0,1fr))}}
+.stat {display:flex; flex-direction:column; align-items:center; padding:12px 3px; border-radius:12px; background:white; box-shadow:var(--shadow-card)}
+.stat dt {min-height:24px; padding-top:2px; font-size:11px; color:var(--color-text-sub)}
+.stat dd {order:-1; margin:0; font-size:20px; line-height:1.5; font-weight:700; color:var(--color-primary)}
+.staffTotals {max-width:260px; display:flex; gap:5px; font-size:12px}
+.reportTable {overflow-x:auto; max-width:100%}
+.reportTable table {width:100%; border-collapse:collapse; font-size:13px}
+.reportTable th, .reportTable td {padding:7px 6px; text-align:left; border-bottom:1px solid var(--color-border); white-space:nowrap}
+.reportTable th {font-size:12px; color:var(--color-text-sub)}
+.smallButton {padding:4px 10px; min-height:32px; border:1.5px solid var(--color-primary); border-radius:10px; background:white; color:var(--color-primary); font-size:12px; font-weight:700}
+:global(.classic-ui dialog.modal.classic-modal-sheet[open]):has(> .detail) {position:fixed; inset:auto 0 0; margin:0 auto; width:100%; max-width:560px; box-sizing:border-box; max-height:calc(92dvh - 66px); padding:14px 16px calc(94px + env(safe-area-inset-bottom,0px)); border:0; border-radius:20px 20px 0 0; overflow-y:auto}
+@media(max-width:1023px){:global(.classic-ui:has(dialog[open])) .sheetMenu :global(#bottomTabBar) {visibility:visible}}
+
+:global(dialog):has(> .detail) :global(.classic-event-signup .classic-signed-guests > p) {margin:0}
+:global(dialog):has(> .detail) :global(.classic-event-signup .cal-guest button) {min-height:24px; padding:0 3px}
+:global(dialog):has(> .detail) :global(.classic-signup-options > fieldset) {padding-top:14px}
+:global(dialog):has(> .detail) :global(.classic-signup-options > fieldset > legend) {float:left; width:100%; margin:0 0 6px}
+:global(dialog):has(> .detail) :global(.classic-signup-options > fieldset > .cal-seg) {clear:both}
+:global(dialog):has(> .detail) :global(.classic-signup-options > label.cal-lbl) {display:block; margin:14px 0 0}
+:global(dialog):has(> .detail) :global(.classic-signup-options > div.cal-lbl) {display:block;margin:14px 0 6px;padding:0}
+.guideNew {display:inline-block; margin-left:5px; padding:1px 5px; border-radius:6px; background:#ef4444; color:#fff; font-size:10px; font-weight:900; line-height:1.4; vertical-align:2px; letter-spacing:.2px}

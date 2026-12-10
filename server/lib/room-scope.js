@@ -14,12 +14,14 @@ export async function roomScopes(memberId){
  ]);
  return [teacher,...admins].filter(Boolean).flatMap(row=>{
   const dept=str(row.dept),region=str(row.region),position=str(row.position).replace(/\s/g,'');
+  // 12/1(사용자·최종 책임자 결정): 교관급 이상(부서 보직·지역 보직)은 모든 부서·모든 지역 상담 이상 섭외자를 본다
+  if(DEPT_ROLES.includes(position)||REGION_ROLES.includes(position))return [{all:true,dept,region}];
   if(!dept)return [];
   if(DEPT_ROLES.includes(position))return [{dept,region:''}];
   return region&&REGION_ROLES.includes(position)?[{dept,region}]:[];
  });
 }
-export const roomScopeCovers=(scopes,teacher)=>scopes.some(s=>s.systemOwner)||!!teacher&&scopes.some(s=>s.dept===teacher.dept&&(!s.region||s.region===teacher.region));
+export const roomScopeCovers=(scopes,teacher)=>scopes.some(s=>s.systemOwner||s.all)||!!teacher&&scopes.some(s=>s.dept===teacher.dept&&(!s.region||s.region===teacher.region));
 export async function roomTeachers(targets){
  const nids=[...new Set(targets.map(t=>t.creator_nid).filter(Boolean))],out=new Map();
  for(let i=0;i<nids.length;i+=150){

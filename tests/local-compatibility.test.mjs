@@ -7,7 +7,7 @@ const out=new URL('../../artifacts/cross-check-compat-20261114/',import.meta.url
 const ids={owner:'9908000000001',chair:'9908000000002',other:'9908000000003',edu:'9908000000004',fresh:'9908000000005'};
 const names={owner:'가짜전환교사',chair:'가짜전환회장',other:'가짜전환타부서',edu:'가짜전환교육',fresh:'가짜전환미등록'};
 const q=x=>"'"+String(x).replaceAll("'","''")+"'",hash=x=>createHash('sha256').update(x).digest('hex');
-function sql(text,which='after'){assert.ok(['before','after'].includes(which));return execFileSync('/opt/homebrew/bin/psql',['-h','/tmp/jesajang-auth-pg-socket','-p','58431','-U','postgres','-d','jesajang_compat_'+which+'_20261114','-qAt','-v','ON_ERROR_STOP=1'],{input:text,encoding:'utf8',maxBuffer:16*1024*1024,stdio:['pipe','pipe','pipe']}).trim();}
+function sql(text,which='after'){assert.ok(['before','after'].includes(which));return execFileSync('/opt/homebrew/bin/psql',['-h','127.0.0.1','-p','58731','-U','postgres','-d','jesajang_compat_'+which+'_20261114','-qAt','-v','ON_ERROR_STOP=1'],{input:text,encoding:'utf8',maxBuffer:16*1024*1024,stdio:['pipe','pipe','pipe']}).trim();}
 const save=(name,value)=>writeFileSync(new URL(name,out),JSON.stringify(value,null,2)+'\n');
 const workers=[],tokens={},readReference=[],facts={};let serial=0;
 async function worker(mode){

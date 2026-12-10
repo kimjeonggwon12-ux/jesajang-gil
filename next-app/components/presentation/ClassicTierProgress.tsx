@@ -4,10 +4,48 @@ import {Modal} from '../Ui';
 import type {TierStatus} from '../../lib/contracts';
 import {localDate} from '../../lib/activities';
 import GrowthGuide from '../home/GrowthGuide';
+
+const TIER_START_KEY='ts_tier_start_1105';
+
+export function useClassicTierIntro(enabled=true){
+ const [pending,setPending]=useState(false);
+ useEffect(()=>{
+  if(!enabled)return;
+  try{setPending(localStorage.getItem(TIER_START_KEY)!=='1');}catch{}
+  const onStorage=(event:StorageEvent)=>{
+   if(event.key===TIER_START_KEY&&event.newValue==='1')setPending(false);
+  };
+  window.addEventListener('storage',onStorage);
+  return ()=>window.removeEventListener('storage',onStorage);
+ },[enabled]);
+ function dismiss(){setPending(false);}
+ function confirm(){
+  try{localStorage.setItem(TIER_START_KEY,'1');}catch{}
+  dismiss();
+ }
+ return {pending:enabled&&pending,confirm,dismiss};
+}
+
+export function ClassicTierIntro({tier,onConfirm,onDismiss}:{tier:TierStatus;onConfirm:()=>void;onDismiss:()=>void}){
+ return <Modal title="교사 등급제 시작" variant="tier" onClose={onDismiss}>
+  <div className="classic-tier-intro">
+   <div className="classic-tier-intro-label">📢 교사 등급제 시작</div>
+   <h2>{localDate()<'2026-11-05'?'내일(11월 5일)부터':'11월 5일부터'}<br/>휴·활·정·우 등급이 시작돼요</h2>
+   <p>✅ 한 달에 <b>내 활동 기록 4건</b> 이상 → <b>활동교사</b><br/>
+    ⚪ 4건 미만이면 다음 달 <b>휴교사</b><br/>
+    🌱 휴교사도 그 달 <b>4건</b>을 채우면 바로 활동교사<br/>
+    🏅 정교사·우수교사는 1년 센터 인도로 심사
+    {tier.otherPending?<><br/>🙋 <b>11월 5일부터 교육 출석 2번</b>이면 바로 활동교사</>:null}
+   </p>
+   <div className="classic-tier-intro-current">지금 내 등급 : <b>{tier.tier}</b><br/><small>10월 교사활동현황 기준 · 11월 기록은 5일부터 세어요</small></div>
+   <button type="button" onClick={onConfirm}>확인 — 시작하기</button>
+  </div>
+ </Modal>;
+}
+
 export default function ClassicTierProgress({tier}:{tier:TierStatus}){
- const [intro,setIntro]=useState(false);useEffect(()=>{try{setIntro(localStorage.getItem('ts_tier_start_1105')!=='1');}catch{}},[]);
- function accept(){try{localStorage.setItem('ts_tier_start_1105','1');}catch{}setIntro(false);}
- if(intro&&tier.tier)return <Modal title="교사 등급제 시작" variant="tier" onClose={accept}><div className="classic-tier-intro"><div className="classic-tier-intro-label">📢 교사 등급제 시작</div><h2>{localDate()<'2026-11-05'?'내일(11월 5일)부터':'11월 5일부터'}<br/>휴·활·정·우 등급이 시작돼요</h2><p>✅ 한 달에 <b>내 활동 기록 4건</b> 이상 → <b>활동교사</b><br/>⚪ 4건 미만이면 다음 달 <b>휴교사</b><br/>🌱 휴교사도 그 달 <b>4건</b>을 채우면 바로 활동교사<br/>🏅 정교사·우수교사는 1년 센터 인도로 심사{tier.otherPending?<><br/>🙋 <b>11월 5일부터 교육 출석 2번</b>이면 바로 활동교사</>:null}</p><div className="classic-tier-intro-current">지금 내 등급 : <b>{tier.tier}</b><br/><small>10월 교사활동현황 기준 · 11월 기록은 5일부터 세어요</small></div><button onClick={accept}>확인 — 시작하기</button></div></Modal>;
+ const intro=useClassicTierIntro();
+ if(intro.pending&&tier.tier)return <ClassicTierIntro tier={tier} onConfirm={intro.confirm} onDismiss={intro.dismiss}/>;
  const goal=tier.activeGoal||4,n=Math.min(tier.recentRecords||0,goal),left=goal-n,before=!!tier.monthStart&&localDate()<tier.monthStart;
  if(!['휴교사','활동교사'].includes(tier.tier)&&!tier.otherPending)return null;
  const other=tier.otherPending&&!before,gaugeGoal=other?tier.otherGoal||2:goal,gaugeCount=other?Math.min(tier.otherAttend||0,gaugeGoal):n;

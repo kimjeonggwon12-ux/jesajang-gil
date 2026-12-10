@@ -1,7 +1,7 @@
 export const ORG_DEPTS=['교역자','자문회','장년회','부녀회','청년회','기타'];
 export type Suggestion={suggestedTier:string;reason:string;approvalCount?:number;approvers?:string[]};
 export type MonthStats=Partial<Record<'edu'|'counsel'|'gospel'|'family'|'companion'|'task'|'lead'|'teach'|'serve',number>>&{month?:string;tierRaw?:string};
-export type Teacher={memberId:string;name:string;dept:string;region:string;affiliation:string;position:string;tier:string;note:string;tierChangedAt:string;
+export type Teacher={_rep?:boolean;memberId:string;name:string;dept:string;region:string;affiliation:string;position:string;tier:string;note:string;tierChangedAt:string;
  regLeads:number|null;unregLeads:number|null;counsel:number;gospelRoom:number;companion:number;activeState:string;monthStats?:MonthStats|null;affilSel?:string;genderSel?:string;
  monthlyCount:number;leads1y:number;actTotal:number;actTypes:Record<string,number>;lastActivityDate:string;conditionText:string;suggestion:Suggestion|null;
  apply:{roles:string[];scheduleType:string;from:string;to:string;days:string[];times:string[];hours:string}|null;
@@ -14,4 +14,4 @@ export function tierChanges(rows:Teacher[],tier:string,suggested:boolean){
  return rows.flatMap(row=>{const newTier=suggested?row.suggestion?.suggestedTier:tier;return newTier&&newTier!==row.tier?[{memberId:row.memberId,newTier,prevTier:row.tier,reason:suggested?row.suggestion?.reason||'':'최근 1년 센터 등록·활동 실적 기준 일괄 승인'}]:[];});
 }
 export function selectionAfterChange(selected:Map<string,Teacher>,changed:{memberId:string}[]){const next=new Map(selected);for(const row of changed)next.delete(row.memberId);return next;}
-export function scheduleText(value:Teacher['apply']){if(!value)return '없음';return [value.roles?.join('·'),value.scheduleType==='직접'?[value.from,value.to].filter(Boolean).join(' ~ '):value.scheduleType,value.days?.join('·'),value.times?.join('·'),value.hours].filter(Boolean).join(' · ');}
+export function scheduleText(value:Teacher['apply']){if(!value)return '없음';const schedule=value.scheduleType==='언제나'?'언제나 가능':value.scheduleType==='상의'?'상의 후 결정':[value.from&&value.to?value.from.slice(5).replace('-','/')+'~'+value.to.slice(5).replace('-','/'):'',(value.days||[]).join(''),(value.times||[]).join('·'),value.hours].filter(Boolean).join(' · ');return (value.roles||[]).join('·')+(schedule?' ('+schedule+')':'');}

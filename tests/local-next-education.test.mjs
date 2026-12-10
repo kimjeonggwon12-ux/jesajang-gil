@@ -2,7 +2,7 @@ import {beforeEach,test} from 'node:test';
 import assert from 'node:assert/strict';
 import {seedCohortUi,OWNER,A,B,MA,MB,FREE,today,day} from './helpers/cohort-ui-fixture.mjs';
 import {ids,PIN,sql} from './helpers/local-db.mjs';
-const next='http://127.0.0.1:58434',legacy='http://127.0.0.1:58433';
+const next='http://127.0.0.1:58734',legacy='http://127.0.0.1:58733';
 async function api(action,body={},token,base=next){const r=await fetch(base+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return {status:r.status,body:await r.json()};}
 async function ok(action,body={},token){const r=await api(action,body,token);assert.equal(r.status,200,action);assert.ok(!r.body.error,action+': '+r.body.error);return r.body;}
 async function denied(action,body,token){const r=await api(action,body,token);assert.ok(r.status>=400||r.body.error,action+' should deny');return r;}

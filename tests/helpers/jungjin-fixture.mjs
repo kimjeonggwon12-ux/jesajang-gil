@@ -5,6 +5,12 @@ export {ER,today};
 export function seedJungjin(){
  seedEduReport();sql(`update attend_series set roster_key='목요사명자' where series_id='${ER.series}';
  update edu_roster set roster_key='목요사명자';update edu_roster_policy set roster_key='목요사명자';
+ insert into edu_roster_policy(roster_key,excluded_nids,excluded_names,source_note)
+ values('교역자 출석 보고','{9900000000303}','{}','가짜 교역자 제외 기준');
+ insert into teachers(member_id,name,dept,region,position,sort_order) values
+ ('9900000000301','가짜교회교역자','교역자','교회','지파장',20),
+ ('9900000000302','가짜지역교역자','교역자','김제','담당',21),
+ ('9900000000303','가짜정책제외교역자','교역자','교회','담당',22);
  update edu_roster set affiliation='가짜기획부',district='01' where member_id='9900000000106';
  insert into edu_roster(roster_key,member_id,name,dept,affiliation,district,position,sort_order) values
  ('목요사명자','9900000000201','가짜참석','24부서','가짜행서부','02','담당',10),

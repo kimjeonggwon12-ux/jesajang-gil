@@ -4,8 +4,9 @@ import {readFileSync} from 'node:fs';
 export const ids={member:'9900000000001',admin:'9900000000002',evangel:'9900000000003',coach:'9900000000004',other:'9900000000005',fresh:'9900000000006',missing:'9900000000007'};
 export const PIN='582946';
 export function sql(text) {
+ const marker=execFileSync('/opt/homebrew/bin/psql',['-h','127.0.0.1','-p','58731','-U','postgres','-d','teacher_synth_parity_20261209','-At','-c','select value from audit_guard.marker'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();if(marker!=='full-parity-20261209-synthetic-only')throw Error('Synthetic DB marker mismatch');
   // 대상 변경 옵션을 받지 않는다. 별도 클러스터의 지정 DB만 허용한다.
-  try {return execFileSync('/opt/homebrew/bin/psql',['-h','/tmp/jesajang-auth-pg-socket','-p','58431','-U','postgres','-d','jesajang_auth_local','-v','ON_ERROR_STOP=1','-At'],{input:text,encoding:'utf8',stdio:['pipe','pipe','pipe'],maxBuffer:32*1024*1024}).trim();}
+  try {return execFileSync('/opt/homebrew/bin/psql',['-h','127.0.0.1','-p','58731','-U','postgres','-d','teacher_synth_parity_20261209','-v','ON_ERROR_STOP=1','-At'],{input:text,encoding:'utf8',stdio:['pipe','pipe','pipe'],maxBuffer:32*1024*1024}).trim();}
   catch(error) {throw new Error('격리 검증 SQL 실패 ('+(error.code||'SQL')+') — 입력과 응답 원문은 출력하지 않습니다.');}
 }
 export const quote=v=>"'"+String(v).replaceAll("'","''")+"'";
@@ -18,7 +19,7 @@ export function seed() {
     `insert into public.teacher_profiles(member_id,phone) values('${ids.member}','010-0000-0001'),('${ids.fresh}','010-0000-0006'); commit;`);
 }
 // 두 고정 로컬 주소만 선택할 수 있다. DB 연결 대상과 실자료 환경은 바꿀 수 없다.
-export const apiBase=process.env.LOCAL_API_TARGET==='next'?'http://127.0.0.1:58434':'http://127.0.0.1:58433';
+export const apiBase=process.env.LOCAL_API_TARGET==='next'?'http://127.0.0.1:58734':'http://127.0.0.1:58733';
 export async function api(action,data={},token) {
   const r=await fetch(apiBase+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...data,...(token?{_tk:token}:{})})});
   return {status:r.status,body:await r.json()};
@@ -31,7 +32,7 @@ export async function issue(targetId=ids.member,extra={}) {
 }
 export const recover=(code,extra={})=>api('recoverPin',{memberId:ids.member,name:'테스트교사',dept:'청년회',pin:'693857',code,...extra});
 export function jwt(role) {
-  const r=JSON.parse(readFileSync(new URL('../../../.local-auth-20261111/runtime.json',import.meta.url),'utf8'));
+  const r=JSON.parse(readFileSync(new URL('../../../private/runtime.json',import.meta.url),'utf8'));
   const b=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url')+'.'+Buffer.from(JSON.stringify({role,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url');
   return b+'.'+createHmac('sha256',r.jwtSecret).update(b).digest('base64url');
 }

@@ -1,21 +1,113 @@
 'use client';
 import {useRef,useState,type FormEvent} from 'react';
 import {useMember} from '../MemberArea';
-import {ErrorNote,Loading} from '../Ui';
-import {useQuery} from '../../lib/use-query';
-import {CAL_DEPTS,CAL_STAGES,type Signups} from '../../lib/calendar';
-export default function EventSignups({eventId,busy,onBusy,onChanged,initialMode='staff'}:{initialMode?:'staff'|'attendees';eventId:string;busy:boolean;onBusy:(v:boolean)=>void;onChanged:()=>void}){
-  const query=useQuery<Signups>('getMyEventSignups',{eventId});
-  return <><ErrorNote message={query.error} retry={query.reload}/>{query.loading?<Loading/>:query.data?<SignupForms initialMode={initialMode} key={JSON.stringify(query.data)} data={query.data} eventId={eventId} busy={busy} onBusy={onBusy} onChanged={()=>{query.reload();onChanged();}}/>:null}</>;
+import {ErrorNote} from '../Ui';
+import {CAL_DEPTS,CAL_STAGES,eventRange,type CalendarEvent,type Signups} from '../../lib/calendar';
+
+const savedMessage={
+ applyEventStaff:'신청했어요!',applyEventAttendee:'섭외자를 등록했어요!',
+ cancelEventStaff:'취소했어요.',deleteEventAttendee:'삭제했어요.',
+} as const;
+type SignupAction=keyof typeof savedMessage;
+const roles=[['인','인도자'],['교','교사'],['섬','섬김이'],['협','협력교사']];
+const attendeeRequired=[
+ ['applicantDept','신청자 부서를 선택해주세요.'],
+ ['applicantRole','신청자 역할을 선택해주세요.'],
+ ['guestName','섭외자 이름을 입력해주세요.'],
+ ['guestDept','섭외자 부서를 선택해주세요.'],
+ ['guestAge','섭외자 나이를 입력해주세요.'],
+ ['guestStage','섭외자 전도단계를 선택해주세요.'],
+] as const;
+function Options({name,label,options,value=''}:{name:string;label:string;options:readonly (string|readonly string[])[];value?:string}){
+ const [chosen,setChosen]=useState(value);
+ return <div className="classic-signup-options" role="group" aria-label={label+' *'}>
+  <div className="cal-lbl">{label} <span className="cal-req">*</span></div>
+  <div className="cal-seg">{options.map(option=>{
+   const [key,text]=typeof option==='string'?[option,option]:option;
+   return <label key={key} data-selected={key===chosen}>
+    <input name={name} type="radio" value={key} required checked={key===chosen} onChange={()=>setChosen(key)}/>
+    {text}
+   </label>;
+  })}</div>
+ </div>;
 }
-function SignupForms({data,eventId,busy,onBusy,onChanged,initialMode}:{initialMode:'staff'|'attendees';data:Signups;eventId:string;busy:boolean;onBusy:(v:boolean)=>void;onChanged:()=>void}){
-  const [mode,setMode]=useState(initialMode),{request,session}=useMember(),pending=useRef(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[confirm,setConfirm]=useState<{action:string;id?:string;label:string}|null>(null);
-  async function run(action:string,body:Record<string,unknown>={}){if(pending.current||busy)return;pending.current=true;onBusy(true);setError('');try{await request(action,{...body,eventId});setNotice('신청 내역을 반영했어요.');setConfirm(null);onChanged();}catch(error){setError((error as Error).message);}finally{pending.current=false;onBusy(false);}}
-  function submit(e:FormEvent<HTMLFormElement>,action:string){e.preventDefault();const values=Object.fromEntries(new FormData(e.currentTarget));void run(action,{...values,...(action==='applyEventAttendee'?{applicantId:session.account.memberId}: {})});}
-  const select=(name:string,label:string,options:string[],value='')=><label>{label}<select name={name} required defaultValue={value}><option value="">선택</option>{options.map(v=><option key={v}>{v}</option>)}</select></label>;
-  return <><nav className="calAdm-tabs2"><button className={mode==='staff'?'on':''} disabled={busy} onClick={()=>setMode('staff')}>스탭·기능자 신청</button><button className={mode==='attendees'?'on':''} disabled={busy} onClick={()=>setMode('attendees')}>참석자 신청</button></nav><div hidden={mode!=='staff'}><h3>스탭·기능자 신청</h3><form onSubmit={e=>submit(e,'applyEventStaff')}><fieldset disabled={busy}>{select('dept','스탭 부서',CAL_DEPTS,data.staff?.dept)}<label>스탭 메모<input name="note" maxLength={100} defaultValue={data.staff?.note||''}/></label><button className="primary">{data.staff?'스탭 신청 수정':'스탭 신청'}</button>{data.staff?<button type="button" className="text-button danger" onClick={()=>setConfirm({action:'cancelEventStaff',label:'스탭 신청을 취소할까요?'})}>스탭 신청 취소</button>:null}</fieldset></form>
-    </div><div hidden={mode!=='attendees'}><h3>참석자 신청 · 전체 {data.totalAttendees.toLocaleString()}명</h3><p className="muted">내가 등록한 참석자 {data.attendees.length}명</p><ul className="room-members">{data.attendees.map(row=><li key={row.id}><span>{row.guestName} · {row.guestDept} · {row.guestAge}세 · {row.guestStage}</span><button className="text-button danger" disabled={busy} onClick={()=>setConfirm({action:'deleteEventAttendee',id:row.id,label:`${row.guestName}님의 참석 신청을 삭제할까요?`})}>신청 삭제</button></li>)}</ul>
-    <form onSubmit={e=>submit(e,'applyEventAttendee')}><fieldset disabled={busy}><div className="filter-grid">{select('applicantDept','신청자 부서',CAL_DEPTS,data.attendees.at(-1)?.applicantDept)}{select('applicantRole','신청자 역할',['인','교','섬','협'],data.attendees.at(-1)?.applicantRole)}</div><label>참석자 이름<input name="guestName" required maxLength={30}/></label><div className="filter-grid">{select('guestDept','참석자 부서',CAL_DEPTS)}<label>참석자 나이<input name="guestAge" required maxLength={10} inputMode="numeric"/></label>{select('guestStage','전도 단계',CAL_STAGES)}</div><button className="primary">참석자 신청</button></fieldset></form>
-    </div>{confirm?<div className="panel" role="alert"><p>{confirm.label} 취소·삭제한 신청은 다시 등록해야 합니다.</p><button className="secondary" disabled={busy} onClick={()=>setConfirm(null)}>유지하기</button><button className="primary danger" disabled={busy} onClick={()=>void run(confirm.action,{id:confirm.id})}>신청 삭제 확인</button></div>:null}<ErrorNote message={error}/>{notice?<p role="status">{notice}</p>:null}
-  </>;
+
+export default function EventSignups({headingId,mode,data,event,busy,onBusy,onBack,onChanged,onError}:{headingId:string;mode:'staff'|'attendees';data:Signups;event:CalendarEvent;busy:boolean;onBusy:(value:boolean)=>void;onBack:()=>void;onChanged:(message:string)=>void;onError:(message:string)=>void}){
+ const {request,session}=useMember();
+ const pending=useRef(false);
+ const [error,setError]=useState('');
+ const staff=mode==='staff';
+ const last=data.attendees.at(-1);
+ async function run(action:SignupAction,body:Record<string,unknown>={}){
+  if(pending.current||busy)return;
+  pending.current=true;
+  onBusy(true);
+  setError('');
+  try{
+   await request(action,{...body,eventId:event.eventId});
+   onChanged(savedMessage[action]);
+  }catch(e){
+   const message=(e as Error).message;
+   if(action==='cancelEventStaff')setError(message);
+   else onError(message);
+  }
+  finally{pending.current=false;onBusy(false);}
+ }
+ function submit(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();
+  const values=Object.fromEntries(Array.from(new FormData(e.currentTarget),([name,value])=>[name,String(value).trim()]));
+  if(staff){
+   if(!values.dept)return onError('부서를 선택해주세요.');
+   void run('applyEventStaff',values);
+   return;
+  }
+  const missing=attendeeRequired.find(([name])=>!values[name]);
+  if(missing)return onError(missing[1]);
+  void run('applyEventAttendee',{...values,applicantId:session.account.memberId});
+ }
+
+ return <section className="classic-event-signup">
+  <h3 id={headingId}>{staff?'스탭·기능자 신청':'참석자 신청'}</h3>
+  <p className="cal-hint">{event.title} · {staff?eventRange(event):<>섭외된 전도 대상자를 등록해요. 총 참석 예정 <b>{data.totalAttendees}명</b></>}</p>
+  {!staff&&data.attendees.length>0&&<div className="classic-signed-guests">
+   <p className="cal-hint">내가 등록한 섭외자</p>
+   {data.attendees.map(guest=>(
+    <div className="cal-guest" key={guest.id}>
+     <b>{guest.guestName}</b><span>{guest.guestDept} · {guest.guestAge}세 · {guest.guestStage}</span>
+     <button type="button" disabled={busy} aria-label={guest.guestName+' 신청 삭제'}
+      onClick={()=>{if(window.confirm('이 섭외자 등록을 삭제할까요?'))void run('deleteEventAttendee',{id:guest.id});}}>삭제</button>
+    </div>
+   ))}
+  </div>}
+  <form noValidate onSubmit={submit}>
+   <fieldset className="classic-signup-options" disabled={busy}>
+    {staff?<>
+     <Options name="dept" label="부서" options={CAL_DEPTS} value={data.staff?.dept}/>
+     <label className="cal-lbl">가능한 역할·메모 <small>(선택)</small>
+      <input name="note" className="cal-inp" maxLength={100} defaultValue={data.staff?.note||''} placeholder="예: 안내, 사진, 음향, 찬양 가능"/>
+     </label>
+    </>:<>
+     <h4>신청자</h4>
+     <Options name="applicantDept" label="신청자 부서" options={CAL_DEPTS} value={last?.applicantDept||data.staff?.dept}/>
+     <Options name="applicantRole" label="신청자 역할" options={roles} value={last?.applicantRole}/>
+     <h4>섭외자 정보</h4>
+     <label className="cal-lbl">이름 <span className="cal-req">*</span><input name="guestName" className="cal-inp" required maxLength={30}/></label>
+     <Options name="guestDept" label="부서" options={CAL_DEPTS}/>
+     <label className="cal-lbl">나이 <span className="cal-req">*</span>
+      <input name="guestAge" className="cal-inp classic-signup-age" type="number" inputMode="numeric" required min={1} max={120}/>
+     </label>
+     <Options name="guestStage" label="전도단계" options={CAL_STAGES}/>
+    </>}
+    <div className="classic-signup-actions">
+     <button type="button" className="kko-btn-outline" onClick={onBack}>뒤로</button>
+     <button type="submit" className="kko-btn-main">{staff?(data.staff?'수정':'신청'):'섭외자 등록'}</button>
+    </div>
+   </fieldset>
+  </form>
+  {staff&&data.staff&&<div className="classic-event-dismiss">
+   <button type="button" className="text-button danger" disabled={busy}
+    onClick={()=>{if(window.confirm('스탭·기능자 신청을 취소할까요?'))void run('cancelEventStaff');}}>신청 취소</button>
+   <ErrorNote message={error}/>
+  </div>}
+ </section>;
 }

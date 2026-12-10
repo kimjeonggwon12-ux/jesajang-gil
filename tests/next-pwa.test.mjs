@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source=readFileSync(new URL('../next-app/worker/service-worker.js',import.meta.url),'utf8');
-const origin='http://127.0.0.1:58434';
+const origin='http://127.0.0.1:58734';
 function setup(){
  const events={},saved=[],deleted=[],notices=[],opened=[],navigated=[],timers=[];let offline=false,claimed=0,focused=0;
  const self={location:{origin},addEventListener:(type,fn)=>(events[type]??=[]).push(fn),skipWaiting(){},clients:{claim:async()=>{claimed++;},matchAll:async()=>[{url:origin+'/activities',focus:async()=>{focused++;},navigate:async path=>navigated.push(path)}],openWindow:async path=>opened.push(path)},registration:{showNotification:async(title,options)=>{const n={title,...options,closed:false,close(){this.closed=true;}};notices.push(n);},getNotifications:async()=>notices}};

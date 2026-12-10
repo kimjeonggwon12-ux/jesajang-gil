@@ -1,62 +1,209 @@
 'use client';
-import {useRef,useState} from 'react';
+
+import {useCallback,useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import type {WorkBook} from 'xlsx';
-import {defaultKeepIds,toggleId,type ImportChoice,type ImportList,type ImportPreview,type ImportRow,type ParsedRoster} from '../../lib/roster-import';
+import {defaultKeepIds,toggleId,type ImportChoice,type ImportList,type ImportPerson,type ImportPreview,type ImportRow,type ParsedRoster} from '../../lib/roster-import';
 import {monthTabs,parse} from '../../lib/roster-excel.mjs';
 import {useMember} from '../MemberArea';
-import {Counts,ErrorNote,Loading,Modal} from '../Ui';
+import {AppToast,Modal} from '../Ui';
+import styles from './RosterImport.module.css';
 
 type WorkbookTools=typeof import('xlsx');
-function People({title,list,selected,onSelect}:{title:string;list:ImportList;selected?:string[];onSelect?:(id:string,checked:boolean)=>void}) {
- const [query,setQuery]=useState(''),[page,setPage]=useState(1);
- const rows=list.rows.filter(row=>[row.name,row.dept,row.region].some(value=>value.includes(query))),pages=Math.max(1,Math.ceil(rows.length/50)),current=Math.min(page,pages),selectedSet=new Set(selected);
+type Preview={data:ImportPreview;choice:ImportChoice};
+const reviewConflict='미리보기 뒤에 명단이나 선택 내용이 바뀌었어요. 다시 미리보기를 확인해 주세요.';
+
+function People({list,render}:{list:ImportList;render:(person:ImportPerson)=>ReactNode}){
  if(!list.count)return null;
- return <section className="import-people"><h3>{title} {list.count.toLocaleString()}명</h3><label>이름·부서·지역 찾기<input type="search" value={query} onChange={event=>{setQuery(event.target.value);setPage(1);}}/></label><div className="pager"><span>{rows.length}명 · {current}/{pages}쪽</span><div><button type="button" className="secondary" disabled={current===1} onClick={()=>setPage(current-1)}>이전</button><button type="button" className="secondary" disabled={current===pages} onClick={()=>setPage(current+1)}>다음</button></div></div><div className="import-scroll">{rows.slice((current-1)*50,current*50).map(row=><div className="import-person" key={row.memberId}>{onSelect?<label className="check-label"><input type="checkbox" checked={selectedSet.has(row.memberId)} onChange={event=>onSelect(row.memberId,event.target.checked)}/><span><strong>{row.name}</strong> · {row.dept} {row.region} · {row.position||row.adminPosition||''}{row.excelName?` → ${row.excelName}`:' · 명단에 남기기'}</span></label>:<p><strong>{row.name}</strong> · {row.dept} {row.region}{row.from||row.to?` · ${row.from} → ${row.to}`:row.tier?` · ${row.tier}`:''}</p>}</div>)}</div></section>;
+ return <div className={`${styles.list} ${styles.people}`}>
+  {list.rows.map(person=><div className={`ra-sub ${styles.person}`} key={person.memberId}>{render(person)}</div>)}
+  {list.count>list.rows.length?<div className="ra-sub">… 외 {list.count-list.rows.length}명</div>:null}
+ </div>;
 }
-function Review({rows,source,problems,onClose,onApplied}:{rows:ImportRow[];source:string;problems:string[];onClose:()=>void;onApplied:(count:number)=>void}) {
- const {access,request}=useMember(),[choice,setChoice]=useState<ImportChoice>({applyTiers:access.permissions.canChangeTier,keepIds:[],renameIds:[]});
- const [view,setView]=useState<{data:ImportPreview;key:string}|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[confirm,setConfirm]=useState(false);
- const initialized=useRef(false),pending=useRef(false),choiceKey=JSON.stringify(choice),fresh=view?.key===choiceKey;
- function change(next:ImportChoice){setChoice(next);setConfirm(false);}
- async function preview(){
-  if(pending.current)return;pending.current=true;setBusy(true);setError('');setConfirm(false);
-  try{let next=choice;let data=await request<ImportPreview>('previewRosterImport',{rows,...next,detailsAll:true});
-   if(!initialized.current){next={...next,keepIds:defaultKeepIds(data)};if(next.keepIds.length)data=await request<ImportPreview>('previewRosterImport',{rows,...next,detailsAll:true});initialized.current=true;setChoice(next);}
-   setView({data,key:JSON.stringify(next)});
-  }catch(e){setError((e as Error).message);setView(null);}finally{pending.current=false;setBusy(false);}
- }
- async function apply(){
-  if(pending.current||!view||!fresh)return;pending.current=true;setBusy(true);setError('');
-  try{const result=await request<{after:number}>('applyRosterImport',{rows,...choice,source,expectAfter:view.data.after,expectReview:view.data.review,requireReview:true});onApplied(result.after);}
-  catch(e){setError((e as Error).message);setView(null);setConfirm(false);}finally{pending.current=false;setBusy(false);}
- }
- const data=view?.data;
- return <Modal title="명단 가져오기 확인" onClose={onClose} busy={busy}><p>{source}</p><p>파일에서 {rows.length.toLocaleString()}명을 읽었습니다. 반영 전 변경 내용과 남길 사람을 확인해 주세요.</p>{problems.length?<p className="help">{problems.join(' ')}</p>:null}
-  <fieldset disabled={busy||confirm}><label className="check-label"><input type="checkbox" checked={choice.applyTiers} disabled={!access.permissions.canChangeTier} onChange={event=>change({...choice,applyTiers:event.target.checked})}/>등급도 엑셀 기준으로 바꾸기</label>{!access.permissions.canChangeTier?<p className="muted">등급 반영은 전도 담당자가 합니다. 기존 등급은 유지하고 새 교사는 활동교사로 등록합니다.</p>:null}
-   <button type="button" className="secondary full" onClick={preview}>{data?'고른 대로 다시 계산':'변경 내용 미리보기'}</button>
-   {data?<><Counts values={{'기존 명단':data.before,'반영 후':data.after,'새로 등록':data.added.count,'명단에서 제외':data.removed.count,'남김':data.kept.count,'부서·지역 변경':data.moved.count}}/>{!fresh?<p className="notice">선택이 바뀌었습니다. 다시 계산한 뒤 반영해 주세요.</p>:null}
-    <p className="help">엑셀에 없는 사람 중 직책이 있거나 관리자로 지정된 사람은 처음에 남기는 것으로 선택합니다. 다른 페이지의 선택도 함께 반영합니다. 활동·출석 기록과 관리자 명단은 그대로 유지합니다.</p>
-    <People title="엑셀에 없는 사람" list={{count:data.removed.count+data.kept.count,rows:[...data.removed.rows,...data.kept.rows]}} selected={choice.keepIds} onSelect={(id,on)=>change({...choice,keepIds:toggleId(choice.keepIds,id,on)})}/>
-    <People title="엑셀 이름으로 바꿀 사람 선택" list={data.renamed} selected={choice.renameIds} onSelect={(id,on)=>change({...choice,renameIds:toggleId(choice.renameIds,id,on)})}/>
-    <People title="등급 차이" list={data.tierChanges}/><People title="새로 등록" list={data.added}/><People title="부서·지역 변경" list={data.moved}/><h3>반영 후 등급</h3><Counts values={data.tierTotals}/>
-   </>:null}
-  </fieldset><ErrorNote message={error}/>{busy?<Loading>명단을 처리하고 있어요.</Loading>:null}
-  {data&&fresh?<>{confirm?<section className="confirmation"><h3>이 내용으로 명단에 반영할까요?</h3><p>{data.before.toLocaleString()}명 → {data.after.toLocaleString()}명 · 새로 등록 {data.added.count}명 · 제외 {data.removed.count}명 · 등급 변경 {choice.applyTiers?data.tierChanges.count:0}명</p><p>직전 명단을 보관하고 변경 기록을 남깁니다. 확인 후 명단이 바뀌면 반영을 중단합니다.</p><div className="toolbar"><button className="primary" disabled={busy} onClick={apply}>확인하고 명단에 반영</button><button className="secondary" disabled={busy} onClick={()=>setConfirm(false)}>취소</button></div></section>:<button className="primary full" disabled={busy} onClick={()=>setConfirm(true)}>명단에 반영</button>}</>:null}
- </Modal>;
+
+function RosterDiff({data,choice,canChangeTier,disabled,onChange}:{data:ImportPreview;choice:ImportChoice;canChangeTier:boolean;disabled:boolean;onChange:(choice:ImportChoice)=>void}){
+ const kept=new Set(choice.keepIds),renamed=new Set(choice.renameIds);
+ const leaving=[...data.removed.rows,...data.kept.rows];
+ return <>
+  <div className={`ra-h ${styles.summaryHeading}`}>반영하면</div>
+  <p className={`ra-note ${styles.summary}`}>교사 <b>{data.before.toLocaleString()}</b>명 → <b>{data.after.toLocaleString()}</b>명
+   {' · 새로 들어옴 '}<b>{data.added.count}</b> · 빠짐 <b>{data.removed.count}</b> · 부서·지역 바뀜 <b>{data.moved.count}</b></p>
+
+  {leaving.length>0?<>
+   <div className="ra-h">엑셀에 없는 사람 {leaving.length}명</div>
+   <p className={`ra-note ${styles.choiceNote}`}>표시한 사람은 명단에 남기고, 나머지는 뺍니다(활동·출석 기록은 그대로 남습니다).</p>
+   <div className={styles.list}>
+    {leaving.map(person=><label className={styles.choice} key={person.memberId}>
+     <input type="checkbox" checked={kept.has(person.memberId)} disabled={disabled} onChange={event=>onChange({...choice,keepIds:toggleId(choice.keepIds,person.memberId,event.target.checked)})}/>
+     <span><b>{person.name}</b> {[person.dept,person.region,person.position||person.adminPosition].filter(Boolean).join(' · ')} — 남기기</span>
+    </label>)}
+   </div>
+  </>:null}
+
+  {data.renamed.count>0?<>
+   <div className="ra-h">이름이 다른 사람 {data.renamed.count}명</div>
+   <p className={`ra-note ${styles.choiceNote}`}>앱에서 쓰는 이름을 그대로 둡니다. 엑셀 이름으로 바꿀 사람만 표시하세요.</p>
+   <div className={`${styles.list} ${styles.rename}`}>
+    {data.renamed.rows.map(person=><label className={styles.choice} key={person.memberId}>
+     <input type="checkbox" checked={renamed.has(person.memberId)} disabled={disabled} onChange={event=>onChange({...choice,renameIds:toggleId(choice.renameIds,person.memberId,event.target.checked)})}/>
+     <span><b>{person.name}</b> → 엑셀 이름 <b>{person.excelName}</b> 으로 바꾸기</span>
+    </label>)}
+   </div>
+  </>:null}
+
+  <div className="ra-h">등급이 달라지는 사람 {data.tierChanges.count}명</div>
+  <label className={`${styles.choice} ${styles.tiers}`}>
+   <input type="checkbox" checked={choice.applyTiers} disabled={disabled||!canChangeTier} onChange={event=>onChange({...choice,applyTiers:event.target.checked})}/>
+   <span>등급도 엑셀 기준으로 바꾸기 <span className="ra-sub">(올해 센터등록 2명↑ 우수 · 1명 정교사 · 휴면 탭은 휴교사)</span></span>
+  </label>
+  <People list={data.tierChanges} render={person=><><b>{person.name}</b> {person.dept} {person.region} · {person.from} → {person.to}</>}/>
+
+  {data.added.count>0?<div className="ra-h">새로 들어오는 사람 {data.added.count}명</div>:null}
+  <People list={data.added} render={person=><><b>{person.name}</b> {person.dept} {person.region} · {person.tier}</>}/>
+  {data.moved.count>0?<div className="ra-h">부서·지역이 바뀌는 사람 {data.moved.count}명</div>:null}
+  <People list={data.moved} render={person=><><b>{person.name}</b> {person.from} → {person.to}</>}/>
+
+  <p className="ra-note">직책은 앱의 값을 그대로 둡니다. 반영하기 직전의 명단은 통째로 보관돼, 잘못 반영했을 때 되돌릴 수 있습니다.</p>
+ </>;
 }
-export default function RosterImport(){
- const workbook=useRef<WorkBook|null>(null),tools=useRef<WorkbookTools|null>(null),pending=useRef(false);
- const [fileName,setFileName]=useState(''),[tabs,setTabs]=useState<string[]>([]),[tab,setTab]=useState(''),[parsed,setParsed]=useState<ParsedRoster|null>(null),[review,setReview]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
- function readTab(value:string){setTab(value);setReview(false);setMessage('');const book=workbook.current,xlsx=tools.current;if(!book||!xlsx)return;setParsed(parse((name:string)=>book.Sheets[name]?xlsx.utils.sheet_to_json(book.Sheets[name],{header:1,defval:'',raw:true}):null,value) as ParsedRoster);}
+
+export default function RosterImport({onApplied}:{onApplied:(count:number)=>void}){
+ const {access,request}=useMember();
+ const {canChangeTier}=access.permissions;
+ const input=useRef<HTMLInputElement>(null),workbook=useRef<{book:WorkBook;tools:WorkbookTools}|null>(null),pending=useRef(false);
+ const titleId=useId();
+ const [fileName,setFileName]=useState(''),[tabs,setTabs]=useState<string[]>([]),[tab,setTab]=useState('');
+ const [parsed,setParsed]=useState<ParsedRoster|null>(null),[preview,setPreview]=useState<Preview|null>(null);
+ const [choice,setChoice]=useState<ImportChoice>({applyTiers:canChangeTier,keepIds:[],renameIds:[]});
+ const [open,setOpen]=useState(false),[phase,setPhase]=useState<'file'|'preview'|'apply'|null>(null);
+ const [error,setError]=useState(''),[conflict,setConflict]=useState(''),[armed,setArmed]=useState(false);
+ const [toast,setToast]=useState<{message:string}|null>(null);
+ const dismissToast=useCallback(()=>setToast(current=>current===toast?null:current),[toast]);
+
+ useEffect(()=>{
+  if(!armed)return;
+  const timer=window.setTimeout(()=>setArmed(false),4000);
+  return ()=>window.clearTimeout(timer);
+ },[armed]);
+
+ function begin(nextPhase:'file'|'preview'|'apply'){
+  if(pending.current)return false;
+  pending.current=true;
+  setPhase(nextPhase);
+  return true;
+ }
+
+ function finish(){pending.current=false;setPhase(null);}
+
+ function clearReview(){setPreview(null);setError('');setToast(null);setConflict('');setArmed(false);}
+
+ function requestPreview(rows:ImportRow[],options:ImportChoice){
+  return request<ImportPreview>('previewRosterImport',{rows,...options,detailsAll:true});
+ }
+
+ async function loadTab(value:string){
+  if(!workbook.current)return;
+  const {book,tools}=workbook.current;
+  clearReview();
+  setTab(value);
+  const sheet=parse((name:string)=>book.Sheets[name]?tools.utils.sheet_to_json(book.Sheets[name],{header:1,defval:'',raw:true}):null,value) as ParsedRoster;
+  setParsed(sheet);
+  if(!sheet.rows.length){setError(sheet.problems.join(' '));return;}
+  setPhase('preview');
+  const defaults={applyTiers:canChangeTier,keepIds:[],renameIds:[]};
+  let data=await requestPreview(sheet.rows,defaults);
+  const keepIds=defaultKeepIds(data),options={...defaults,keepIds};
+  if(keepIds.length)data=await requestPreview(sheet.rows,options);
+  setChoice(options);
+  setPreview({data,choice:options});
+ }
+
  async function readFile(file?:File){
-  if(!file||pending.current)return;pending.current=true;setBusy(true);setError('');setParsed(null);setTabs([]);setMessage('');workbook.current=null;setFileName(file.name);
-  try{const [xlsx,bytes]=await Promise.all([import('xlsx'),file.arrayBuffer()]);const book=xlsx.read(bytes,{type:'array'}),months=monthTabs(book.SheetNames);if(!months.length)throw Error('“9월”처럼 달 이름으로 된 탭이 없어요. 교사관리 엑셀을 확인해 주세요.');tools.current=xlsx;workbook.current=book;setTabs(months);readTab(months[0]);}
-  catch(e){setError((e as Error).message);}finally{pending.current=false;setBusy(false);}
+  if(!file||!begin('file'))return;
+  clearReview();
+  setOpen(true);setParsed(null);setTabs([]);setFileName(file.name);
+  workbook.current=null;
+  try{
+   const [tools,bytes]=await Promise.all([import('xlsx'),file.arrayBuffer()]);
+   const book=tools.read(bytes,{type:'array'}),months=monthTabs(book.SheetNames);
+   if(!months.length)throw Error('"9월"처럼 달 이름으로 된 탭이 없어요. 교사관리 엑셀이 맞는지 확인해 주세요.');
+   workbook.current={book,tools};
+   setTabs(months);
+   await loadTab(months[0]);
+  }catch(error){setError((error as Error).message);}
+  finally{finish();}
  }
- return <section className="panel"><h2>월별 엑셀 가져오기</h2><p>행정에서 받은 교사관리 엑셀을 읽고, 변경 내용을 확인한 뒤 반영합니다.</p><label htmlFor="roster-file">엑셀 파일</label><input id="roster-file" type="file" accept=".xlsx,.xls" disabled={busy} onChange={event=>{const file=event.target.files?.[0];event.target.value='';void readFile(file);}}/><ErrorNote message={error}/>{busy?<Loading>엑셀을 읽고 있어요.</Loading>:null}
-  {tabs.length?<><p>{fileName}</p><label htmlFor="roster-sheet">읽을 탭</label><select id="roster-sheet" value={tab} disabled={busy} onChange={event=>readTab(event.target.value)}>{tabs.map(name=><option key={name}>{name}</option>)}</select></>:null}
-  {parsed?<><p>{parsed.rows.length.toLocaleString()}명을 읽었습니다.</p>{parsed.problems.length?<p className="help">{parsed.problems.join(' ')}</p>:null}<button className="primary" disabled={!parsed.rows.length} onClick={()=>setReview(true)}>명단과 비교하기</button></>:null}
-  {message?<p className="notice" role="status">{message}</p>:null}
-  {review&&parsed?<Review rows={parsed.rows} source={`${fileName} "${tab}" 탭`} problems={parsed.problems} onClose={()=>setReview(false)} onApplied={count=>{setReview(false);setMessage(`명단에 반영했어요 — 교사 ${count.toLocaleString()}명`);}}/>:null}
- </section>;
+
+ async function selectTab(value:string){
+  if(!begin('preview'))return;
+  try{await loadTab(value);}
+  catch(error){setError((error as Error).message);}
+  finally{finish();}
+ }
+
+ async function recalculate(){
+  if(!parsed?.rows.length||!begin('preview'))return;
+  clearReview();
+  try{setPreview({data:await requestPreview(parsed.rows,choice),choice});}
+  catch(error){setError((error as Error).message);}
+  finally{finish();}
+ }
+
+ async function apply(){
+  if(!parsed||!preview||conflict||pending.current)return;
+  if(!armed){setArmed(true);return;}
+  if(!begin('apply'))return;
+  dismissToast();
+  try{
+   const latest=await requestPreview(parsed.rows,choice);
+   if(JSON.stringify(preview.choice)===JSON.stringify(choice)&&preview.data.review!==latest.review)throw Error(reviewConflict);
+   const result=await request<{after:number}>('applyRosterImport',{
+    rows:parsed.rows,...choice,source:`${fileName} "${tab}" 탭`,expectAfter:latest.after,expectReview:latest.review,requireReview:true,
+   });
+   setOpen(false);setArmed(false);
+   onApplied(result.after);
+  }catch(error){
+   const message=(error as Error).message;
+   if(message.endsWith('다시 미리보기를 확인해 주세요.')){setConflict(message);setArmed(false);}
+   setToast({message});
+  }finally{finish();}
+ }
+
+ function close(){setOpen(false);setArmed(false);}
+
+ const loading=phase==='file'||phase==='preview';
+ return <>
+  <button className="secondary" type="button" disabled={phase!==null} onClick={()=>input.current?.click()}>엑셀 올리기</button>
+  <input ref={input} id="roster-file" type="file" accept=".xlsx,.xls" hidden onChange={event=>{
+   const file=event.target.files?.[0];
+   event.target.value='';
+   void readFile(file);
+  }}/>
+  {open?<Modal variant="sheet" sheetTitleId={titleId} title="엑셀 올리기" busy={phase!==null} onClose={close}>
+   <div className={styles.body}>
+    <h3 id={titleId}>엑셀 올리기</h3>
+    {loading?<p className="ra-note" role="status">{phase==='file'?'엑셀을 읽는 중…':'지금 명단과 견주는 중…'}</p>:<>
+     {tabs.length>0?<>
+      <p className={`ra-note ${styles.choiceNote}`}>{fileName}</p>
+      <label className={`ra-f ${styles.tab}`}>읽을 탭
+       <select value={tab} disabled={phase!==null} onChange={event=>void selectTab(event.target.value)}>
+        {tabs.map(name=><option key={name}>{name}</option>)}
+       </select>
+      </label>
+     </>:null}
+     {preview?<>
+      {parsed?.problems.length?<p className={`ra-note ${styles.warning}`}>{parsed.problems.join(' ')}</p>:null}
+      <RosterDiff data={preview.data} choice={choice} canChangeTier={canChangeTier} disabled={phase!==null} onChange={setChoice}/>
+      {conflict?<p className={`ra-note ${styles.error}`} role="alert">{conflict}</p>:null}
+      <div className="ra-acts">
+       <button type="button" className="ra-btn line" disabled={phase!==null} onClick={()=>void recalculate()}>고른 대로 다시 계산</button>
+       <button type="button" className={'ra-btn warn'+(armed?' sure':'')} disabled={phase!==null||!!conflict} onClick={()=>void apply()}>
+        {armed?'한 번 더 누르면 반영합니다':'명단에 반영'}
+       </button>
+      </div>
+     </>:<p className={`ra-note ${styles.error}`} role="alert">{error||'읽지 못했어요.'}</p>}
+    </>}
+   </div>
+   <AppToast message={toast?.message||''} error onDismiss={dismissToast}/>
+  </Modal>:null}
+ </>;
 }

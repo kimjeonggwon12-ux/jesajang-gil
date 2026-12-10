@@ -1,0 +1,325 @@
+/* 운영 HTML의 사례 작성, 출석, 개강피드백, 보고방 화면 기준. */
+.classic-ui .classic-modal-plaza {
+  position:fixed; inset:0; width:100%; height:100dvh;
+  max-width:none; max-height:none; margin:0 auto; padding:0;
+  border:0; border-radius:0; overflow:hidden; background:#fff; color:var(--dg-text);
+}
+@media (min-width:769px) { .classic-ui .classic-modal-plaza { width:720px; } }
+@media (min-width:1024px) { .classic-ui .classic-modal-plaza { width:780px; } }
+.classic-ui .classic-modal-plaza[open] { display:flex; flex-direction:column; }
+.classic-ui .classic-modal-plaza::backdrop { background:rgba(17,17,17,.4); }
+.classic-ui .classic-modal-plaza .pz-ov-bar { justify-content:space-between; }
+.classic-ui .classic-modal-plaza .pz-ov-bar button { margin:0; min-width:44px; min-height:44px; box-shadow:none; }
+.classic-ui .classic-modal-plaza .pz-ov-bar .t { margin:0; }
+.classic-ui .classic-modal-plaza .classic-post-submit { color:var(--color-primary); }
+.classic-ui .classic-modal-plaza .pz-ov-body { min-height:0; min-width:0; margin:0; border:0; border-radius:0; }
+.classic-ui .classic-modal-plaza .classic-post-error { position:sticky; top:0; z-index:1; }
+.classic-ui .classic-modal-plaza label.pz-f-lbl { margin:18px 0 8px; font-weight:800; }
+.classic-ui .classic-modal-plaza .pz-f-lbl small { font-weight:600; color:var(--dg-text-sub); }
+.classic-ui .classic-modal-plaza .pz-case-q { display:block; margin:14px 0 6px; }
+.classic-ui .classic-modal-plaza .pz-ov-body textarea { min-height:104px; line-height:1.6; margin:0; }
+.classic-ui .classic-modal-plaza .pz-ov-body .classic-post-short { min-height:80px; }
+.classic-ui .classic-modal-plaza .pz-ov-body .classic-post-body { min-height:220px; }
+.classic-ui .classic-modal-plaza .pz-f-add { display:flex; margin:0; }
+.classic-ui .classic-modal-plaza .pz-f-add span { font-size:22px; }
+.classic-ui .classic-photo-replace { display:block; width:100%; height:100%; margin:0; cursor:pointer; }
+.classic-ui .classic-photo-replace:focus-within, .classic-ui .pz-f-add:focus-within { outline:2px solid #007553; outline-offset:-2px; }
+
+.classic-ui #sec-admin .adm-top { margin:0; min-height:56px; }
+@media (min-width:1024px) { .classic-ui #sec-admin .adm-top { display:none; } }
+.classic-ui .classic-attendance { padding:0 4px 12px; }
+@media (min-width:1024px) { .classic-ui .classic-attendance { padding-top:12px; } }
+.classic-ui .classic-attendance .att-adm-top { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+.classic-ui .classic-attendance .att-new-actions { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+.classic-ui .classic-attendance .att-seg { display:flex; padding:3px; border-radius:10px; background:#f2f3f5; }
+.classic-ui .classic-attendance .att-seg button { border:0; background:none; border-radius:8px; padding:7px 14px; min-height:30px; font-size:13.5px; font-weight:700; color:#777; }
+.classic-ui .classic-attendance .att-seg button.on { background:#fff; color:#111; box-shadow:0 1px 3px rgba(0,0,0,.1); }
+.classic-ui .classic-attendance .att-new { border:0; border-radius:10px; padding:9px 14px; min-height:38px; background:#00ae82; color:#fff; font-size:13.5px; font-weight:800; }
+.classic-ui .classic-attendance .att-filter2 { display:flex; gap:8px; margin-bottom:10px; }
+.classic-ui .classic-attendance .att-filter2 select { flex:1; min-width:0; min-height:44px; height:44px; margin:0; padding:8px 12px; border:1px solid var(--color-border); border-radius:10px; background:#fff; font-size:15px; }
+.classic-ui .classic-attendance .att-meet { padding:14px; border:1px solid #e8e8e8; border-radius:14px; margin-bottom:10px; background:#fff; }
+.classic-ui .classic-attendance .att-series { border-left:4px solid #00ae82; }
+.classic-ui .classic-attendance .att-meet-h { display:flex; align-items:center; gap:8px; margin-bottom:4px; }
+.classic-ui .classic-attendance .att-meet-h b { flex:1; min-width:0; font-size:15.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.classic-ui .classic-attendance .att-cnt { flex:none; font-size:15px; font-weight:900; color:#00936e; }
+.classic-ui .classic-attendance .att-badge { flex:none; border-radius:6px; padding:3px 8px; font-size:11px; font-weight:900; }
+.classic-ui .classic-attendance .att-badge.on { background:#e3f6ef; color:#00936e; }
+.classic-ui .classic-attendance .att-badge.wait { background:#fff4de; color:#9a6400; }
+.classic-ui .classic-attendance .att-badge.off { background:#f0f0f0; color:#666; }
+.classic-ui .classic-attendance .att-org { flex:none; border-radius:999px; padding:2px 8px; background:#eee8fa; color:#5b3a8e; font-size:11.5px; font-weight:900; }
+.classic-ui .classic-attendance .att-muted { color:#666; font-size:12.5px; line-height:1.5; }
+.classic-ui .classic-attendance .att-meet-btns { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.classic-ui .classic-attendance .att-meet-btns button { border:1px solid #dadde1; background:#fff; border-radius:9px; min-height:34px; padding:7px 11px; font-size:12.5px; font-weight:700; color:#444; }
+.classic-ui .classic-attendance .att-meet-btns .att-pri { border-color:#00ae82; background:#00ae82; color:#fff; }
+.classic-ui .classic-attendance .att-meet-btns .att-danger { color:#c0392b; }
+.classic-ui .classic-attendance .att-qs-h { display:flex; flex-direction:column; gap:2px; margin:20px 0 6px; padding-top:14px; border-top:1px solid #eee; font-size:15px; }
+.classic-ui .classic-attendance .att-recurring-h { margin-top:4px; }
+.classic-ui .classic-attendance .att-empty { padding:36px 10px; text-align:center; font-size:13.5px; color:#666; }
+@media(max-width:600px) {
+  .classic-ui .classic-attendance .att-new-actions { justify-content:flex-start; }
+}
+
+.classic-ui .classic-opening { padding:0 2px 76px; }
+.classic-ui .classic-opening .ofb-hero { padding:16px; border-radius:18px; color:#fff; background:linear-gradient(135deg,#0b4d3a,#00ae82); margin-bottom:12px; }
+.classic-ui .classic-opening .ofb-hero h2 { margin:0; font-size:19px; font-weight:900; letter-spacing:-.03em; }
+.classic-ui .classic-opening .ofb-hero span { display:block; margin-top:4px; font-size:13px; line-height:1.55; color:#d5f3e8; }
+.classic-ui .classic-opening .ofb-hero span b { color:#ffe45c; }
+.classic-ui .classic-opening .ofb-depts { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin-bottom:8px; }
+.classic-ui .classic-opening .ofb-depts button { display:grid; place-content:center; min-width:0; height:54px; padding:0 2px; border-radius:12px; border:1.5px solid #e5e7eb; background:#fff; color:#374151; }
+.classic-ui .classic-opening .ofb-depts button b { font-size:16px; font-weight:900; line-height:1.1; }
+.classic-ui .classic-opening .ofb-depts button span { font-size:11.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.classic-ui .classic-opening .ofb-depts button.on { background:#00ae82; border-color:#00ae82; color:#fff; }
+.classic-ui .classic-opening .ofb-sels { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:8px; }
+.classic-ui .classic-opening .ofb-dd { position:relative; min-width:0; }
+.classic-ui .classic-opening .ofb-dd-b { display:flex; align-items:center; gap:4px; min-height:40px; padding:0 10px; border:1.5px solid #e5e7eb; border-radius:12px; background:#fff; font-size:14px; font-weight:700; cursor:pointer; }
+.classic-ui .classic-opening .ofb-dd-b::-webkit-details-marker { display:none; }
+.classic-ui .classic-opening .ofb-dd-b span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.classic-ui .classic-opening .ofb-dd-b i { font-style:normal; font-size:11px; color:#6b7280; }
+.classic-ui .classic-opening .ofb-dd[open] .ofb-dd-b { border-color:#00ae82; }
+.classic-ui .classic-opening .ofb-dd-p { position:absolute; right:0; top:44px; z-index:30; width:max(100%,190px); padding:6px; border:1.5px solid #cdefe2; border-radius:12px; background:#fff; box-shadow:0 10px 24px rgba(0,0,0,.14); }
+.classic-ui .classic-opening .ofb-dd[open] > .ofb-dd-p { display:block; }
+.classic-ui .classic-opening .ofb-dd:first-child .ofb-dd-p { left:0; right:auto; }
+.classic-ui .classic-opening .ofb-dd-l { max-height:300px; overflow-y:auto; }
+.classic-ui .classic-opening .ofb-dd-p label { display:flex; align-items:center; gap:8px; margin:0; padding:9px 8px; border-radius:8px; font-size:14.5px; font-weight:700; cursor:pointer; }
+.classic-ui .classic-opening input[type=checkbox] { width:18px; height:18px; margin:0; padding:0; accent-color:#00ae82; }
+.classic-ui .classic-opening .ofb-dd-p label span { flex:1; }
+.classic-ui .classic-opening .ofb-dd-p label i { font-style:normal; font-size:12.5px; color:#6b7280; }
+.classic-ui .classic-opening .ofb-dd-f { display:flex; gap:6px; padding:6px 2px 2px; border-top:1px solid #eef2f0; margin-top:4px; }
+.classic-ui .classic-opening .ofb-dd-f button { flex:1; min-height:34px; border-radius:9px; border:1.5px solid #e5e7eb; background:#fff; font-size:13px; font-weight:800; }
+.classic-ui .classic-opening .ofb-dd-f .ok { background:#00ae82; border-color:#00ae82; color:#fff; }
+.classic-ui .classic-opening .ofb-bar { display:flex; gap:8px; align-items:center; margin:4px 0 10px; }
+.classic-ui .classic-opening .ofb-bar input[type=search] { flex:1; min-width:0; height:40px; margin:0; border:1.5px solid #e5e7eb; border-radius:12px; padding:0 12px; font-size:14px; }
+.classic-ui .classic-opening .ofb-bar label { flex:none; display:flex; align-items:center; gap:5px; margin:0; font-size:12.5px; font-weight:700; color:#374151; }
+.classic-ui .classic-opening .ofb-grp { margin:14px 2px 6px; font-size:13px; font-weight:900; color:#374151; }
+.classic-ui .classic-opening .ofb-card { display:flex; align-items:center; gap:10px; width:100%; padding:12px; margin-bottom:8px; border:1.5px solid #e5e7eb; border-radius:14px; background:#fff; text-align:left; }
+.classic-ui .classic-opening .ofb-card.has { border-color:#9fe3cb; }
+.classic-ui .classic-opening .ofb-av { width:42px; height:42px; flex:none; border-radius:50%; background:#e6f7f1; color:#00875f; display:grid; place-items:center; font-weight:900; font-size:17px; }
+.classic-ui .classic-opening .ofb-m { flex:1; min-width:0; }
+.classic-ui .classic-opening .ofb-m b { font-size:15px; font-weight:900; }
+.classic-ui .classic-opening .ofb-st, .classic-ui .classic-opening .ofb-rep { display:inline-block; margin-left:5px; padding:1px 7px; border-radius:999px; font-size:11.5px; font-weight:800; vertical-align:1px; }
+.classic-ui .classic-opening .ofb-st { background:#fff4e5; color:#a9360a; }
+.classic-ui .classic-opening .ofb-rep { background:#eef4ff; color:#2f5fd0; }
+.classic-ui .classic-opening .ofb-m small, .classic-ui .classic-opening .ofb-m em { display:block; margin-top:2px; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.classic-ui .classic-opening .ofb-m small { color:#6b7280; }
+.classic-ui .classic-opening .ofb-m em { font-style:normal; font-weight:700; color:#00875f; }
+.classic-ui .classic-opening .ofb-m em.no { color:#6b7280; }
+.classic-ui .classic-opening .ofb-go { flex:none; display:grid; justify-items:end; gap:4px; font-size:12.5px; font-weight:900; color:#00875f; }
+.classic-ui .classic-opening .ofb-go .n { min-width:20px; padding:2px 6px; border-radius:999px; background:#dc2626; color:#fff; font-size:11.5px; }
+
+.classic-ui .classic-report-rooms .rm-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.classic-ui .classic-report-rooms .rm-f { display:block; margin-top:12px; font-size:13px; font-weight:700; color:#4b5651; }
+.classic-ui .classic-report-rooms .rm-f select, .classic-ui .classic-report-rooms .rm-f input, .classic-ui .classic-report-rooms .rm-f textarea { display:block; width:100%; min-width:0; margin-top:4px; border:1px solid #d6dbd8; border-radius:10px; padding:0 12px; font-size:16px; font-weight:400; background:#fff; height:44px; }
+.classic-ui .classic-report-rooms .rm-f textarea { height:150px; padding:10px 12px; line-height:1.5; }
+.classic-ui .classic-report-rooms .rm-btn { height:44px; padding:0 16px; border-radius:10px; border:1px solid #00ae82; background:#00ae82; color:#fff; font-weight:700; font-size:15px; margin-top:12px; }
+.classic-ui .classic-report-rooms .rm-btn.line { background:#fff; color:#00875f; }
+.classic-ui .classic-report-rooms .rm-btn.sm { min-height:34px; height:34px; padding:0 12px; font-size:13px; margin:0; }
+.classic-ui .classic-report-rooms .rm-h { margin:22px 0 2px; padding-top:16px; border-top:1px solid #e3e8e5; font-size:15px; font-weight:800; }
+.classic-ui .classic-report-rooms .rm-note { margin:10px 2px; color:#6b7772; font-size:14px; line-height:1.55; }
+.classic-ui .classic-report-rooms .rm-note a { color:#00875f; text-decoration:underline; }
+.classic-ui .classic-report-rooms .rm-row { display:flex; align-items:center; gap:10px; background:#fff; border:1px solid #e3e8e5; border-radius:12px; padding:12px 14px; margin-top:8px; }
+.classic-ui .classic-report-rooms .rm-row>div { flex:1; min-width:0; }
+.classic-ui .classic-report-rooms .rm-row.off { opacity:.7; }
+.classic-ui .classic-report-rooms .rm-sub { color:#6b7772; font-size:13px; margin-top:2px; overflow-wrap:anywhere; }
+
+.classic-ui .tr-layer .tr-sending { margin:0; padding:6px 12px; color:#00875f; font-size:13px; }
+
+/* 12/1(사용자): 피드백방 넓은 화면 = 왼쪽 피드백, 오른쪽 수업 계획표 (A app.html과 같은 배치) */
+.classic-ui .tr-layer .tr-main-flat{display:contents}
+.classic-ui .tr-layer.tr-wide{flex-direction:row}
+.classic-ui .tr-layer.tr-wide .tr-main{position:relative;flex:1 1 50%;min-width:0;min-height:0;display:flex;flex-direction:column;border-right:1px solid #e5e7eb}
+.classic-ui .tr-layer .tr-side{flex:1 1 50%;min-width:0;overflow-y:auto;padding:12px 14px 20px;background:#fbfaf6}
+.classic-ui .tr-layer .tr-side-h{font-size:16px;font-weight:900;margin:2px 2px 10px}
+.classic-ui .tr-layer .tr-side-h small{display:block;margin-top:2px;font-size:12.5px;font-weight:700;color:#6b7280}
+.classic-ui .tr-layer .tr-split{flex:0 0 8px;margin:0 -4px;z-index:2;cursor:col-resize;position:relative;touch-action:none}
+.classic-ui .tr-layer .tr-split::after{content:'';position:absolute;top:50%;left:2px;width:4px;height:48px;margin-top:-24px;border-radius:4px;background:#cbd5e1}
+.classic-ui .tr-layer .tr-split:hover::after{background:#00ae82}
+
+/* 입장 화면: 인증 처리는 기존 React 폼, 표지는 운영 A의 표시 규칙을 사용한다. */
+.classic-ui #loginPanel{font-family:Pretendard,-apple-system,BlinkMacSystemFont,sans-serif}.classic-ui .classic-auth-form fieldset{margin:0;padding:0;border:0;min-width:0}.classic-ui .classic-auth-form .pd-label{display:block}.classic-ui .classic-auth-form .pd-input{display:block;width:100%;margin:0 0 10px}.classic-ui .classic-auth-form .auth-tabs{display:flex;gap:8px;justify-content:center;margin:8px 0;font-size:13px;border:0;padding:0}.classic-ui .classic-auth-form .auth-tabs button{background:none;border:0;padding:0;color:inherit;font:inherit;white-space:nowrap}.classic-ui .classic-auth-form .help{font-size:13px;line-height:1.5;margin:10px 0}.classic-ui .classic-auth-form .error{margin:10px 0;padding:10px 12px;border:1px solid #fecaca;border-radius:10px;background:#fef2f2;font-size:13.5px;color:#b91c1c}.classic-ui .classic-auth-form .pd-enter{width:100%;margin-bottom:10px}
+
+.classic-ui .classic-dossier-heading{display:flex;align-items:center;gap:6px}.classic-ui .classic-dossier-heading>span{margin-left:auto;display:flex;gap:6px;font-size:11.5px}.classic-ui .classic-dossier-heading a{color:#00936e;text-decoration:none}.classic-ui .classic-dossier-heading button{border:0;background:none;padding:0;font:inherit;color:#9ca3af}.classic-ui .classic-dossier-context{margin-top:8px;padding:12px;border-radius:12px;background:var(--color-primary-light,#e8f7f2);color:#006b50;font-size:12px;line-height:1.6}.classic-ui .classic-dossier-context>b{font-weight:900;font-size:13px}.classic-ui .classic-dossier-context p{font:inherit;margin:4px 0;opacity:.8}.classic-ui .classic-dossier-context details{margin-top:8px}.classic-ui .classic-dossier-context summary{font-weight:700;cursor:pointer}.classic-ui .classic-dossier-context pre{white-space:pre-wrap;font-family:inherit;font-size:11.5px;background:#ffffffb3;border-radius:8px;padding:8px;max-height:260px;overflow:auto;color:#374151}.classic-ui .classic-mbti-guess{font-size:11.5px;font-weight:700;color:#00936e;border:1px solid #b2ded3;border-radius:8px;background:white;padding:6px 10px;margin-top:8px}.classic-ui .classic-mbti-note{font-size:12px;color:#006b50;margin:6px 0 0}.classic-ui .target-insights{margin:0;padding:0;border:0}
+
+/* 부서 일정 집계: 기존 화면과 같은 조밀한 표와 세 구분 단추. */
+.classic-ui .classic-calendar-department-status{border:1px solid #e5e7eb;border-radius:14px;padding:14px;background:#fff}.classic-ui .classic-calendar-department-status>.tabs{display:flex;gap:6px;margin:0 0 12px}.classic-ui .classic-calendar-department-status>.tabs button{flex:1;height:38px;padding:0 10px;border:1px solid #d9dfdd;border-radius:10px;background:white;font-size:13px;font-weight:800}.classic-ui .classic-calendar-department-status>.tabs button[aria-pressed=true]{background:#00ae82;color:white;border-color:#00ae82}.classic-ui .classic-calendar-department-status h2{font-size:16px;margin:8px 0;font-weight:800}.classic-ui .classic-calendar-department-status .data-table{font-size:13px;border-collapse:collapse;width:100%}.classic-ui .classic-calendar-department-status .data-table th,.classic-ui .classic-calendar-department-status .data-table td{padding:8px;border-bottom:1px solid #edf0ef;text-align:center;background:transparent;color:inherit}.classic-ui .classic-calendar-department-status .data-table th:first-child{text-align:left}.classic-ui .classic-calendar-department-status .data-table thead{background:#f7f9f8}.classic-ui .classic-calendar-department-status .data-table tfoot{font-weight:800;background:#f6faf8}
+.classic-ui .adq-admin>.kko-card{border:1px solid #e5e7eb;border-radius:16px;padding:16px;margin-bottom:12px}.classic-ui .adq-admin>form label{font-size:13px;font-weight:700;margin-top:10px}.classic-ui .adq-admin .ev-row{padding:12px 0;border-bottom:1px solid #edf0ef;display:flex;align-items:center;gap:8px}.classic-ui .adq-admin .ev-row>.grow{flex:1;min-width:0}.classic-ui .adq-admin .end-date{width:auto;display:inline-block;height:34px;font-size:13px;margin-left:6px}.classic-ui .adq-admin .ev-row .danger{border:1px solid #e7c0bc;border-radius:8px;color:#c0392b;text-decoration:none;padding:6px 10px}
+
+.classic-ui .classic-auth-form .auth-tabs{background:transparent;border-radius:0;min-height:0;height:auto;box-shadow:none}.classic-ui .classic-auth-form .auth-tabs button{border-radius:0;min-height:0;height:auto;box-shadow:none;flex:none;padding:0;line-height:normal}.classic-ui .classic-auth-form .pd-enter{margin-bottom:0}
+
+.classic-ui .classic-dossier-heading>span{white-space:nowrap;flex-shrink:0;align-items:center}.classic-ui .classic-dossier-picker>select{margin-top:0}
+.classic-ui .classic-dossier-state{margin:8px 0 0;color:var(--color-text-sub);font-size:12px;line-height:1.5}
+.classic-ui .classic-dossier-state[data-error="true"]{color:#dc2626}
+.classic-ui .classic-coach-field{position:relative;display:block;min-width:0}.classic-ui .classic-coach-field>span{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:13px;opacity:.8;pointer-events:none}.classic-ui .classic-coach-field>i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:14px;font-style:normal;color:#9ca3af;pointer-events:none}
+.classic-ui .classic-coach-grid .classic-coach-select{appearance:none;padding-left:36px;padding-right:32px}.classic-ui .classic-coach-select.has-value{border-color:#99f6e4;color:#134e4a}
+.classic-ui .coaching-report summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}.classic-ui .coaching-report summary::-webkit-details-marker{display:none}.classic-ui .coaching-report summary:after{content:'⌄';display:grid;place-items:center;flex-shrink:0;width:24px;height:24px;background:white;box-shadow:0 1px 2px #0000000d;border-radius:50%;color:#0d9488;font-size:18px}.classic-ui .coaching-report details[open]>summary:after{transform:rotate(180deg)}
+
+.classic-ui .classic-attendance .att-x{min-height:0;height:30px}.classic-ui .classic-attendance .att-late{color:#dc2626;font-weight:700}.classic-ui .classic-attendance .att-title .att-org{margin-left:6px}.classic-ui .classic-attendance .text-button{font-size:12px;font-weight:700;text-decoration:none;color:var(--color-primary);min-height:0;padding:0;border:0;background:none}
+
+/* QR로 직접 들어온 출석도 기존 활동 화면 위 시트 형태를 쓴다. */
+.classic-ui dialog.modal.classic-modal-sheet:has(>.att-sheet){position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:560px;height:auto;max-height:calc(92dvh - 66px);padding:14px 16px calc(28px + 66px + env(safe-area-inset-bottom,0px));border:0;border-radius:20px 20px 0 0;background:white;overflow:auto;box-shadow:0 -10px 40px #0002;font-size:16px;line-height:1.5;outline:none}
+.classic-ui dialog:has(>.att-sheet)::backdrop{background:rgba(0,0,0,.45)}.classic-ui .att-sheet .att-title{margin:2px 0 0}.classic-ui .att-sheet .att-ans b{font-size:13.5px}.classic-ui .att-sheet fieldset{margin:0;border:0;padding:0;min-width:0}.classic-ui .att-sheet fieldset.att-q{margin-top:16px}.classic-ui .att-sheet .att-q-l{float:none;width:auto}.classic-ui .att-sheet .att-opt{width:auto}.classic-ui .att-sheet .att-muted{margin:0}.classic-ui .att-sheet .att-result>b{display:block;font-size:16px}
+.classic-ui .classic-attendance-identify{max-width:440px;margin:24px auto;padding:20px;border:1px solid var(--color-border);border-radius:16px;background:white}.classic-ui .classic-attendance-identify h1{font-size:22px}.classic-ui .classic-attendance-empty{min-height:100dvh;background:var(--color-bg)}
+
+.classic-ui dialog.modal:has(>.att-sheet)>.classic-sheet-back{height:auto;padding:13px 16px;margin-bottom:10px;font-size:15px;line-height:1.5}
+
+/* QR 첫 입장은 A처럼 이미 펼친 책을 쓰며 출석 시트에도 하단 메뉴를 남긴다. */
+.classic-ui #pdSplash.bk-qr *, .classic-ui #pdSplash.bk-qr *::before, .classic-ui #pdSplash.bk-qr *::after{transition:none!important;animation:none!important}
+.classic-ui .adq-admin>.kko-card{margin:0 0 14px;padding:16px}
+.classic-ui .adq-admin{display:block}
+.classic-ui #sec-calendar .pz-ev1-mid{padding:0;border:0;background:transparent;text-align:left;font:inherit;min-height:0}
+.classic-ui #sec-calendar .pz-ev1-btns button{min-height:0}
+.classic-ui dialog.classic-modal-sheet::backdrop{background:rgba(0,0,0,.45)}
+.classic-ui #sec-calendar .classic-event-signup h3+p{margin:2px 0 0}
+.classic-ui #sec-calendar .classic-signup-options>label.cal-lbl{font-weight:700}
+.classic-ui #sec-calendar .classic-signup-options>label.cal-lbl small{font-weight:400}
+.classic-ui #sec-calendar .classic-signup-options input.cal-inp{height:44px;min-height:44px;font-weight:400}
+.classic-ui #sec-calendar .classic-signup-actions button{padding:0}
+.classic-ui .classic-personal-editor label.cal-lbl{margin:14px 0 0;font-weight:700}
+.classic-ui .classic-personal-editor h3{margin:0}
+.classic-ui .classic-personal-editor .cal-lbl small{font-weight:400}
+.classic-ui .classic-personal-editor input.cal-inp{height:44px;min-height:44px;font-weight:400}
+.classic-ui .classic-personal-editor textarea.cal-inp{font-weight:400}
+.classic-ui .classic-personal-editor .cal-seg button{min-height:0}
+.classic-ui #sec-calendar .cal-dtabs button.on:not(.main){background:var(--color-primary)}
+.classic-ui .classic-personal-actions button{padding:0}
+.classic-ui .classic-personal-actions{display:flex;margin-top:24px}
+.classic-ui .classic-personal-actions .kko-btn-outline{flex:1}
+.classic-ui .classic-personal-actions .kko-btn-main{flex:2}
+.classic-ui .schedule-sheet input.cal-inp{height:44px;min-height:44px}
+.classic-ui .schedule-sheet .schedule-actions button{padding:0}
+.classic-ui .classic-calendar-contact-fields{display:flex;gap:8px}
+.classic-ui .classic-calendar-contact-fields input{flex:1;min-width:0}
+.classic-ui .classic-calendar-contact-fields input:last-child{flex:1.4}
+.classic-ui .classic-calendar-fixed-dept{display:flex;align-items:center;font-weight:800;color:#2D9B6F;background:#F0FAF5}
+.classic-ui .classic-personal-editor .classic-calendar-plan-input textarea{min-height:52px}
+.classic-ui #sec-calendar #pzBoardTabs button{min-height:36px;padding:0}
+@media(min-width:1024px){.classic-ui #pzCalBox .cal-dtabs button{font-size:17px}}
+@media(max-width:1023px){.classic-ui #sec-calendar .pz-appbar-row{padding:0;gap:10px}.classic-ui #sec-calendar .pz-logo{font-size:19px;gap:5px}}
+.classic-ui .classic-event-cheers .cal-ch-open{padding:0;border:0;min-height:0;background:transparent;line-height:0}
+.classic-ui dialog.cn-lightbox.classic-image-zoom[open]{inset:0;margin:0;border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;display:flex}
+.classic-ui dialog.cn-lightbox.classic-image-zoom::backdrop{background:transparent}
+.classic-ui #admin-subtabs a.kko-tab{flex:0 0 auto;min-height:36px;padding:8px 14px;border:0}
+.classic-ui .adq-admin-heading{display:block;margin-bottom:8px;font-size:16px;line-height:24px}
+.classic-ui .adq-admin form label{display:block;margin:8px 0 4px;font-size:12px;font-weight:500;color:var(--color-text-sub)}
+.classic-ui .adq-admin form label .cal-inp{display:block;width:100%;height:40px;min-height:40px;margin:4px 0 0;padding:0 10px;font-size:14px;font-weight:400}
+.classic-ui .adq-admin form label textarea.cal-inp{height:56px;min-height:56px;padding:8px 10px}
+.classic-ui .adq-admin .ev-row .muted{font-size:12px}
+.classic-ui .adq-admin .ev-row label{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;font-weight:400;color:var(--color-text-sub)}
+.classic-ui .adq-admin .end-date{height:30px;min-height:30px;width:auto;margin:0;padding:0 6px;font-size:12px}
+.classic-ui .adq-admin .ev-row>.danger{height:32px;padding:0 10px;font-size:12px;border:1px solid #c95555;border-radius:10px;color:#c95555}
+@media(min-width:1221px){.classic-ui:has(#sec-admin) .dk-nav-in{gap:28px}.classic-ui:has(#sec-admin) .pz-gnb a{font-size:16px;padding:0 14px}}
+@media(min-width:1221px){.classic-ui:has(#sec-calendar) .dk-nav-in{gap:28px}.classic-ui:has(#sec-calendar) .pz-gnb a{font-size:16px;padding:0 14px}}
+@media(min-width:1221px){.classic-ui:has(#sec-calendar) .dk-logo{font-size:19px;letter-spacing:-.04em}.classic-ui:has(#sec-calendar) .pz-gnb{gap:2px}.classic-ui:has(#sec-calendar) .pz-gnb a{letter-spacing:-.02em}}
+.classic-ui .att-sheet label.att-q{display:block;margin-top:16px;font:inherit}
+.classic-ui .att-sheet label.att-q>.att-q-l{display:block;font-size:14px;font-weight:800;margin-bottom:8px}
+.classic-ui .classic-attendance-header{display:none}
+@media(max-width:1023px){.classic-ui:has(dialog[open]) .att-mobile-menu #bottomTabBar{visibility:visible}.classic-ui .classic-attendance-header{display:flex;align-items:center;justify-content:space-between;gap:8px;height:56px;padding:0 16px;border-bottom:1px solid var(--color-border);font-size:18px;background:white}.classic-ui .classic-attendance-header .classic-mobile-account{display:flex;gap:8px;align-items:center}.classic-ui .classic-attendance-header .classic-account-label{font-size:12px}}
+/* 내 계정의 등급 안내는 A의 독립된 가운데 창과 동일한 표시 계약을 쓴다. */
+.classic-ui #growthModal.modal.classic-modal-growth{inset:0;margin:auto;width:calc(100% - 32px);max-width:640px;max-height:calc(100dvh - 80px);height:fit-content;padding:24px;border-radius:16px;background:#fff;color:var(--dg-text);box-shadow:0 25px 50px -12px #0004}
+.classic-ui #growthModal.modal.classic-modal-growth::backdrop{background:rgba(0,0,0,.4)}
+.classic-ui .classic-growth-heading{margin:0 0 12px;font-size:18px;font-weight:700;line-height:28px}
+.classic-ui #growthModal .gg{padding:0}
+.classic-ui #growthModal .gg-chip{height:36px;min-height:36px;min-width:0;padding:0 14px}
+.classic-ui #growthModal .gg-dos{list-style:none}
+.classic-ui #growthModal .gg-go{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:40px;color:white}
+.classic-ui .classic-growth-next{margin:14px 0 12px;color:var(--dg-text-sub);font-size:14px;line-height:20px}
+.classic-ui .classic-growth-conditions{display:flex;flex-direction:column;gap:8px}
+.classic-ui .classic-growth-condition{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:#f3f4f6;font-size:14px;line-height:20px}
+.classic-ui .classic-growth-condition[data-done=true]{background:#22c55e1a}
+.classic-ui .classic-growth-check{font-size:20px;line-height:28px}
+.classic-ui .classic-growth-condition>div{flex:1;min-width:0}
+.classic-ui .classic-growth-condition strong{display:block;font-size:14px;font-weight:700}
+.classic-ui .classic-growth-condition small{display:block;font-size:12px;line-height:16px;color:var(--dg-text-sub)}
+.classic-ui .classic-growth-condition>b{font-size:14px;font-weight:900;color:var(--dg-text-sub)}
+.classic-ui .classic-growth-condition[data-done=true]>b{color:#16a34a}
+.classic-ui .classic-growth-footer{display:flex;justify-content:flex-end;margin-top:24px}
+.classic-ui .classic-growth-footer button{height:48px;min-height:48px;padding:0 16px;border:0;background:transparent;color:var(--dg-text);font-size:14px;font-weight:600}
+.classic-ui .account-grade[data-grade="휴교사"]{background:#e0e0e0;color:#555}
+.classic-ui .account-grade[data-grade="활동교사"]{background:#ffe58a;color:#6b4e00}
+.classic-ui .account-grade[data-grade="정교사"]{background:#bfebd3;color:#11623b}
+.classic-ui .account-grade[data-grade="우수교사"]{background:#6b21a8;color:#fff}
+.classic-ui .account-grade[data-grade="기타"]{background:#e3eaf5;color:#334766}
+.classic-ui .account-grade>small{font-size:12.5px;font-weight:700;opacity:.8}
+.classic-ui .account-grade>strong{font-weight:900;letter-spacing:-.03em}
+.classic-ui .account-grade>p{font-size:13.5px;line-height:1.5}
+.classic-ui .account-grade-condition{font-size:13.5px;margin-top:6px}
+/* A 공용 시트와 연결 화면의 입력/목록 계약. 범위 밖 시트는 건드리지 않는다. */
+.classic-ui .modal.classic-modal-sheet:has(>.classic-profile-identity,>.classic-connect-sheet-footer,.classic-help-form,>.classic-help-badges,>.classic-account-sheet,>.classic-connect-filter-picker){max-height:calc(92dvh - 66px);padding:14px 16px calc(94px + env(safe-area-inset-bottom,0px))}
+.classic-ui .modal.classic-modal-sheet:has(>.classic-profile-identity,>.classic-connect-sheet-footer,.classic-help-form,>.classic-help-badges,>.classic-account-sheet,>.classic-connect-filter-picker)::backdrop{background:rgba(0,0,0,.45)}
+.classic-ui .modal.classic-modal-sheet:has(>.classic-profile-identity,>.classic-connect-sheet-footer,.classic-help-form,>.classic-help-badges,>.classic-account-sheet,>.classic-connect-filter-picker)>.classic-sheet-back{height:auto;margin-bottom:10px;padding:13px 16px;font-size:15px;line-height:23px}
+.classic-ui .classic-connect-filter-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.classic-ui .classic-connect-filter-grid .kko-input{width:100%;min-width:0;font-weight:400}
+.classic-ui .classic-multi-filter{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.classic-ui .classic-profile-list>.classic-profile-card{content-visibility:auto;contain-intrinsic-size:auto 160px}
+.classic-ui .classic-help-editor-title{margin:0;font-size:20px;font-weight:800;line-height:30px}
+.classic-ui .classic-help-editor-title+.cn-sec-sub{margin:4px 0 0;font-size:14px;line-height:1.5}
+.classic-ui .classic-help-form{padding:0;margin:0}
+.classic-ui .classic-help-form .cn-lbl{margin:18px 0 0}
+.classic-ui .classic-help-form .kko-input{margin-top:7px;font-weight:400;font-size:15.5px;min-height:50px;padding:12px 14px;line-height:normal}
+.classic-ui .classic-help-form select.kko-input{min-height:40px;font-size:14px;padding:6px 8px}
+.classic-ui .classic-help-delete[data-armed=true]{background:#dc2626;color:white}
+.classic-ui .classic-connect-filter-picker{font-size:17px;font-weight:800;margin:4px 0}
+.classic-ui .classic-connect-filter-picker small{font-size:inherit;font-weight:400;color:var(--color-text-sub)}
+.classic-ui .classic-connect-choices>legend:empty{display:none}
+.classic-ui .classic-card-editor-panel .kko-input{font-weight:400}
+.classic-ui .cn-pf-v{white-space:pre-wrap}
+/* A의 고정된 앱 틀 안에서 본문만 스크롤한다. 로그인/공개 QR 화면은 제외한다. */
+.classic-ui:has(>.classic-workspace){height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.classic-ui:has(>.classic-workspace)>.dk-nav{flex-shrink:0}
+.classic-ui:has(>.classic-workspace)>.classic-workspace{flex:1;min-height:0;overflow-y:auto;width:100%;overscroll-behavior-y:contain}
+.classic-ui:has(>.classic-workspace)>.classic-workspace.bible-workspace{max-width:none;padding:0;overflow:hidden}
+.classic-bible-shell,.classic-bible-shell>iframe{width:100%;height:100%}
+.classic-bible-shell>iframe{display:block;border:0;background:#fff}
+@media(max-width:1023px){.classic-ui:has(>.classic-workspace)>.classic-workspace.bible-workspace{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}}
+.classic-ui .classic-chat-heading{display:flex;align-items:center;gap:8px;padding-bottom:8px;margin:0}
+.classic-ui .classic-chat-heading>strong{flex:1;min-width:0;font-size:16px;font-weight:700}
+.classic-ui .classic-chat-back{font-size:22px;line-height:33px;background:none;border:0;padding:0 6px;color:inherit;min-height:0}
+.classic-ui .classic-chat-share{border:0;cursor:pointer;font-size:12px;min-height:0}
+.classic-ui #sec-connect .cn-chat-log{min-height:0;box-shadow:none;border:0}
+.classic-ui .classic-chat-row{display:flex;flex-direction:column;align-items:flex-start}
+.classic-ui .classic-chat-row[data-mine=true]{align-items:flex-end}
+.classic-ui .classic-chat-older{align-self:stretch;min-height:0}
+.classic-ui .classic-chat-empty{padding:40px 0;text-align:center}
+.classic-ui .classic-private-compose{display:flex;align-items:flex-end;gap:8px;padding-top:8px;margin:0}
+.classic-ui .classic-private-compose>label{flex:1;min-width:0;display:flex;margin:0}
+.classic-ui #sec-connect .classic-private-compose textarea.kko-input{height:44px;min-height:44px;max-height:96px;border-radius:22px;padding:10px 16px;width:100%;font-weight:400;resize:vertical}
+.classic-ui .classic-chat-send{flex-shrink:0;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--color-primary);color:#fff;border:0;font-size:18px}
+.classic-ui #sec-connect .classic-help-editor-title+.cn-sec-sub{margin:4px 0 0;font-size:14px;line-height:1.5}
+.classic-ui #sec-connect .classic-help-form .cn-lbl{margin:18px 0 0}
+.classic-ui #sec-connect .classic-help-form select.kko-input{height:40px;min-height:40px;padding:6px 8px;font-size:14px;font-weight:400}
+.classic-ui #sec-connect .classic-connect-filter-grid .kko-input{height:40px;min-height:40px;padding:6px 8px;font-size:14px;font-weight:400}
+.classic-ui #sec-connect .cn-sum-tot{min-height:0;height:auto;border:0;background:transparent;text-align:left;font:inherit}
+@media print{.classic-ui .learning-protected{display:none!important}}
+.classic-ui dialog.modal.classic-modal:has(>.classic-encouragement-form){inset:0;margin:auto;width:calc(100% - 32px);max-width:384px;height:fit-content;max-height:calc(100dvh - 32px);padding:20px;border-radius:14px;font-size:14px;line-height:1.5}
+.classic-ui dialog.modal.classic-modal:has(>.classic-encouragement-form)::backdrop{background:rgba(0,0,0,.5)}
+.classic-encouragement-form h3{font-size:18px;font-weight:700;margin:0 0 4px;line-height:1.5}
+.classic-encouragement-form>p{font-size:14px;line-height:1.5;color:var(--dg-text-sub);margin:0 0 12px}
+.classic-encouragement-form>input,.classic-encouragement-form>textarea{width:100%;border:1px solid var(--color-border);border-radius:8px;font-size:14px;margin:0 0 8px;padding:8px 12px;min-height:32px}
+.classic-encouragement-form>textarea{height:112px;margin-bottom:12px}
+.classic-encouragement-form>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.classic-encouragement-form>div:last-child button{height:32px;min-height:32px;border:0;border-radius:8px;font-size:14px;font-weight:600}
+.classic-ui dialog.modal.classic-modal .classic-encouragement-form>input{height:32px;min-height:0;padding:0 12px;line-height:32px;border-radius:14px}
+.classic-ui dialog.modal.classic-modal .classic-encouragement-form>textarea{height:138px;min-height:48px;padding:4px 12px;line-height:32px;border-radius:14px}
+.classic-ui dialog.modal.classic-modal .classic-encouragement-form>div:last-child button{padding:0 12px;line-height:14px;border-radius:14px;background:transparent}
+.classic-ui dialog.modal.classic-modal .classic-encouragement-form>div:last-child button.primary{background:oklch(66.62% .1367 166.90);color:white}
+.classic-ui dialog.modal.classic-modal.classic-modal-sheet:has(>.classic-roster-editor){inset-block-end:0;max-height:calc(92dvh - 66px);padding:14px 16px calc(94px + env(safe-area-inset-bottom,0px));font-size:16px;line-height:1.5}
+.classic-ui dialog.modal:has(>.classic-roster-editor)>.classic-sheet-back{height:auto;margin-bottom:10px;padding:13px 16px;font-size:15px;line-height:1.5}
+.classic-ui dialog.modal:has(>.classic-roster-editor)>.classic-app-toast{margin:0;line-height:1.5}
+.classic-ui .classic-roster-editor h3{margin:0;font-size:18px;font-weight:800;line-height:1.5}
+.classic-ui .classic-roster-editor fieldset{margin:0;padding:0;border:0}
+.classic-ui .classic-roster-editor .filter-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.classic-ui .classic-roster-editor label{display:block;margin:12px 0 4px;font-size:13px;font-weight:700;color:#4b5651;line-height:1.5}
+.classic-ui .classic-roster-editor input,.classic-ui .classic-roster-editor select{display:block;width:100%;height:44px;min-height:44px;margin:0;border:1px solid #d6dbd8;border-radius:10px;padding:0 12px;font-size:16px;line-height:1.5;font-weight:400;background:white}
+.classic-ui .classic-roster-editor .help{margin:12px 2px;padding:0;background:transparent;border:0;color:#6b7772;font-size:14px;line-height:1.5}
+.classic-ui .classic-roster-editor .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.classic-ui .classic-roster-editor .toolbar button{height:44px;min-height:44px;padding:0 16px;border-radius:10px;font-size:15px;font-weight:700;line-height:1.5}
+.classic-ui dialog.modal.classic-modal.classic-modal-sheet{inset-block-end:0;max-height:calc(92dvh - 66px);padding:14px 16px calc(94px + env(safe-area-inset-bottom,0px));font-size:16px;line-height:1.5}
+.classic-ui dialog.modal.classic-modal-sheet>.classic-sheet-back{height:auto;margin-bottom:10px;padding:13px 16px;font-size:15px;line-height:1.5}
+.classic-ui .classic-roster-export h3{margin:0;font-size:18px;font-weight:800;line-height:1.5}
+.classic-ui .classic-roster-export fieldset{border:0;padding:0;margin:0;min-width:0}
+.classic-ui .classic-roster-export .ra-f{margin-bottom:0}
+.classic-ui .classic-roster-export .ra-f input{height:44px;min-height:44px;line-height:1.5}
+.classic-ui .classic-roster-export .ra-acts .ra-btn{min-height:44px;padding:0 16px;border-radius:10px;line-height:1.5}
+.classic-ui .classic-room-records[data-continuous="true"] > .tr-card.tr-fb { margin: 0 0 8px; }
+.classic-ui .classic-room-records[data-continuous="true"] > .tr-card.tr-fb > summary { font-weight: 400; }
+.classic-ui .classic-room-records[data-continuous="true"] > .tr-card.tr-fb > summary > b { font-weight: 700; }
+.classic-ui .classic-card-editor [data-card-field][aria-invalid="true"] { outline: 2px solid #dc2626; }

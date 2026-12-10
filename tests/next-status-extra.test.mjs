@@ -17,6 +17,54 @@ test('참여 이미지의 다섯 부서·제목·빈 자료·백분율은 기존
  }
  assert.equal(percent(1,3),33.3);assert.equal(percent(1,0),0);
 });
+test('참여 현황은 PNG 저장·공유 중 그래프를 유지하고 실패와 공유 취소를 구분한다',async()=>{
+ const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
+ const pngBlob=new Blob([Buffer.from(png,'base64')],{type:'image/png'});
+ const drawing=new Proxy({}, {get:()=>()=>{}});
+ const canvas={parentElement:{clientWidth:640},style:{},getContext:()=>drawing,
+  toDataURL:type=>`data:${type};base64,${png}`,toBlob:callback=>callback(pngBlob)};
+ const alert={hidden:true,textContent:''};
+ const save={click(){return this.onclick();}},share={};
+ const nodes={partCanvas:canvas,partSave:save,partShare:share,partFileError:alert};
+ const downloads=[],shared=[];
+ const navigator={canShare:()=>true,share:async options=>{shared.push(options);}};
+ const ctx={Blob,File,navigator,orgSummary:{asOf:'2026-12-10',month:'2026-12',orgs:[]},document:{
+  getElementById:id=>nodes[id],
+  createElement:()=>({click(){downloads.push([this.download,this.href]);}}),
+ }};
+ vm.createContext(ctx);vm.runInContext(part('const PART_DEPTS =','// 11/8(사용자) 미활동'),ctx);
+ assert.match(vm.runInContext('participationSectionHtml()',ctx),/<\/canvas><p id="partFileError"[^>]+role="alert" hidden>/);
+ vm.runInContext('drawParticipationChart()',ctx);
+
+ save.click();
+ const filename='부서별참여현황_2026-12-10.png';
+ assert.deepEqual(downloads,[[filename,`data:image/png;base64,${png}`]]);
+ await share.onclick();
+ assert.equal(shared[0].files[0].name,filename);
+ assert.equal(shared[0].files[0].type,'image/png');
+ assert.deepEqual(Buffer.from(await shared[0].files[0].arrayBuffer()),Buffer.from(png,'base64'));
+ navigator.canShare=()=>false;
+ await share.onclick();
+ assert.equal(downloads.length,2);
+
+ canvas.toDataURL=()=>{throw new Error('저장 실패');};
+ save.click();
+ assert.deepEqual(alert,{hidden:false,textContent:'이미지를 저장하지 못했어요. 다시 시도해 주세요.'});
+ canvas.toBlob=callback=>callback(null);
+ await share.onclick();
+ assert.deepEqual(alert,{hidden:false,textContent:'이미지를 만들지 못했어요.'});
+ canvas.toBlob=callback=>callback(pngBlob);
+ navigator.canShare=()=>true;
+ navigator.share=async()=>{throw new Error('공유 실패');};
+ await share.onclick();
+ assert.deepEqual(alert,{hidden:false,textContent:'공유하지 못했어요. 이미지로 저장해 주세요.'});
+ navigator.share=async()=>{throw new DOMException('취소','AbortError');};
+ await share.onclick();
+ assert.deepEqual(alert,{hidden:true,textContent:''});
+ assert.equal(nodes.partCanvas,canvas);
+ assert.equal(canvas.style.width,'628px');
+ assert.equal(downloads.length,2);
+});
 test('MVP는 부서 전체 최댓값·첫 동률·0건 미선정을 유지하며 이름 가림은 기존과 같다',()=>{
  const ctx={};vm.createContext(ctx);vm.runInContext(part('function maskName(nm)','    App.maskName ='),ctx);
  for(const name of ['', '가', '가나', ' 가짜교사 ', '가😀나']){ctx.value=name;assert.equal(maskName(name),vm.runInContext('maskName(value)',ctx));}

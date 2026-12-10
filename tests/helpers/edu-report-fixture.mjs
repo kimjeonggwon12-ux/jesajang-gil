@@ -36,6 +36,7 @@ export function seedEduReport(bulk=false){
  ('#교육:${ER.series}','-990190','가짜 교육 보고방',true),('교역자','-990191','가짜 교역자 방',true),
  ('청년회','-990192','가짜 청년 전체 방',true),('청년회/01지역','-990193','가짜 청년 1지역',true),
  ('청년회/02지역','-990194','가짜 청년 2지역',true),('부녀회/01지역','-990195','가짜 부녀 1지역',true),
+ ('청년회#교육','-990198/42','가짜 청년 교육 주제',true),
  ('청년회#총합','-990196','중복 제외 방',true),('부녀회/기타','-990197','기존 회장단 방',true);
  ${bulk?`insert into edu_roster(roster_key,member_id,name,dept,region,position,sort_order) select '${ER.key}',(9900019000000+i)::text,'가짜대량'||i,'청년회','03지역','담당',100+i from generate_series(1,1005)i;`:''}`);
 }

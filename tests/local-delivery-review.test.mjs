@@ -2,7 +2,7 @@ import {test,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {sql,ids,login} from './helpers/local-db.mjs';
 import {seedEducation,OWNER,A} from './helpers/education-fixture.mjs';
-const bases=['http://127.0.0.1:58433','http://127.0.0.1:58434'];
+const bases=['http://127.0.0.1:58733','http://127.0.0.1:58734'];
 let owner,admin,member;
 async function review(base,params={},token=owner){const r=await fetch(base+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'getDeliveryReview',...params,...(token?{_tk:token}:{})})});return{status:r.status,body:await r.json()};}
 beforeEach(async()=>{

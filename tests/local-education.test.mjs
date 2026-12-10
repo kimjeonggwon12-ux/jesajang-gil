@@ -128,7 +128,7 @@ test('연결 해제와 PIN 변경은 텔레그램의 기존 권한을 무효화�
 });
 test('새 권한·연결 표와 연결 함수는 익명·일반 Supabase 계정에 공개되지 않는다',async()=>{
   for(const role of ['anon','authenticated'])for(const endpoint of ['education_delegations','education_telegram_links','education_telegram_challenges','education_access_events','rpc/education_telegram_consume']) {
-    const rpc=endpoint.startsWith('rpc/');const r=await fetch('http://127.0.0.1:58432/'+endpoint,{method:rpc?'POST':'GET',headers:{Authorization:'Bearer '+jwt(role),'content-type':'application/json'},...(rpc?{body:JSON.stringify({p_hash:'x',p_user_id:'990101'})}:{})});assert.ok([401,403].includes(r.status),role+' '+endpoint+' '+r.status);
+    const rpc=endpoint.startsWith('rpc/');const r=await fetch('http://127.0.0.1:58732/'+endpoint,{method:rpc?'POST':'GET',headers:{Authorization:'Bearer '+jwt(role),'content-type':'application/json'},...(rpc?{body:JSON.stringify({p_hash:'x',p_user_id:'990101'})}:{})});assert.ok([401,403].includes(r.status),role+' '+endpoint+' '+r.status);
   }
   assert.equal(sql("select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname like 'education_%' and c.relkind='r' and not c.relrowsecurity"),'0');
 });

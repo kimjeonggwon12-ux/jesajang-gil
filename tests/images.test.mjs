@@ -12,7 +12,7 @@ mock.module('aws4fetch',{exports:{AwsClient:class {async fetch(url,init){
 }}}});
 for(const k of Object.keys(process.env))if(k.startsWith('R2_'))delete process.env[k];
 globalThis.fetch=async()=>{throw Error('External network disabled in image tests');};
-const {storeImage}=await import('../server/lib/images.js');
+const {storeImage,putDoc}=await import('../server/lib/images.js');
 const input=await imageFixture(), asData=(b=input,type='image/jpeg')=>`data:${type};base64,${b.toString('base64')}`;
 beforeEach(()=>{
   writes=[];failPreview=false;
@@ -46,8 +46,16 @@ test('위장 형식·잘린 파일·과도한 바이트/픽셀·SVG를 저장 �
 test('사본이 준비된 새 주소만 반환하며 원본을 재인코딩하거나 덮어쓰지 않는다',async()=>{
   const url=await storeImage(asData(),'report');assert.match(url,/\.iv1-320-960\.jpg$/);
   assert.equal(writes.length,3);assert.ok(Buffer.from(writes.at(-1).body).equals(input));
+  for(const write of writes) assert.equal(new Headers(write.headers).get('content-length'), String(write.body.byteLength));
   for(const size of [320,960])assert.ok(writes.some(w=>w.url.endsWith(`.w${size}.webp`)));
   assert.equal(new Set(writes.map(w=>w.url)).size,3);
+});
+test('서버가 작은 문서를 직접 보내면 실제 바이트 수를 저장소에 전달한다',async()=>{
+  const bytes=Buffer.from('%PDF-1.4\n한글 문서\n%%EOF');
+  await putDoc(bytes,'안내.pdf','room-files');
+  assert.equal(writes.length,1);
+  assert.equal(new Headers(writes[0].headers).get('content-length'),String(bytes.byteLength));
+  assert.deepEqual(writes[0].body,bytes);
 });
 test('사본 업로드가 실패하면 원본 주소로 저장하고 깨진 사본 주소는 반환하지 않는다',async()=>{
   failPreview=true;const url=await storeImage(asData(),'report');assert.ok(!url.includes('.iv1-'));

@@ -1,10 +1,11 @@
-export type AttendanceQuestion={id:string;label:string;type:'choice'|'multi'|'text';required:boolean;options:string[]};
-export type AttendanceMeeting={sessionLabel?:string;sessionStart?:string;meetingId:string;title:string;date:string;start:string;end:string;start2?:string;place:string;openBefore:number;slots:{start:string;end:string}[];org:string;district:string|number|null;questions:AttendanceQuestion[];open?:boolean;reason?:string;status?:string;askDistrict?:boolean;askDept?:boolean};
+export type AttendanceQuestion={id:string;label:string;type:'choice'|'multi'|'text';required:boolean;options:string[];retired?:boolean};
+export type AttendanceMeeting={needCode?:boolean;selfCheck?:boolean;attendCode?:string;sessionLabel?:string;sessionStart?:string;meetingId:string;title:string;date:string;start:string;end:string;start2?:string;place:string;openBefore:number;slots:{start:string;end:string}[];org:string;district:string|number|null;questions:AttendanceQuestion[];retiredQuestions?:AttendanceQuestion[];surveyVersion?:string;open?:boolean;reason?:string;status?:string;askDistrict?:boolean;askDept?:boolean};
 export type AttendanceRecord={additionalRecords?:AttendanceRecord[];tierNow?:string;tierUpdatePending?:boolean;recordId:string;meetingId:string;memberId:string;name:string;dept:string;position:string;answers:Record<string,string|string[]>;at:string;method:string;pickOrg:string;pickDistrict:string|number;dept24:string;late:string};
 export type AttendanceMine=AttendanceRecord|{meetingId:string;limited:true};
 export type AttendanceData={meeting:AttendanceMeeting;mine:AttendanceMine|null;me?:{guest?:boolean;name?:string;position:string;label?:string;dept?:string;region?:string;sameName?:string[];late:string}};
 export type MyAttendance={meetings:AttendanceMeeting[];records:AttendanceRecord[]};
 export type AttendanceIdentity={memberId:string;name:string;token:string};
+export const ATTENDANCE_RECORDS_PATH='/attendance?view=records';
 export const ATTEND_ORGS=['교역자','자문','장년','부녀','청년'];
 const maxima:Record<string,number>={자문:10,장년:13,부녀:12,청년:6};
 const extras:Record<string,string[]>={자문:['새신자'],장년:['새신자'],부녀:['유아모','새신자'],청년:['기타']};
@@ -13,6 +14,10 @@ export const districtLabel=(value:string|number)=>/^\d+$/.test(String(value))?va
 export function attendanceLabel({org,district}:{org?:string;district?:string|number|null}){return [org?org+(maxima[org]?'회':''):'',district!=null&&district!==''?districtLabel(district):''].filter(Boolean).join(' ');}
 export const attendanceWhen=(m:AttendanceMeeting)=>String(m.date||'').slice(5).replace('-','/')+((m.slots||[]).length>1?' '+m.slots.map(t=>t.start+'~'+t.end).join(' · '):`${m.start?' '+m.start:''}${m.end?'~'+m.end:''}`);
 export const attendanceAnswer=(value:string|string[]|undefined)=>Array.isArray(value)?value.join(', '):String(value==null?'':value);
+export function attendanceAnswerQuestions(meeting:AttendanceMeeting,records:AttendanceRecord[]){
+ return [...meeting.questions,...(meeting.retiredQuestions||[]).filter(q=>records.some(row=>attendanceAnswer(row.answers[q.id])))];
+}
+export const attendanceQuestionLabel=(question:AttendanceQuestion)=>question.label+(question.retired?' (이전 문항)':'');
 export const attendancePick=(r:AttendanceRecord)=>[attendanceLabel({org:r.pickOrg,district:r.pickDistrict}),r.dept24].filter(Boolean).join(' · ');
 // 저장된 지각 표시를 우선하고 옛 기록만 기존 화면과 같은 시각 계산으로 보완한다.
 export function attendanceLate(m:AttendanceMeeting,r:AttendanceRecord){

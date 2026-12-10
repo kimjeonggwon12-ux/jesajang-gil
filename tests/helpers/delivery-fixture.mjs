@@ -8,7 +8,7 @@ globalThis.Date=class extends RealDate{constructor(...a){super(...(a.length?a:[c
 export const atInstant=value=>{clock=RealDate.parse(value);assert.ok(Number.isFinite(clock));};
 export const at=hm=>{clock=RealDate.parse(day+'T'+hm+':00+09:00');};
 for(const k of Object.keys(process.env))if(/SUPABASE|TEACHERSQUARE|TELEGRAM|ATT_|BOT_TOKEN|R2_|GEMINI|VERCEL|AUTH_SIGNING/.test(k))delete process.env[k];
-Object.assign(process.env,{SUPABASE_URL:'http://127.0.0.1:58433',SUPABASE_SERVICE_ROLE_KEY:jwt('service_role'),ATT_BOT_TOKEN:'990123:local-only',ATT_ADMIN_CHAT:'-990000',TEACHERSQUARE_CRON_KEY:'local-only-delivery-key'});
+Object.assign(process.env,{SUPABASE_URL:'http://127.0.0.1:58733',SUPABASE_SERVICE_ROLE_KEY:jwt('service_role'),ATT_BOT_TOKEN:'990123:local-only',ATT_ADMIN_CHAT:'-990000',TEACHERSQUARE_CRON_KEY:'local-only-delivery-key'});
 const originalFetch=fetch;
 export const calls=[],blocked=[];let fault=()=>'';
 export const setFault=fn=>{fault=fn;};
@@ -24,7 +24,7 @@ globalThis.fetch=async(input,init={})=>{
   if(f==='reject')return Response.json({ok:false,description:'가짜 거절'},{status:400});
   return Response.json({ok:true,result:{message_id:calls.length}});
  }
- if(u.hostname!=='127.0.0.1'||!['58432','58433','58434'].includes(u.port)){blocked.push(u.origin);throw Error('외부 연결 차단');}
+ if(u.hostname!=='127.0.0.1'||!['58732','58733','58734'].includes(u.port)){blocked.push(u.origin);throw Error('외부 연결 차단');}
  return originalFetch(input,{...init,redirect:'error'});
 };
 export async function prepare(){

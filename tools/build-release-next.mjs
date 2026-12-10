@@ -16,7 +16,7 @@ export function verifyPilotBuild(appDir=app){
  const {getRouteCacheKey}=requireNext('next/dist/server/lib/route-cache-key.js');
  const config=JSON.parse(readFileSync(path.join(dist,'required-server-files.json'),'utf8')).config;
  const checked=[];
- for(const route of ['/','/activities','/admin/pilot']){
+ for(const route of ['/','/activities','/admin/attendance']){
   assert.ok(prerender.routes[route]?.dataRoute?.endsWith('.rsc'),'정적 A/B 페이지 누락: '+route);
   const sources=Object.entries(routes).filter(([source,url])=>url===route&&source.endsWith('/page'));
   assert.equal(sources.length,1,'A/B 페이지 소스가 모호하거나 누락됨: '+route);
@@ -32,7 +32,7 @@ export function verifyPilotBuild(appDir=app){
  return {buildId:readFileSync(path.join(dist,'BUILD_ID'),'utf8').trim(),checked};
 }
 function main(){
-assert.equal(process.env.PILOT_ROUTING_ENABLED,'1','A/B 빌드·실행 환경 모두 PILOT_ROUTING_ENABLED=1 필요');
+
 assert.equal(Number(process.versions.node.split('.')[0]),24,'검증한 Node.js 24.x 사용');
 assert.ok(process.argv.length===2||(process.argv.length===3&&process.argv[2]==='--verify-only'));
 if(process.argv[2]!=='--verify-only'){

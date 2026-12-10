@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {rememberEntry,takeEntry,clearEntry} from '../next-app/lib/entry-handoff.ts';
-import {classicSection} from '../next-app/lib/classic-navigation.mjs';
+import {classicMenuTab,classicNav,classicSection} from '../next-app/lib/classic-navigation.mjs';
+import {legacyHash} from '../shared/pilot-paths.mjs';
 import {emptyActivity,activityPayload} from '../next-app/lib/activities.ts';
 test('보고 작성 중 AI로 이동해도 원래 보고 입력과 전달 내용은 따로 한 번씩 복원한다',()=>{
  const context={memberId:'fake-991',name:'가짜 사용자',dept:'장년회',targets:[],today:'2026-11-15'};
@@ -17,7 +18,15 @@ test('다른 로그인 또는 로그아웃 뒤에는 미저장 입력을 복원�
  rememberEntry(value,'session-a');assert.equal(takeEntry('activity','session-b'),null);assert.equal(takeEntry('activity','session-a'),null);
  rememberEntry(value,'session-a');clearEntry();assert.equal(takeEntry('activity','session-a'),null);
 });
-test('참여 하위 탭과 전도부 게시판은 원래 주 메뉴 표시를 유지한다',()=>{
- for(const section of ['yard','questions','bugs','contest'])assert.equal(classicSection('/community','section='+section),'join');
+test('공개 메뉴 순서와 함께·개강·초대 링크의 A 복귀 경로는 최신 운영 A와 같다',()=>{
+ assert.deepEqual(classicNav(false).map(item=>item.label),['일정·광고','나의교실','성경','연결','자랑','교재·영상']);
+ assert.equal(legacyHash('/community',new URLSearchParams('section=yard')),'join');
+ assert.equal(legacyHash('/rooms',new URLSearchParams('view=opening')),'admin');
+ assert.equal(legacyHash('/rooms',new URLSearchParams('code=ROOM-TEST')),'room=ROOMTEST');
+ for(const section of ['yard','questions','bugs','contest','all']){
+  const routeSection=classicSection('/community','section='+section);
+  assert.equal(routeSection,'join');
+  assert.equal(classicMenuTab(routeSection),'story');
+ }
  assert.equal(classicSection('/community','section=evangelism'),'calendar');assert.equal(classicSection('/community','section=story'),'story');
 });

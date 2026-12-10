@@ -3,18 +3,19 @@ import { db, run, selectAll } from '../lib/db.js';
 import { normId, kstDate, kstDateTime, fmtTs, sameId } from '../lib/util.js';
 import { clip, pickList, newId } from '../lib/input.js';
 import { afterAction } from '../lib/events.js';
-import { teachersByNid, isAdmin } from './roster.js';
+import { teachersByNid, isAdmin, isOwner, memberRoles } from './roster.js';
 import { storeImage, isStoredUrl } from '../lib/images.js';
 import { TARGET_STAGES } from './targets.js';
 import { targetNamesOf, targetNamesByOwner, scrubDeep } from '../lib/name-scrub.js';
 
-const CATEGORIES = ['사례', '질문', '나눔', '불편신고', '전도부'];
+// 12/1(사용자): '만남자랑' = 사례 코너 안 '전도 30일 720 이벤트 · 만남 자랑하기'
+const CATEGORIES = ['사례', '질문', '나눔', '불편신고', '전도부', '소감', '만남자랑'];
 // 예전에 '성공사례'·'실패사례'로 나뉘어 있던 글도 '사례'로 본다.
-const CATEGORY_ALIASES = { 사례: ['사례', '성공사례', '실패사례'] };
+const CATEGORY_ALIASES = { 사례: ['사례', '성공사례', '실패사례'], 소감: ['소감', '불편신고'] };
 // '마당' = 교사 마당: 사례(교사 이야기)와 전도부(전도부 게시판)가 아닌 모든 글
 const YARD = '마당';
 const inCategory = (wanted, actual) => !wanted || (wanted === YARD
-  ? !CATEGORY_ALIASES.사례.includes(actual) && actual !== '전도부'
+  ? !CATEGORY_ALIASES.사례.includes(actual) && actual !== '전도부' && actual !== '만남자랑'
   : (CATEGORY_ALIASES[wanted] || [wanted]).includes(actual));
 const CONTEST_TAG = '[이름 공모]';
 const PHOTO_MAX = 44000;
@@ -30,6 +31,7 @@ async function storePhotos(photos, thumb) {
   return { photos: stored, thumb: stored.length && thumb ? await storeImage(thumb, 'plaza/thumb') : '' };
 }
 
+import { hiddenFrom } from '../lib/shadow.js';
 const visiblePosts = () => selectAll(() => db().from('plaza_posts').select('*').neq('status', '삭제').order('id'));
 
 /** 글마다 달린 댓글 수(삭제된 것 제외). */
@@ -85,7 +87,8 @@ async function listPlazaPosts(body) {
   const offset = Math.max(0, Number(body.offset || 0));
   const limit = Math.max(1, Math.min(50, Number(body.limit || 20)));
 
-  const [posts, counts] = await Promise.all([visiblePosts(), commentCounts()]);
+  const [allPosts, counts] = await Promise.all([visiblePosts(), commentCounts()]);
+  const posts = allPosts.filter((p) => !hiddenFrom(p.member_id, me));
   const roster = await teachersByNid(posts.map((p) => p.member_id));
   const all = posts.map((p) => toPost(p, roster, me, counts, false)).sort(newestFirst);
   const rows = all.filter((o) => inCategory(category, o.category)
@@ -108,15 +111,18 @@ async function getPlazaPost(body) {
   const me = clip(body.memberId, 40);
   const postId = clip(body.postId, 40);
   const [row] = await run(db().from('plaza_posts').select('*').eq('post_id', postId).neq('status', '삭제').limit(1));
-  if (!row) return { error: '삭제되었거나 없는 글이에요.' };
+  if (!row || hiddenFrom(row.member_id, me)) return { error: '삭제되었거나 없는 글이에요.' };
 
-  const [counts, commentRows, cards] = await Promise.all([
+  const [counts, allComments, cards] = await Promise.all([
     commentCounts(),
     selectAll(() => db().from('plaza_comments').select('*').eq('post_id', postId).neq('status', '삭제').order('id')),
     run(db().from('connect_cards').select('member_id, photo_url').eq('nid', normId(row.member_id)).order('id')),
   ]);
+  const commentRows = allComments.filter((c) => !hiddenFrom(c.member_id, me));
   const roster = await teachersByNid([row.member_id, ...commentRows.map((c) => c.member_id)]);
+  counts.set(row.post_id, commentRows.length);
   const post = toPost(row, roster, me, counts, true);
+  post.canDelete = post.isMine || await canDeleteAnyPost(me);
   const card = cards.find((c) => sameId(c.member_id, post.memberId));
   if (card) post.authorPhoto = card.photo_url;
 
@@ -181,11 +187,19 @@ async function adminSetPlazaPhotos(body) {
   return updated.length ? { ok: true, postId } : { error: '글을 찾지 못했어요.' };
 }
 
+// 12/8(사용자): 남의 글 전체 삭제는 김정권(앱 관리자)과 전도부(관리자 명단 부서 '전도부')만
+async function canDeleteAnyPost(mid) {
+  if (!mid) return false;
+  if (isOwner(mid)) return true;
+  const { admins } = await memberRoles(mid);
+  return admins.some((a) => String(a.dept || '').replace(/\s/g, '') === '전도부');
+}
+
 async function deletePlazaPost(body) {
   const mid = clip(body.memberId, 40);
   const [row] = await run(db().from('plaza_posts').select('id, member_id').eq('post_id', clip(body.postId, 40)).limit(1));
   if (!row) return { error: '글을 찾지 못했어요.' };
-  if (!sameId(row.member_id, mid)) return { error: '내가 쓴 글만 지울 수 있어요.' };
+  if (!sameId(row.member_id, mid) && !(await canDeleteAnyPost(mid))) return { error: '내가 쓴 글만 지울 수 있어요.' };
   await run(db().from('plaza_posts').update({ status: '삭제' }).eq('id', row.id));
   return { ok: true };
 }
@@ -308,7 +322,7 @@ async function getPlazaMonthly(body) {
   });
 
   // 그 달에 좋아요를 받은 글(이름 공모 글은 제외): 좋아요 → 댓글 → 먼저 쓴 순
-  const liked = posts.map((p) => toPost(p, roster, body.memberId, counts, false))
+  const liked = posts.filter((p) => !hiddenFrom(p.member_id, body.memberId)).map((p) => toPost(p, roster, body.memberId, counts, false))
     .filter((o) => o.createdAt.slice(0, 7) === month && !o.title.startsWith(CONTEST_TAG) && o.likeCount)
     .sort((a, b) => b.likeCount - a.likeCount || b.commentCount - a.commentCount || (a.createdAt < b.createdAt ? -1 : 1));
   // 쿠폰은 한 사람에 하나씩, 3명까지

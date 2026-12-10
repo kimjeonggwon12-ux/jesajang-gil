@@ -1,5 +1,5 @@
 // Next 후보 전용. 개인 HTML/API/RSC는 저장하지 않고 오프라인 안내·아이콘만 보관한다.
-const CACHE_NAME='kko-teacher-next-v2';
+const CACHE_NAME='kko-teacher-next-v3';
 const OFFLINE='/offline.html';
 const STATIC=[OFFLINE,'/assets/optimized/icon-192.png','/assets/optimized/icon-512.png'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(STATIC)));self.skipWaiting();});

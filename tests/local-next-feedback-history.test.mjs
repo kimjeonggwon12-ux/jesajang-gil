@@ -2,7 +2,7 @@ import {before,test} from 'node:test';
 import assert from 'node:assert/strict';
 import {seedFeedbackHistory} from './helpers/history-fixture.mjs';
 import {ids,PIN,sql} from './helpers/local-db.mjs';
-const next='http://127.0.0.1:58434',legacy='http://127.0.0.1:58433';
+const next='http://127.0.0.1:58734',legacy='http://127.0.0.1:58733';
 async function api(action,body={},token,base=next){const r=await fetch(base+'/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body,...(token?{_tk:token}:{})})});return {status:r.status,body:await r.json()};}
 async function ok(action,body={},token,base=next){const r=await api(action,body,token,base);assert.equal(r.status,200,action);assert.equal(r.body.error,undefined,action);return r.body;}
 let member,other,admin;
@@ -28,7 +28,7 @@ test('미로그인·다른 번호 사칭은 거절하고 관리자도 본인 이
  }
 });
 test('이력과 이전 직접 주소의 정적 응답에는 개인 상담 기록이 없다',async()=>{
- for(const path of ['/coaching/history','/feedback-room.html?tab=history']){
+ for(const path of ['/coaching/history','/coaching/history?view=records','/feedback-room.html?tab=history']){
   const response=await fetch(next+path);assert.equal(response.status,200);assert.doesNotMatch(await response.text(),/SELF-1|SELF-2|테스트교사|가짜 후속 답변|9900000000001/);
  }
 });

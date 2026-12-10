@@ -1,0 +1,239 @@
+.card {
+  margin-block: 0 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid #e4e3ee;
+  border-radius: 14px;
+  color: #1f2937;
+  background: white;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.cardHeader > span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.25rem;
+  height: 2.25rem;
+  border-radius: 8px;
+  background: #ecf7f4;
+}
+
+.cardHeader h2,
+.cardHeader p {
+  margin: 0;
+}
+
+:global(.classic-ui) .card .cardHeader h2 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.cardHeader p {
+  margin-block-start: 0.125rem;
+  color: #6c6b80;
+  font-size: 0.75rem;
+}
+
+.cardHeader button {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+.cardHeader > span { color:#4ea78a; }
+.card:nth-of-type(2) .cardHeader > span { background:#fcf0e6; }
+
+.label,
+.form label {
+  margin: 0 0 0.25rem;
+  color: #626477;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.card :is(input, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0.375rem 0.625rem;
+  font-size: 0.875rem;
+}
+
+.depts,
+.badges,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.depts {
+  margin-block: 0.25rem 0.75rem;
+}
+
+.card .depts button {
+  min-height: 24px;
+  padding: 0 8px;
+}
+.card .depts + .label { display: block; }
+.card .logTable th { position: sticky; top: 0; z-index: 1; }
+.card .logTable :is(th, td) { padding: 6px 8px; }
+.card .logTable td { font-size: 12px; line-height: 18px; }
+.card .logTable .logName { font-weight: 500; }
+.logName small { display:block;font-size:10px;color:#9ca3af; }
+.card .logTable tbody td { height:36px; }
+.saved { margin:0;color:#00875f;font-weight:700;font-size:12px; }
+.form fieldset > button { min-height:32px;font-size:14px; }
+
+
+.depts button,
+.actions button,
+.cardHeader button {
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+}
+
+.results {
+  margin-block-start: 0.375rem;
+  border: 1px solid #e4e3ee;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.results button {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0;
+  background: white;
+  color: inherit;
+  font-size: 0.875rem;
+  text-align: start;
+}
+
+.results button + button {
+  border-block-start: 1px solid #efeff4;
+}
+
+.results button:is(:hover, [aria-pressed=true]) {
+  background: #e8f6f1;
+}
+
+.selected {
+  margin-block: 0.75rem;
+  padding: 0.625rem;
+  border: 1px solid #a2ddcb;
+  border-radius: 8px;
+  background: #f3faf7;
+  font-size: 0.875rem;
+}
+
+.badges {
+  margin-block-start: 0.375rem;
+}
+
+.form fieldset {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.logWrap {
+  max-block-size: 18rem;
+  overflow: auto;
+  border: 1px solid #e4e3ee;
+  border-radius: 10px;
+}
+
+.logTable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.logTable :is(th, td) {
+  padding: 0.5rem;
+  text-align: start;
+}
+
+.logTable th {
+  background: white;
+  color: #626477;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.logTable td:first-child {
+  white-space: nowrap;
+}
+
+.logTable tbody tr:nth-child(even) {
+  background: #f1f1f3;
+}
+
+.logTable tbody tr:hover {
+  background: #e8f6f1;
+}
+
+.registered,
+.cancelled {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.registered {
+  color: #146149;
+  background: #d8f5e9;
+}
+
+.cancelled {
+  color: #51565f;
+  background: #eceef0;
+}
+
+.empty {
+  margin: 0;
+  padding: 1rem;
+  border: 1px dashed #e4e3ee;
+  border-radius: 8px;
+  color: #72748a;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.depts button {
+  min-height: 1.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+}
+
+.depts button[aria-pressed="false"] {
+  border-color: #354054;
+  color: #1f2937;
+}
+
+@media (max-width: 640px) {
+  .logTable :is(th, td) {
+    padding-inline: 6px;
+  }
+}
