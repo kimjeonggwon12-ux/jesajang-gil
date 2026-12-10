@@ -22,7 +22,7 @@ home=Path('/srv/scj/db/teachersquare')
 user=['runuser','-u','db-teachersquare','--','env','XDG_RUNTIME_DIR=/run/user/1003','DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1003/bus']
 def output(args):return subprocess.check_output(args,cwd='/',stderr=subprocess.PIPE,timeout=180)
 def digest(data):return hashlib.sha256(data).hexdigest()
-sequences="""SELECT format('SELECT json_build_object(''kind'',''sequenceValue'',''name'',%L,''value'',last_value,''called'',is_called) FROM %I.%I;',schemaname||'.'||sequencename,schemaname,sequencename) FROM pg_sequences WHERE schemaname='public' ORDER BY sequencename
+sequences=r"""SELECT format('SELECT json_build_object(''kind'',''sequenceValue'',''name'',%L,''value'',last_value,''called'',is_called) FROM %I.%I;',schemaname||'.'||sequencename,schemaname,sequencename) FROM pg_sequences WHERE schemaname='public' ORDER BY sequencename
 \gexec
 """
 databases={}

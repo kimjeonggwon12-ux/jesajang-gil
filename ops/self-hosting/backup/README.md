@@ -42,7 +42,7 @@ python3 backup-system/deploy/restore-check.py --database teachers_backup_check_r
 
 `tools/check-self-hosting-backup.py`를 서버 밖 Mac에서 실제 R2 읽기 전용 키로 실행해 정상 상태를 확인했다. 상태 갱신이 45분 넘게 끊기거나 백업/외부 사본이 30시간 넘게 오래됐으면 실패한다. 서버 전원·통신이 끊겨도 오래된 성공을 정상으로 판단하지 않는다.
 
-후속 작업에서 실제 워크플로 `.github/workflows/self-hosted-backup-watch.yml`와 단독 조회 도구를 별도 브랜치에 올리고 읽기 전용 비밀 설정·활성 변수를 등록했다. **GitHub 실제 외부 조회와 의도된 실패 이메일 수신은 확인했다. 시간별 정기 실행은 아직 활성화하지 않았다.** 기본 브랜치 반영이 필요하며 현재 저장소 지침의 `main` push/merge 금지를 유지했다. 기존 클라우드 백업 감시 `backup-watch.yml`은 그대로다. 예시 파일이나 브랜치 실행만으로 상시 감시가 켜졌다고 기록하지 않는다. [후속 검증](../../../docs/handoff/changes/20261211-external-backup-watch.md)을 따른다.
+후속 작업에서 사용자에게 감시 파일 2개의 main 반영 예외 승인을 받아 PR #8을 병합했다. **매시간 31분 예약은 활성화했고, 기본 브랜치에서 기존 격리 백업과 준비 후보의 실제 수동 조회도 성공했다.** 운영 `active` 감시는 아직 꺼져 있다. 예약 활성화와 첫 실제 `schedule` 이벤트 관찰을 구분하며 [최신 결과](../../../docs/handoff/changes/20261211-shared-git-watch-boot.md)를 따른다. 기존 실패 이메일의 실제 수신 증적은 재사용했다. 기존 클라우드 `backup-watch.yml`은 유지하며 이 예외를 앱 코드의 main 반영 허용으로 확대하지 않는다.
 
 GitHub 활성화 시 필요한 값은 `SELF_HOSTED_BACKUP_WATCH_ENABLED=true`, `SELF_HOSTED_BACKUP_R2_ENDPOINT`, 읽기 전용 `SELF_HOSTED_BACKUP_R2_ACCESS_KEY_ID`·`SELF_HOSTED_BACKUP_R2_SECRET_ACCESS_KEY`다. 값은 저장소의 비밀 설정으로만 전달한다. 기존 운영 감시 인증이나 DB 키를 재사용하지 않는다. 실제 실패 실행과 책임자 수신 여부를 확인한 뒤 알림 완료로 기록한다.
 

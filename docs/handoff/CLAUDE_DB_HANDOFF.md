@@ -1,8 +1,8 @@
 # Claude에게 전달할 DB 이전 안내
 
-작업을 시작하거나 재개하기 전에 Git 원격의 최신 지침부터 확인해 주세요. 이번 안내는 `codex/db-cutover-guidance-20261211` 브랜치의 `AGENTS.md`, `CLAUDE.md`, `docs/handoff/DATABASE_OPERATIONS.md`에 있습니다. 공동 기준 브랜치에 반영되기 전에는 이 안내 브랜치도 먼저 읽어 주세요. 기존 로컬 변경과 비밀 설정은 보존해 주세요.
+작업을 시작하거나 재개하기 전에 Git 원격의 최신 공동 기준 `codex/ab-education-baseline-20261116`을 확인하고 `AGENTS.md`, `CLAUDE.md`, `docs/handoff/DATABASE_OPERATIONS.md`를 읽어 주세요. 준비 코드·백업/복구·부팅/감시 결과는 PR #9와 `changes/20261211-shared-git-watch-boot.md`에 함께 반영합니다. 기존 로컬 변경과 비밀 설정은 보존해 주세요.
 
-현재 자체 서버 PostgreSQL의 HTTPS 연결과 보호된 Vercel 후보에서 로그인·권한·저장/장애 복구·엑셀·백업 검증을 마쳤습니다. **실제 운영 사이트는 아직 기존 Supabase 업무 DB를 사용합니다.** 시험 복원 DB는 최신 운영 자료가 아니며, `/teachers/_db`를 지금 운영에 연결하거나 시험 후보를 운영 배포하지 마세요. DB 접속 분리의 후속 코드는 별도 후보에서 검증한 상태이며 이 지침만 받았다고 새 실행 코드까지 받은 것은 아닙니다.
+현재 자체 서버 PostgreSQL의 HTTPS 연결과 보호된 Vercel 후보에서 로그인·권한·저장/장애 복구·엑셀·백업 검증을 마쳤습니다. **실제 운영 사이트는 아직 기존 Supabase 업무 DB를 사용합니다.** 시험 복원 DB는 최신 운영 자료가 아니며, `/teachers/_db`를 지금 운영에 연결하거나 시험 후보를 운영 배포하지 마세요. 이번 공동 반영에는 DB 접속/Storage 분리 코드도 포함되지만 Git 반영과 운영 배포·DB 전환은 서로 다릅니다.
 
 실제 전환은 김근희님과 Codex가 최신 자료 이관·운영 설정·백업/감시·쓰기 통제와 복귀 절차를 검토한 뒤 진행합니다. 완료 시각과 공동 기준 커밋이 공유되면 최신 코드를 받아 새 업무 DB를 기준으로 작업해 주세요. 이전 Supabase SQL Editor나 옛 배포 폴더에서 관성적으로 수정하지 마세요.
 
