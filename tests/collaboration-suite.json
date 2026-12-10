@@ -29,7 +29,8 @@
     "chat-member-id.test.mjs",
     "private-policy.test.mjs",
     "self-hosting.test.mjs",
-    "unix-rest.test.mjs"
+    "unix-rest.test.mjs",
+    "r2-backup-storage.test.mjs"
   ],
   "excluded": {
     "backup-legacy-backport.test.mjs": "별도 비공개 로컬 백업 사본 필요",

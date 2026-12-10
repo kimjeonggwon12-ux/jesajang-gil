@@ -1,0 +1,10 @@
+[Unit]
+Description=TeacherSquare weekly-backup schedule
+[Timer]
+OnCalendar=Sun *-*-* 03:00:00 Asia/Seoul
+AccuracySec=1s
+RandomizedDelaySec=0
+Persistent=false
+Unit=teachersquare-job@weekly-backup.service
+[Install]
+WantedBy=timers.target

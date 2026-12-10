@@ -4,6 +4,7 @@
 - 사용자는 Next.js 한 사이트를 사용한다. HTML A 사이트와 A/B 배정은 종료했다. 새 기능과 수정은 `next-app/` 및 공통 `server/`, `shared/`에서 개발한다. A 재개발·A 복귀·이중 화면 구현을 하지 않는다.
 - 기존 화면·동선·기능·계산·권한을 보존한다. 기존 HTML 주소는 Next.js 호환 진입점이며 HTML 파일을 되살리지 않는다.
 - 현재 운영 업무 DB는 2026-12-11 전환한 자체 서버 PostgreSQL이다. `docs/handoff/DATABASE_OPERATIONS.md`의 실제 대상부터 확인한다. 이전 Supabase 업무 DB는 쓰기 차단 상태이며 다시 연결하거나 해제하지 않는다. 회원·PIN·연락처·활동·상담·출석·첨부를 재생성·초기화하지 않는다. 일반 기능 변경과 DB 이전을 섞지 않는다.
+- 관리자 백업은 암호화 R2(`TEACHERSQUARE_BACKUP_R2`), HTTP 예약 4개는 자체 서버 systemd다. `docs/handoff/changes/20261211-supabase-runtime-exit.md`를 읽고 Supabase cron·옛 Storage를 다시 활성화하지 않는다. 기존 `SUPABASE_SERVICE_ROLE_KEY`는 로컬 식별값 암호화·초대 서명에 필요하므로 제거/회전하지 않는다.
 - 공통 API 인증·소유권·담당 범위를 유지한다. 기기 계정/PIN 기억·임시저장·학습 기록의 저장 키를 함부로 바꾸거나 지우지 않는다.
 - 문제는 Next.js에서 수정한다. 운영 자료를 옛 백업으로 덮거나 A 화면으로 되돌리지 않는다.
 - 앞으로 기능 추가·수정·삭제와 장애 대응은 모두 Next.js 및 공통 서버에서 처리한다. 같은 기능의 HTML 구현을 병행하거나 A 실행 코드·정적 진입 화면을 새로 추가하지 않는다.

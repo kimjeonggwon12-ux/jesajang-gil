@@ -1,4 +1,5 @@
 # 교사광장 현재 기준
+최신 운영 의존성은 [Supabase 백업·예약 이전 기록](changes/20261211-supabase-runtime-exit.md)을 따른다. 업무 DB·백업 Storage·HTTP 예약의 Supabase 실행 의존성은 이전했으며 앱 호스팅은 Vercel에 남아 있다. 기존 키와 새 R2 설정을 유지하고 옛 cron을 다시 켜지 않는다.
 전체 사용자의 Next.js 전환과 HTML A 서비스 종료가 현재 목표/운영 기준이다. 자세한 실제 배포 결과는 [전환 기록](changes/20261210-next-only-cutover.md)을 읽는다. 과거 A/B 동시 개발 지침은 종료 전 역사다.
 ## 소스와 환경
 - 공동 기준: `codex/ab-education-baseline-20261116`. 전환 작업 브랜치: `codex/next-only-cutover-20261210`.

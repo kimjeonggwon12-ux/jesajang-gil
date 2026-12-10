@@ -6,6 +6,8 @@ Claude와 Codex는 공통 저장소의 개별 기능 브랜치에서 개발한�
 
 ## 현재 작업과 후속 확인
 
+**최신 추가:** [Supabase 백업·예약 실행 의존성 이전](changes/20261211-supabase-runtime-exit.md) 완료. 관리자 백업은 암호화 R2, HTTP 예약 4개는 서버 systemd다. 아래 DB 전환 당시의 “Storage/예약이 Supabase에 남음” 설명은 당시 기록이며 현재 적용하지 않는다. 앱 Vercel 호스팅·자동 배포는 후속 작업이다. 기존 키와 새 R2 설정을 유지한다.
+
 DB 우선 이전은 **2026-12-11 06:43 KST 운영 반영**했다. [실제 운영 DB 전환 기록](changes/20261211-production-db-cutover.md)과 [현재 DB 연결 기준](DATABASE_OPERATIONS.md)을 먼저 읽는다. 사용자 화면은 기존 Vercel 주소, 업무 DB는 자체 PostgreSQL이며 기존 Storage/HTTP 예약은 아직 Supabase에 남아 있다. 앞선 `prepared` 후보와 실제 `active` 운영을 구분한다.
 
 | 업무 | 상태·다음 확인 |

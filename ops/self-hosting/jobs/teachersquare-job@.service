@@ -1,0 +1,21 @@
+[Unit]
+Description=TeacherSquare HTTP job %i
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+User=jobs-teachersquare
+Group=jobs-teachersquare
+LoadCredential=job:/etc/scj/teachersquare-jobs/%i.json
+ExecStart=/usr/bin/python3 /usr/local/libexec/teachersquare-jobs/run.py %i
+WorkingDirectory=/var/lib/scj/teachersquare-jobs
+UMask=0077
+TimeoutStartSec=360
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/scj/teachersquare-jobs
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+LockPersonality=yes
