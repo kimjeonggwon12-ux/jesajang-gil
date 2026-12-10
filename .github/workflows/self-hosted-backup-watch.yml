@@ -40,7 +40,8 @@ jobs:
           SELF_HOSTED_BACKUP_R2_SECRET_ACCESS_KEY: ${{ secrets.SELF_HOSTED_BACKUP_R2_SECRET_ACCESS_KEY }}
         run: python tools/check-self-hosting-backup.py
       - name: 실패 이메일 수신 확인용 의도된 실패
-        if: inputs.notification_test || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'ops: verify self-hosted backup failure email'))
+        if: >-
+          inputs.notification_test || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'ops: verify self-hosted backup failure email'))
         run: |
           echo '::error title=자체 서버 백업 알림 시험::실제 장애가 아닙니다. 읽기 전용 외부 감시의 실패 이메일 수신 시험입니다.'
           exit 1
