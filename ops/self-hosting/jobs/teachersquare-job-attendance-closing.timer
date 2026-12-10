@@ -1,0 +1,10 @@
+[Unit]
+Description=TeacherSquare attendance-closing schedule
+[Timer]
+OnCalendar=*-*-* *:0/5:00 Asia/Seoul
+AccuracySec=1s
+RandomizedDelaySec=0
+Persistent=false
+Unit=teachersquare-job@attendance-closing.service
+[Install]
+WantedBy=timers.target

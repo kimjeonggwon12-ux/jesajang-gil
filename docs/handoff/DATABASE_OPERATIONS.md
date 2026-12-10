@@ -4,6 +4,8 @@
 
 ## 현재 상태
 
+**최신 추가:** [Supabase 실행 의존성 이전](changes/20261211-supabase-runtime-exit.md)을 완료했다. 현재 운영 배포는 `dpl_DAdCe1RCGn7mWu6n396xn3HsXuki`다. 아래 06:43 당시 설명에서 남아 있던 백업 Storage는 암호화 R2, HTTP 예약 4개는 자체 서버 systemd로 이전했다. Supabase cron은 모두 비활성이다. 기존 식별값 암호화·초대 서명 키는 계속 보존한다. 구독 취소·팀 탈퇴는 사용자가 다른 프로그램 영향까지 확인한 뒤 직접 진행한다.
+
 **2026-12-11 06:43 KST 운영 DB 이전 완료.** 자세한 승인·시각·배포·검증·복구 경계는 [운영 DB 전환 기록](changes/20261211-production-db-cutover.md)이 기준이다. 앞선 준비 문서의 “아직 Supabase 운영” 상태보다 이 기록이 우선한다.
 
 | 구분 | 실제 확인 상태 |

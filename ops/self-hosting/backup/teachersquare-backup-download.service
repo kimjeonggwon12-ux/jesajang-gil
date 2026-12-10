@@ -1,0 +1,22 @@
+[Unit]
+Description=TeacherSquare authenticated encrypted backup download
+After=network-online.target
+[Service]
+Type=simple
+User=backup-teachersquare
+Group=db-teachersquare
+LoadCredential=config:/etc/scj/teachersquare-app-backups/config.json
+RuntimeDirectory=teachersquare-backup-download
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/python3 /usr/local/libexec/teachersquare-backup-download/download.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+UMask=0007
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+[Install]
+WantedBy=multi-user.target

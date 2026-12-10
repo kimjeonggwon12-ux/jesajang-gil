@@ -2,7 +2,9 @@
 
 후속: [운영 후보 준비·복구 시험](../../../docs/handoff/changes/20261211-db-cutover-preparation.md). `SCJ_BACKUP_PROFILE=production`은 별도 `backup-production/`과 `teachersquare/production/`을 사용한다. `prepared`는 지정 복원 후보만, `active`는 지정 운영 DB만 허용하며 비공개 `scj_runtime.identity`를 확인한다. 현재 자동 대상은 **준비 후보**다. 운영 연결은 승인·최종 동기화 이후다. 이 프로필은 백업/외부 사본 2시간 지연과 API 키 만료 14일 전을 실패로 판정한다. 외부 조회는 기본적으로 `active`를 요구한다.
 
-담당: 김근희님과 Codex. 기존 Vercel·Supabase 운영과 독립된 서버 준비 작업이다. 2026-12-11 사용자는 사진·첨부를 **R2 무료 한도 안에서 계속 사용하고, 자체 저장소 이전은 나중에 판단**하기로 했다. 사진·첨부 원본을 이동하거나 지우지 않는다.
+**최신 운영:** DB `teachers_live_20261211`의 production/active 백업·감시가 활성화됐다. 관리자 백업은 암호화 R2, HTTP 예약은 서버 systemd로 이전했다. [최신 기록](../../../docs/handoff/changes/20261211-supabase-runtime-exit.md)이 아래 준비 당시 설명보다 우선한다. 운영 백업 단위는 `teachersquare-production-backup` / `teachersquare-production-backup-monitor`다.
+
+담당: 김근희님과 Codex. 아래는 준비 당시 기록이다. 2026-12-11 사용자는 사진·첨부를 **R2 무료 한도 안에서 계속 사용하고, 자체 저장소 이전은 나중에 판단**하기로 했다. 사진·첨부 원본을 이동하거나 지우지 않는다.
 
 ## 적용 범위
 
