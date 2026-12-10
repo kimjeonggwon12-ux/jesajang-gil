@@ -1,0 +1,18 @@
+[Unit]
+Description=TeacherSquare isolated database encrypted backup
+Requires=teachersquare-db.service
+After=teachersquare-db.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/scj/db/teachersquare
+UMask=0077
+ExecStart=/usr/bin/python3 /srv/scj/db/teachersquare/backup-system/deploy/backup.py
+ExecStartPost=/usr/bin/python3 /srv/scj/db/teachersquare/backup-system/deploy/offsite.py
+ExecStopPost=/usr/bin/python3 /srv/scj/db/teachersquare/backup-system/deploy/monitor.py
+TimeoutStartSec=20min
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=1G
+CPUQuota=100%
+NoNewPrivileges=true

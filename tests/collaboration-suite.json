@@ -6,6 +6,8 @@
     "auth-education-delivery.test.mjs",
     "auth-education.test.mjs",
     "backup-api.test.mjs",
+    "database-routing.test.mjs",
+    "remote-review.test.mjs",
     "backup-monitor.test.mjs",
     "backup-summary.test.mjs",
     "backup-watch.test.mjs",
@@ -26,7 +28,8 @@
     "auth-report-room-health.test.mjs",
     "chat-member-id.test.mjs",
     "private-policy.test.mjs",
-    "self-hosting.test.mjs"
+    "self-hosting.test.mjs",
+    "unix-rest.test.mjs"
   ],
   "excluded": {
     "backup-legacy-backport.test.mjs": "별도 비공개 로컬 백업 사본 필요",

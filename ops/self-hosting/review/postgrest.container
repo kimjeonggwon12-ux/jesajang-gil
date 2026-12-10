@@ -1,0 +1,31 @@
+[Unit]
+Description=TeacherSquare isolated review data API
+Requires=teachersquare-db.service
+After=teachersquare-db.service
+
+[Container]
+Image=docker.io/postgrest/postgrest@sha256:827165203816c46dbb176498f7b5c1d3b19ffa43f6875a7c7642d6a195ffcd3a
+ContainerName=teachersquare-review-api
+Pull=never
+Exec=postgrest /etc/postgrest.conf
+Network=none
+UserNS=keep-id:uid=999,gid=999
+User=999:999
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=all
+Volume=/srv/scj/db/teachersquare/integration/pg-socket:/var/run/postgresql:ro
+Volume=/srv/scj/db/teachersquare/integration/api-socket:/run/data-api:rw
+Volume=/srv/scj/db/teachersquare/integration/config/postgrest.conf:/etc/postgrest.conf:ro
+LogDriver=journald
+
+[Service]
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=60
+MemoryMax=512M
+CPUQuota=100%
+TasksMax=128
+
+[Install]
+WantedBy=default.target

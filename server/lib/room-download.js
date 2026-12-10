@@ -1,9 +1,11 @@
 import {authenticateRequest} from './request-auth.js';
 import {withActor,AccessError} from './request-context.js';
 import {readRoomAttachment} from '../actions/target-room.js';
+import {remoteReview} from './remote-review.js';
 
 // 세션은 POST 본문에만 넣는다. 브라우저 주소·리퍼러·공개 다운로드 URL에는 넣지 않는다.
 export async function roomDownload(request){
+ if(remoteReview())return Response.json({error:'시험 후보에서는 기존 첨부 다운로드를 실행하지 않아요.'},{status:403});
  let response;
  try{
   if(request.method!=='POST')return Response.json({error:'로그인한 화면에서 첨부를 열어 주세요.'},{status:405,headers:{'Cache-Control':'no-store'}});

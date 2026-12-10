@@ -1,0 +1,7 @@
+[Service]
+Type=oneshot
+Environment=SCJ_BACKUP_PROFILE=production
+WorkingDirectory=/srv/scj/db/teachersquare
+UMask=0077
+ExecStart=/usr/bin/python3 /srv/scj/db/teachersquare/backup-production/deploy/monitor.py
+TimeoutStartSec=2min

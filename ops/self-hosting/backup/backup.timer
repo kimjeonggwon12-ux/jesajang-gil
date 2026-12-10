@@ -1,0 +1,11 @@
+[Unit]
+Description=TeacherSquare daily isolated database backup
+
+[Timer]
+OnCalendar=*-*-* 02:17:00 Asia/Seoul
+RandomizedDelaySec=120
+Persistent=true
+Unit=teachersquare-backup.service
+
+[Install]
+WantedBy=timers.target

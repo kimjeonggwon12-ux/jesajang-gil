@@ -2,6 +2,7 @@
 // 매주 자동으로 한 번(예약) + 관리자가 필요할 때 바로. 확인된 최근 8개를 남긴다. 과거 미확인 파일은 자동 삭제하지 않는다.
 import { gzipSync } from 'node:zlib';
 import { db, run, selectAll } from '../lib/db.js';
+import { backupStorage } from '../lib/backup-client.js';
 import { kstDateTime } from '../lib/util.js';
 import { clip } from '../lib/input.js';
 import { isOwner } from './roster.js';
@@ -34,14 +35,14 @@ export async function buildBackup() {
 }
 
 /** 저장된 파일과 완료 기록을 확인한 뒤에만 성공한다. */
-const makeBackup = verify => saveVerifiedBackup(db(), buildBackup, verify);
+const makeBackup = verify => saveVerifiedBackup(backupStorage(), buildBackup, verify);
 
 /** 주기 실행(주 1회)용. */
 async function backupNow(body) {
   const cronKey = process.env.TEACHERSQUARE_CRON_KEY;
   if (!cronKey || String(body.key) !== cronKey) return { error: 'key' };
   if (body.checkOnly === true) {
-    const status = await inspectBackups(db());
+    const status = await inspectBackups(backupStorage());
     return { ok: status.health.state === 'healthy', checkOnly: true, ...status };
   }
   return makeBackup();
@@ -53,7 +54,7 @@ async function createBackup(body) {
   const verify = await backupActor(mid);
   const made = await makeBackup(verify);
   await verify();
-  const { data, error } = await db().storage.from(BACKUP_BUCKET).createSignedUrl(made.name, 600, { download: made.name });
+  const { data, error } = await backupStorage().storage.from(BACKUP_BUCKET).createSignedUrl(made.name, 600, { download: made.name });
   if (error) throw new Error(error.message);
   await verify();
   return { ...made, url: data.signedUrl };
@@ -64,7 +65,7 @@ async function getBackups(body) {
   const mid = clip(body.memberId, 40);
   const verify = await backupActor(mid);
   await verify();
-  const status = await inspectBackups(db());
+  const status = await inspectBackups(backupStorage());
   await verify();
   return status;
 }
@@ -73,7 +74,7 @@ async function getBackupSummary(body) {
   if (!isSystemOwner(body.memberId)) throw new AccessError('최종 책임자만 백업 상태를 볼 수 있어요.');
   const verify = await backupActor(clip(body.memberId, 40));
   await verify();
-  const summary = await inspectBackupSummary(db());
+  const summary = await inspectBackupSummary(backupStorage());
   await verify();
   return summary;
 }

@@ -2,8 +2,9 @@
 // 시작/종료 기록은 실행별 불변 파일이다. 동시에 실행해도 서로 덮어쓰지 않는다.
 import { createHash, randomUUID } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
+import {reviewBackupBucket} from './remote-review.js';
 
-export const BACKUP_BUCKET = 'backups';
+export const BACKUP_BUCKET = reviewBackupBucket();
 const MONITOR = '_monitor';
 const KEEP = 8;
 const MAX_AGE = 8 * 24 * 60 * 60 * 1000; // 주 1회 + 1일 여유

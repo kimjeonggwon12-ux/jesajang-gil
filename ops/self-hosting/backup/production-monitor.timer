@@ -1,0 +1,6 @@
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+Unit=teachersquare-production-backup-monitor.service
+[Install]
+WantedBy=timers.target

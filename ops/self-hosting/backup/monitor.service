@@ -1,0 +1,12 @@
+[Unit]
+Description=TeacherSquare backup failure and delay inspection
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/scj/db/teachersquare
+UMask=0077
+ExecStart=/usr/bin/python3 /srv/scj/db/teachersquare/backup-system/deploy/monitor.py
+TimeoutStartSec=2min
+MemoryMax=256M
+CPUQuota=50%
+NoNewPrivileges=true

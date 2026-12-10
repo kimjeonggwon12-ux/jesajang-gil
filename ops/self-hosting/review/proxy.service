@@ -1,0 +1,19 @@
+[Unit]
+Description=TeacherSquare loopback isolated review proxy
+Requires=teachersquare-review-app.service
+After=teachersquare-review-app.service
+
+[Service]
+Environment=XDG_CONFIG_HOME=/tmp/scj-review-caddy-config XDG_DATA_HOME=/tmp/scj-review-caddy-data
+ExecStart=/usr/bin/caddy run --config /srv/scj/db/teachersquare/integration/deploy/Caddyfile --adapter caddyfile
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+MemoryMax=128M
+CPUQuota=50%
+
+[Install]
+WantedBy=default.target

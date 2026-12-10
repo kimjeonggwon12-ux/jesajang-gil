@@ -8,7 +8,7 @@ const suite=JSON.parse(readFileSync(new URL('../tests/collaboration-suite.json',
 assert.equal(Number(process.versions.node.split('.')[0]),24,'Node.js 24.x 필요');
 assert.ok(suite.tests.every(f=>/^[a-z0-9-]+\.test\.mjs$/.test(f)&&!f.startsWith('local-')));
 const env={...process.env};
-for(const key of Object.keys(env))if(/SUPABASE|TEACHERSQUARE|TEACHER_EXPORT|TELEGRAM|GEMINI|R2_|ATTEND_|ATT_BOT|BOT_TOKEN|AUTH_SIGNING|PILOT_|NEXT_PUBLIC_|BACKUP_WATCH/.test(key))delete env[key];
+for(const key of Object.keys(env))if(/SUPABASE|TEACHERSQUARE|TEACHER_EXPORT|TELEGRAM|GEMINI|OPENAI|R2_|ATTEND_|ATT_BOT|BOT_TOKEN|AUTH_SIGNING|PILOT_|NEXT_PUBLIC_|BACKUP_WATCH|DATABASE_API_|SCJ_/.test(key))delete env[key];
 env.NEXT_TELEMETRY_DISABLED='1';
 const result=spawnSync(process.execPath,['--experimental-test-module-mocks','--import',fileURLToPath(new URL('../tests/helpers/collaboration-network-guard.mjs',import.meta.url)),'--test','--test-concurrency=1',...suite.tests.map(f=>'tests/'+f)],{cwd:repo,env,stdio:'inherit'});
 if(result.error)throw result.error;

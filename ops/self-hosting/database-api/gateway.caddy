@@ -1,0 +1,29 @@
+# 공유 edu 호스트에 import할 경로 조각. 기존 Caddyfile 전체를 덮지 않는다.
+# 사용 예: edu.scjthomas.kr { import teachersquare_database_api; ... }
+# 운영 공용 설정에 임의 import하지 않는다. 시험 HTTPS는 HTTPS_REVIEW.md를 따른다.
+# 소켓 경로·접근 권한은 실제 배치에 맞춰 확정한다.
+# 현재 서버 Caddy 2.6.2는 skip_log를 쓴다(2.8 이상에서는 log_skip로 이름 변경).
+# DATABASE_GATEWAY_KEY는 서버 비공개 환경 파일에만 두고 DATABASE_API_KEY와 맞춘다.
+(teachersquare_database_api) {
+ # 구체적인 경로의 handle_path가 /teachers/* 및 일반 fallback보다 먼저 적용된다.
+ handle_path /teachers/_db/rest/v1/* {
+  # 필터 URL에 내부 식별값이 있으므로 접근 로그를 남기지 않는다.
+  skip_log
+  header Cache-Control "private, no-store"
+  header X-Content-Type-Options "nosniff"
+  # 격리 시험 API의 익명 역할 권한에 의존하지 않고, 진입점에서 서버 키를 요구한다.
+  @databaseDenied not header Authorization "Bearer {$DATABASE_GATEWAY_KEY}"
+  respond @databaseDenied 401
+  reverse_proxy unix//run/teachersquare/database-api.sock
+ }
+ handle /teachers/_db/* {
+  skip_log
+  header Cache-Control "private, no-store"
+  respond 404
+ }
+ handle /teachers/_db {
+  skip_log
+  header Cache-Control "private, no-store"
+  respond 404
+ }
+}
