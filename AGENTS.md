@@ -10,7 +10,8 @@
 - 후속 계획은 자체 호스팅 이전이다. 새 기능을 불필요하게 특정 배포 플랫폼에 종속시키지 않고 실행 환경·비밀 설정·예약·백그라운드 작업의 의존성을 기록한다. 실제 서버·도메인·DB·발송 경로 이전은 별도 작업이다.
 - 기존 URL·QR·초대·PWA를 Next.js로 잇는 호환 계층, 공통 업무 로직, 성경·교재·광고 자료와 검증 이력은 보존한다. A 전용 코드는 사용처 확인과 검증 후 제거한다.
 ## 먼저 읽기
-`CLAUDE.md`, `docs/handoff/START_HERE.md`, `docs/handoff/OPERATIONS.md`, `docs/handoff/changes/20261210-next-only-cutover.md`, `docs/handoff/SELF_HOSTING.md`를 읽는다. 교육은 `EDUCATION.md`, 권한은 `BOUNDARIES.md`, Next.js는 `next-app/AGENTS.md`도 읽는다. 과거 문서의 A/B 동시 개발 지침보다 이 전환 기록이 우선한다.
+`CLAUDE.md`, `docs/handoff/START_HERE.md`, `docs/handoff/OPERATIONS.md`, `docs/handoff/changes/20261210-next-only-cutover.md`를 읽는다. 교육은 `EDUCATION.md`, 권한은 `BOUNDARIES.md`, Next.js는 `next-app/AGENTS.md`도 읽는다. 과거 문서의 A/B 동시 개발 지침보다 이 전환 기록이 우선한다.
+자체 호스팅·공용 서버·도메인 이전은 김근희님과 Codex가 담당한다. 그 작업을 수행할 때만 `docs/handoff/SELF_HOSTING.md`를 추가로 읽는다. 일반 기능 개발에 이전 작업을 포함하지 않는다.
 ## 운영 보호·협업
 - 작업 전 브랜치·HEAD·미커밋·원격 차이를 기록하고 출처 불명 변경을 덮어쓰지 않는다. 수정과 검증은 기능 단위로 묶는다.
 - 운영 배포 담당자는 한 명. 직전 실제 운영 소스·후속 수정까지 포함한 후보를 검증하고 주소 연결 직전에 다른 배포가 없는지 재확인한다.
