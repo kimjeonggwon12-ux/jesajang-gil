@@ -7,7 +7,7 @@
 - **08:04경 교회 조직 `Edu-TeacherSquar`의 Pro 구독 취소 완료.** 실제 Billing 화면의 `Free Plan` 및 `Successfully downgraded organization to the Free Plan` 메시지를 확인했다. 첫 한도 오류를 닫는 `Understood`는 취소 완료가 아니었다.
 - Supabase의 옛 **`Teacher-squar` 프로젝트는 삭제했다.** 현재 운영 PostgreSQL `teachers_live_20261211`과 Vercel 운영 배포는 삭제하거나 바꾸지 않았다. [06:43 DB 전환](20261211-production-db-cutover.md)과 [백업·예약 이전](20261211-supabase-runtime-exit.md)을 유지한다.
 - 현재 `https://jesajang-gil.vercel.app`은 자체 서버 DB, 암호화 R2 백업, 서버 HTTP 예약을 사용한다. 앱 호스팅은 Vercel에 남아 있다. 사이트 자체 호스팅과 자동 배포는 별도 후속 작업이다.
-- 팀 탈퇴는 수행하지 않았다. GitHub·Vercel·R2 협력 권한도 변경하지 않았다.
+- 후속 사용자 요청으로 Supabase 교회 팀 탈퇴도 완료했다. [앱 이전 재개 기록](20261211-app-host-migration-readiness.md)을 따른다. GitHub·Vercel·R2 협력 권한은 변경하지 않았다.
 - 같은 교회 조직의 `live-keyword-board`는 플랜 변경에 따라 Supabase가 compute 변경·재시작을 처리한다고 표시했다. 앱 소스·업무 자료를 수정하거나 수동 재시작하지 않았다. 이 앱까지 자체 서버로 옮겼다는 의미가 아니다.
 
 ## 삭제 전 보관 확인
