@@ -5,6 +5,7 @@
 - 화면: `next-app/app`, `next-app/components`; API: `api/index.js`, `server/`; 업무 표시 계산: `shared/`, `next-app/lib`.
 - 이전 HTML 주소는 Next.js 호환 진입점이다. 정적 공개 자료 생성은 `tools/prepare-next-legacy.mjs`, 실제 앱 워커는 `next-app/worker/`.
 - 운영 주소/기존 DB/비공개 설정은 유지한다. 새 개발 환경에는 비밀값이나 운영 덤프를 복사하지 않는다.
+- 기능 개발/배포 전 [DB 이전 공동 기준](DATABASE_OPERATIONS.md)을 읽는다. 자체 DB 시험 성공과 운영 전환을 구분하고, 전환 후에는 최신 접속 분리 코드를 받은 상태에서 작업한다.
 ## 개발
 Node.js 24.x에서 루트와 next-app의 npm 의존성을 각각 설치한다. `npm run check:handoff`, `npm run test:handoff`, `npm run build:handoff`가 현재의 DB 없는 검증이다.
 과거 A 원문 비교 테스트와 고정 로컬 DB 도구는 역사/특정 환경용이며 현재 운영 DB로 실행하지 않는다.
