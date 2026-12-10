@@ -11,3 +11,8 @@ Node.js 24.x에서 루트와 next-app의 npm 의존성을 각각 설치한다. `
 새 작업은 기준 브랜치에서 기능 브랜치를 만들고, 기존 기능·권한·데이터·기기 저장 계약을 보존한다. 교육은 EDUCATION.md, 권한은 BOUNDARIES.md, 배포는 OPERATIONS.md를 읽는다.
 
 공개 성경·교재·광고 자료 원문은 Git에 넣지 않는다. 새 체크아웃은 빌드 전에 `node tools/fetch-operating-assets.mjs`로 현재 기준 58개 자료를 받고 SHA-256을 확인한다. 기존 파일은 덮어쓰지 않으며 운영 DB/API는 호출하지 않는다.
+
+## 다음 계획
+기능 추가·수정·삭제는 Next.js와 공통 서버에서만 수행한다. A 전용 실행 코드와 목업은 활성 소스에서 제거하며 기존 URL/PWA 호환은 유지한다. 자체 호스팅 이전을 준비하는 개발 원칙과 현재 의존성은 [자체 호스팅 인계](SELF_HOSTING.md)를 읽는다. 실제 이전은 별도 작업이다.
+
+[잔여 A 코드 정리와 검증 결과](changes/20261210-next-only-source-cleanup.md), [클로드 전달문](CLAUDE_NEXT_ONLY_PROMPT.md)을 함께 확인한다.

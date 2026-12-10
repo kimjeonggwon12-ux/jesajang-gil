@@ -1,4 +1,4 @@
-// 배포 실행 기능 없음. A/B 후보의 잘못된 빌드 설정을 먼저 거절한다.
+// 배포 실행 기능 없음. Next.js 운영 후보의 빌드 산출물을 검증한다.
 import {spawnSync} from 'node:child_process';
 import {readFileSync,existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -17,16 +17,16 @@ export function verifyPilotBuild(appDir=app){
  const config=JSON.parse(readFileSync(path.join(dist,'required-server-files.json'),'utf8')).config;
  const checked=[];
  for(const route of ['/','/activities','/admin/attendance']){
-  assert.ok(prerender.routes[route]?.dataRoute?.endsWith('.rsc'),'정적 A/B 페이지 누락: '+route);
+  assert.ok(prerender.routes[route]?.dataRoute?.endsWith('.rsc'),'정적 Next.js 페이지 누락: '+route);
   const sources=Object.entries(routes).filter(([source,url])=>url===route&&source.endsWith('/page'));
-  assert.equal(sources.length,1,'A/B 페이지 소스가 모호하거나 누락됨: '+route);
+  assert.equal(sources.length,1,'Next.js 페이지 소스가 모호하거나 누락됨: '+route);
   const sourceRoute=sources[0][0];
   const cacheFile='server'+getRouteCacheKey(route,{kind:'APP_PAGE',sourceRoute})+'.html';
   const usesRouteCache=Boolean(config.adapterPath)||existsSync(path.join(dist,cacheFile));
   const relative=usesRouteCache
    ? cacheFile
    : 'server/app'+(route==='/'?'/index':route)+'.html';
-  assert.ok(readFileSync(path.join(dist,relative),'utf8').includes('/pilot-bridge.js'),'A/B 브리지 누락: '+route);
+  assert.ok(readFileSync(path.join(dist,relative),'utf8').includes('/pilot-bridge.js'),'구주소 호환 스크립트 누락: '+route);
   checked.push({route,sourceRoute,artifact:relative});
  }
  return {buildId:readFileSync(path.join(dist,'BUILD_ID'),'utf8').trim(),checked};
@@ -41,6 +41,6 @@ if(process.argv[2]!=='--verify-only'){
   if(result.error)throw result.error;if(result.status!==0)process.exit(result.status||1);
  }
 }
-console.log('A/B 빌드 확인 완료: '+JSON.stringify(verifyPilotBuild()));
+console.log('Next.js 빌드 확인 완료: '+JSON.stringify(verifyPilotBuild()));
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))main();

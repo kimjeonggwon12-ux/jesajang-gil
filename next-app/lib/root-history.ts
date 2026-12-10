@@ -1,10 +1,10 @@
 import {DIALOG_HISTORY_KEY} from './dialog-history.ts';
-import {isStatusToolsDirectory} from '../../shared/pilot-paths.mjs';
+import {isStatusToolsDirectory} from '../../shared/entry-paths.mjs';
 import {STATUS_TOOLS_PATH} from './classic-navigation.mjs';
 export const ROOT_HISTORY_KEY='__teacherSquareRoot';
 export const EXIT_MESSAGE='뒤로가기를 한 번 더 누르면 앱에서 나가요.';
 export const EXIT_NOTICE_MS=2600;
-// A의 도우미 메뉴는 공통 보고 화면을 새 문서로 연다.
+// 기존 도우미 메뉴의 보고 화면 이동을 같은 앱 내 이력으로 잇는다.
 export function cameToReportsFromApp(pathname:string,origin:string,referrer:string,historyLength:number){
  return pathname==='/admin/reports'&&historyLength>1&&referrer.startsWith(origin+'/');
 }

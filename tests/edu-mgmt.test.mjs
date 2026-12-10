@@ -134,7 +134,8 @@ test('로그인하지 않은 요청과 잘못된 날짜는 거절된다', async 
 // ── 공무 본인 신고(11/16) ──
 const self = (await import('../server/actions/edu-excused-self.js')).default;
 const nextThu = () => { let d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); while (new Date(d + 'T00:00:00Z').getUTCDay() !== 4) d = new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10); return d; };
-test('본인 신고: 로그인한 장년회 사명자는 바로 눌러 신고되고 소속이 재적에서 자동 기록되며, 취소도 기록을 남긴다', async () => {
+test('본인 신고: 로그인한 장년회 사명자는 바로 눌러 신고되고 소속이 재적에서 자동 기록되며, 취소도 기록을 남긴다', async (t) => {
+  t.mock.timers.enable({apis:['Date'],now:new Date('2026-11-19T00:00:00Z')});
   fake.rows.edu_excused_self = [];
   fake.rows.attend_series[0].weekdays = [4];
   const me = await as(n(6), () => self.getMyExcused({}));
@@ -152,7 +153,8 @@ test('본인 신고: 로그인한 장년회 사명자는 바로 눌러 신고되
   await as(n(6), () => self.cancelMyExcused({ kind: '목사교', date: nextThu(), reason: '부서업무' }));
   assert.equal(fake.rows.edu_excused_self[0].active, false);
 });
-test('본인 신고: 24부서 사명자도 같은 카드(소속 부서 기록), 원장·재적 밖·로그인 없음·지난 날짜·기능 꺼짐은 거절', async () => {
+test('본인 신고: 24부서 사명자도 같은 카드(소속 부서 기록), 원장·재적 밖·로그인 없음·지난 날짜·기능 꺼짐은 거절', async (t) => {
+  t.mock.timers.enable({apis:['Date'],now:new Date('2026-11-19T00:00:00Z')});
   fake.rows.edu_excused_self = [];
   const m24 = await as(n(1), () => self.getMyExcused({}));
   assert.equal(m24.eligible, true); assert.equal(m24.group, '24부서 가짜기획부');

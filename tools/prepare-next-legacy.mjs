@@ -7,7 +7,6 @@ import operatingAssets from './operating-static-assets.json' with {type:'json'};
 export const repoRoot=fileURLToPath(new URL('../',import.meta.url));
 export const legacyFiles=[
   'display.html',
-  'coach-slides.js','podo-ui.js','roster-excel.js','podo-ui.css','tw.css',
   'shared/lesson-plan.mjs','shared/lesson-plan-ui.mjs','shared/lesson-plan.css','shared/backup-card.mjs','shared/backup-card.css',
   'icon-192.png','icon-512.png','apple-touch-icon.png','vendor/pptxgen.bundle.js','vendor/xlsx.full.min.js','vendor/xlsx-LICENSE.txt','vendor/qrcode-1.0.0.min.js','vendor/qrcode-LICENSE.txt',
   'vendor/chart-4.4.0.umd.js','vendor/chart-LICENSE.txt',

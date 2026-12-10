@@ -6,8 +6,11 @@
 - 같은 운영 DB를 계속 쓴다. 회원·PIN·연락처·활동·상담·출석·첨부를 이전·재생성·초기화하지 않는다. DB/권한/파일/예약 변경은 요청한 범위를 검토하고 별도로 검증한다.
 - 공통 API 인증·소유권·담당 범위를 유지한다. 기기 계정/PIN 기억·임시저장·학습 기록의 저장 키를 함부로 바꾸거나 지우지 않는다.
 - 문제는 Next.js에서 수정한다. 운영 자료를 옛 백업으로 덮거나 A 화면으로 되돌리지 않는다.
+- 앞으로 기능 추가·수정·삭제와 장애 대응은 모두 Next.js 및 공통 서버에서 처리한다. 같은 기능의 HTML 구현을 병행하거나 A 실행 코드·정적 진입 화면을 새로 추가하지 않는다.
+- 후속 계획은 자체 호스팅 이전이다. 새 기능을 불필요하게 특정 배포 플랫폼에 종속시키지 않고 실행 환경·비밀 설정·예약·백그라운드 작업의 의존성을 기록한다. 실제 서버·도메인·DB·발송 경로 이전은 별도 작업이다.
+- 기존 URL·QR·초대·PWA를 Next.js로 잇는 호환 계층, 공통 업무 로직, 성경·교재·광고 자료와 검증 이력은 보존한다. A 전용 코드는 사용처 확인과 검증 후 제거한다.
 ## 먼저 읽기
-`CLAUDE.md`, `docs/handoff/START_HERE.md`, `docs/handoff/OPERATIONS.md`, `docs/handoff/changes/20261210-next-only-cutover.md`를 읽는다. 교육은 `EDUCATION.md`, 권한은 `BOUNDARIES.md`, Next.js는 `next-app/AGENTS.md`도 읽는다. 과거 문서의 A/B 동시 개발 지침보다 이 전환 기록이 우선한다.
+`CLAUDE.md`, `docs/handoff/START_HERE.md`, `docs/handoff/OPERATIONS.md`, `docs/handoff/changes/20261210-next-only-cutover.md`, `docs/handoff/SELF_HOSTING.md`를 읽는다. 교육은 `EDUCATION.md`, 권한은 `BOUNDARIES.md`, Next.js는 `next-app/AGENTS.md`도 읽는다. 과거 문서의 A/B 동시 개발 지침보다 이 전환 기록이 우선한다.
 ## 운영 보호·협업
 - 작업 전 브랜치·HEAD·미커밋·원격 차이를 기록하고 출처 불명 변경을 덮어쓰지 않는다. 수정과 검증은 기능 단위로 묶는다.
 - 운영 배포 담당자는 한 명. 직전 실제 운영 소스·후속 수정까지 포함한 후보를 검증하고 주소 연결 직전에 다른 배포가 없는지 재확인한다.

@@ -43,6 +43,9 @@ test('A 실행 HTML·선택 UI·서버 파일 읽기를 제거하고 독립 자�
  const names=['app.html','home.html','activity-room.html','admin.html','admin-home.html','calendar-admin.html','calendar-room.html','plaza-room.html','connect-room.html','connect-admin.html','district-dashboard.html','district-leader-view.html','edu-dashboard.html','teacher-profile.html','study-room.html','feedback-room.html','podo-admin.html','podo-connect.html','podo-home.html','podo-splash.html'];
  for(const f of names)assert.equal(existsSync(new URL('../'+f,import.meta.url)),false,f);
  assert.ok(legacyFiles.includes('display.html'));assert.ok(names.every(f=>!legacyFiles.includes(f)));
+  for(const file of ['coach-slides.js','podo-ui.js','podo-ui.css','tw.css','shared/pilot-paths.mjs'])assert.equal(existsSync(new URL('../'+file,import.meta.url)),false,file);
+  for(const file of ['coach-slides.js','podo-ui.js','podo-ui.css','tw.css','roster-excel.js'])assert.equal(legacyFiles.includes(file),false,file);
+  assert.doesNotMatch(source('next-app/app/layout.tsx'),/PILOT_PAGES|PILOT_LEGACY|data-pilot-mode|data-pilot-paths/);
  assert.doesNotMatch(source('next-app/proxy.ts'),/routeForToken|pilot-page|PILOT_ROUTING_ENABLED/);
  assert.doesNotMatch(source('next-app/next.config.mjs'),/\.\.\/\*\.html/);
  assert.doesNotMatch(source('next-app/app/api/pilot-page/route.ts'),/readFile/);assert.match(source('next-app/app/api/pilot-page/route.ts'),/410/);

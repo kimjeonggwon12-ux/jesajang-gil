@@ -1,8 +1,6 @@
 import {AccessError} from './request-context.js';
 export const PILOT_COOKIE='ts_route_session';
 export const OWNER_VIEW_COOKIE='ts_pilot_owner_view';
-export const commonPath=()=>true;
-export const cookieToken=()=>'';
 export async function routeForToken(token,headers,requestedView){
  if(requestedView!==undefined&&!['A','B'].includes(requestedView))throw new AccessError('화면을 확인해 주세요.',400);
  return {site:'B',enabled:true,canManage:false,retired:true};
