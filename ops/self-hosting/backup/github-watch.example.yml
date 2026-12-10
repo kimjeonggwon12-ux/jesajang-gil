@@ -1,0 +1,33 @@
+# 기본 브랜치 반영은 별도 검토한다. 기존 backup-watch.yml을 덮지 않는다.
+name: 자체 서버 백업 외부 감시
+on:
+  schedule:
+    - cron: '31 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: self-hosting-backup-watch
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: vars.SELF_HOSTED_BACKUP_WATCH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/check-self-hosting-backup.py
+            ops/self-hosting/backup
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: 비공개 외부 백업 상태 확인
+        env:
+          SELF_HOSTED_BACKUP_R2_ENDPOINT: ${{ vars.SELF_HOSTED_BACKUP_R2_ENDPOINT }}
+          SELF_HOSTED_BACKUP_R2_ACCESS_KEY_ID: ${{ secrets.SELF_HOSTED_BACKUP_R2_ACCESS_KEY_ID }}
+          SELF_HOSTED_BACKUP_R2_SECRET_ACCESS_KEY: ${{ secrets.SELF_HOSTED_BACKUP_R2_SECRET_ACCESS_KEY }}
+        run: python tools/check-self-hosting-backup.py

@@ -1,0 +1,25 @@
+[Unit]
+Description=TeacherSquare isolated DB HTTPS review gateway
+After=network-online.target wg-firewall.service
+Wants=network-online.target
+
+[Service]
+User=db-teachersquare
+Group=db-teachersquare
+EnvironmentFile=/srv/scj/db/teachersquare/integration/https-review/gateway.env
+Environment=XDG_DATA_HOME=/srv/scj/db/teachersquare/integration/https-review/data
+Environment=XDG_CONFIG_HOME=/srv/scj/db/teachersquare/integration/https-review/cache
+ExecStart=/usr/bin/caddy run --config /srv/scj/db/teachersquare/integration/https-review/Caddyfile --adapter caddyfile
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/srv/scj/db/teachersquare/integration/https-review
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+
+# 시험에서는 start만 수행한다. 부팅 자동 시작/운영 서비스로 승격하지 않는다.

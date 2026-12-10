@@ -1,0 +1,14 @@
+[Unit]
+Description=TeacherSquare DB HTTPS firewall rule
+Requires=wg-firewall.service
+After=wg-firewall.service
+PartOf=wg-firewall.service
+Before=teachersquare-db-https-production.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 /usr/local/libexec/scj-teachersquare-db-web-firewall.py add
+ExecStop=/usr/bin/python3 /usr/local/libexec/scj-teachersquare-db-web-firewall.py remove
+
+# 게이트웨이 의존성으로만 시작한다. 별도 enable은 필요 없다.

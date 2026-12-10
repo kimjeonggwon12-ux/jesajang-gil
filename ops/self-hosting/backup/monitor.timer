@@ -1,0 +1,10 @@
+[Unit]
+Description=TeacherSquare periodic backup inspection
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+Unit=teachersquare-backup-monitor.service
+
+[Install]
+WantedBy=timers.target

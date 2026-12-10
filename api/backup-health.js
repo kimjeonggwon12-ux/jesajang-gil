@@ -1,12 +1,14 @@
 // 외부 감시 전용 GET. 기존 업무/예약 API와 인증을 공유하지 않는다.
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { db } from '../server/lib/db.js';
+import { backupStorage } from '../server/lib/backup-client.js';
 import { inspectBackups } from '../server/lib/backup-storage.js';
+import {remoteReview} from '../server/lib/remote-review.js';
 
 const digest = value => createHash('sha256').update(value).digest();
 const states = new Set(['healthy', 'missing', 'unverified', 'failed', 'interrupted', 'stale', 'file_missing', 'file_invalid', 'running']);
 
 export default async function handler(req, res) {
+  if(remoteReview())return res.status(403).json({code:'REVIEW_MONITOR_DISABLED'});
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Vary', 'Authorization');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -27,7 +29,7 @@ export default async function handler(req, res) {
 
   try {
     // 조회 함수만 호출한다. 파일 생성/정리/서명 URL/업무 DB 쿼리 경로가 없다.
-    const { health: h } = await inspectBackups(db());
+    const { health: h } = await inspectBackups(backupStorage());
     if (!h || !states.has(h.state)) throw new Error('Invalid backup state');
     // 실패 기록에도 내부 원인이 있을 수 있으므로 통째로 반환하지 않는다.
     const health = {

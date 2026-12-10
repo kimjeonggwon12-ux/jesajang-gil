@@ -1,14 +1,46 @@
 import { createClient } from '@supabase/supabase-js';
+import {unixRestFetch} from './unix-fetch.js';
 
 let client;
 
-/** 서비스 키로 붙는 Supabase 클라이언트(서버 전용). */
+const authOptions = { persistSession: false, autoRefreshToken: false };
+function databaseSettings() {
+  const url = String(process.env.DATABASE_API_URL || '').trim();
+  const key = String(process.env.DATABASE_API_KEY || '').trim();
+  if (!!url !== !!key) throw new Error('DATABASE_API_URL과 DATABASE_API_KEY를 함께 설정하세요.');
+  if (!url) return { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_ROLE_KEY, dedicated: false };
+  let parsed;
+  try { parsed = new URL(url); } catch { throw new Error('DB API 기준 주소를 확인하세요.'); }
+  const local = ['127.0.0.1', 'localhost', '[::1]'].includes(parsed.hostname);
+  if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash
+    || (parsed.protocol !== 'https:' && !local && !process.env.DATABASE_API_SOCKET)
+    || /\/rest\/v1\/?$/.test(parsed.pathname)
+    || (process.env.DATABASE_API_SOCKET && parsed.pathname !== '/')) {
+    throw new Error('DB API는 HTTPS 기준 주소로 설정하세요. 인증값·쿼리·/rest/v1은 주소에 넣지 마세요.');
+  }
+  return { url: url.replace(/\/+$/, ''), key, dedicated: true };
+}
+
+function restOnlyFetch(base) {
+  const expected = new URL(base + '/rest/v1/');
+  return async (input, init) => {
+    const request = new Request(input, init), url = new URL(request.url);
+    if (url.origin !== expected.origin || !url.pathname.startsWith(expected.pathname) || url.username || url.password) {
+      throw new Error('지정 DB API의 REST 경로만 호출할 수 있어요.');
+    }
+    // 다른 주소로 이동하며 DB 키를 전달하거나 저장을 재시도하지 않는다.
+    return globalThis.fetch(request, { redirect: 'error' });
+  };
+}
+
+/** 업무 DB 전용. 별도 접속을 설정하지 않으면 기존 Supabase 연결을 유지한다. */
 export function db() {
   if (!client) {
-    const url = process.env.SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const { url, key, dedicated } = databaseSettings();
     if (!url || !key) throw new Error('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 환경변수가 없습니다.');
-    client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    const socket=process.env.DATABASE_API_SOCKET;
+    const fetch = socket ? unixRestFetch(socket, url) : dedicated ? restOnlyFetch(url) : null;
+    client = createClient(url, key, { auth: authOptions, ...(fetch ? { global: { fetch } } : {}) });
   }
   return client;
 }

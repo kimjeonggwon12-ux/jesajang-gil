@@ -7,6 +7,8 @@ import { tokenInfo } from '../server/lib/auth.js';
 import { withActor, AccessError } from '../server/lib/request-context.js';
 import { maskOut, unmaskIn } from '../server/lib/idref.js';
 import { normId } from '../server/lib/util.js';
+import {reviewActionBlocked} from '../server/lib/isolated-review.js';
+import {remoteReview,ensureRemoteReview,requireReviewMember} from '../server/lib/remote-review.js';
 import { backupHttpStatus, backupErrorBody } from '../server/lib/backup-storage.js';
 
 async function readBody(req) {
@@ -32,7 +34,15 @@ export default async function handler(req, res) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) return res.status(400).json({ error: '요청 내용을 확인해 주세요.' });
     const action = input.action;
     if (typeof action !== 'string' || !Object.hasOwn(actions, action)) return res.status(400).json({ error: '지원하지 않는 기능이에요.' });
-    const { actor, body } = await authenticateRequest(action, { ...fixMemberIds(unmaskIn({ ...input, _tk: undefined })), _tk: input._tk });
+    if (reviewActionBlocked(action)) return res.status(403).json({ error: '격리 검증에서는 예약·일괄 발송을 실행하지 않습니다.', isolatedReview: true });
+    await ensureRemoteReview();
+    const decoded={ ...fixMemberIds(unmaskIn({ ...input, _tk: undefined })), _tk: input._tk };
+    requireReviewMember(decoded.memberId);
+    const { actor, body } = await authenticateRequest(action, decoded);
+    if(remoteReview()){
+      if(!actor?.nid&&!['verifyLogin','registerPin','recoverPin','logVisit'].includes(action))throw new AccessError('시험 후보에서는 이 공개 기능을 실행하지 않아요.');
+      requireReviewMember(actor?.nid);
+    }
     const result = await withActor(actor, () => actions[action](body));
     // 2026-11-06(사용자): 고유번호는 입장할 때만 — 응답의 남의 번호는 가린다(본인 번호·예약 작업 응답은 그대로)
     const loginNid = ['verifyLogin', 'guestLogin', 'registerPin', 'recoverPin'].includes(action) && result?.ok ? tokenInfo(result.token)?.nid : null;

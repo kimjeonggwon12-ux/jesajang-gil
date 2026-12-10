@@ -1,0 +1,9 @@
+[Unit]
+Description=TeacherSquare production profile hourly backup
+[Timer]
+OnCalendar=*-*-* *:17:00 Asia/Seoul
+RandomizedDelaySec=60
+Persistent=true
+Unit=teachersquare-production-backup.service
+[Install]
+WantedBy=timers.target

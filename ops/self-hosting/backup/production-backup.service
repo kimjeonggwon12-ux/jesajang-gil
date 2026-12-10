@@ -1,0 +1,16 @@
+[Unit]
+Description=TeacherSquare production profile encrypted backup
+Requires=teachersquare-db.service
+After=teachersquare-db.service
+[Service]
+Type=oneshot
+Environment=SCJ_BACKUP_PROFILE=production
+WorkingDirectory=/srv/scj/db/teachersquare
+UMask=0077
+ExecStart=/usr/bin/python3 /srv/scj/db/teachersquare/backup-production/deploy/backup.py
+ExecStartPost=/usr/bin/python3 /srv/scj/db/teachersquare/backup-production/deploy/offsite.py
+ExecStopPost=/usr/bin/python3 /srv/scj/db/teachersquare/backup-production/deploy/monitor.py
+TimeoutStartSec=20min
+MemoryMax=1G
+CPUQuota=100%
+Nice=10
