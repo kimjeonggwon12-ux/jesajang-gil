@@ -1,3 +1,4 @@
+import {appStorage} from './app-path.mjs';
 // 운영 A와 같은 계절 표시. 업무 데이터나 권한에는 관여하지 않는다.
 let seasonDone = false;
     export function mountSeason(guest = false) {
@@ -5,7 +6,7 @@ let seasonDone = false;
       if (ymd > '2026-12-26') return;
       document.documentElement.classList.add('xm');
       if (seasonDone || guest) return; seasonDone = true;
-      try { if (sessionStorage.getItem('xm_snow')) return; sessionStorage.setItem('xm_snow', '1'); } catch (e) {}
+      try { if (appStorage(sessionStorage).getItem('xm_snow')) return; appStorage(sessionStorage).setItem('xm_snow', '1'); } catch (e) {}
       // 12/02(총무님): 입장 인사 팝업(.xm-hi) 뺌 — 눈 내림·전구·달력 장식은 그대로
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const sn = document.createElement('div'); sn.className = 'xm-snow';

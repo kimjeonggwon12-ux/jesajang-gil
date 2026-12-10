@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 import {useState} from 'react';
 import contacts from './classic-contacts.json';
 import {Modal} from '../Ui';
@@ -9,9 +10,9 @@ export function ContactActions({name,phone,onClose,onCard}:{name:string;phone:st
   <div id="ctcMenu"><div className="ctc-pop">
    <div className="ctc-who">{name}</div><div className="ctc-num">{phone}</div>
    <div className="ctc-acts">
-    <a href={'tel:'+digits} onClick={onClose}><span>📞</span>전화</a>
-    <a href={'sms:'+digits} onClick={onClose}><span>💬</span>문자</a>
-    <a className="tg" href={'https://t.me/+'+international} target="_blank" rel="noopener noreferrer" onClick={onClose}><span>✈️</span>텔레그램</a>
+    <a href={appPath('tel:'+digits)} onClick={onClose}><span>📞</span>전화</a>
+    <a href={appPath('sms:'+digits)} onClick={onClose}><span>💬</span>문자</a>
+    <a className="tg" href={appPath('https://t.me/+'+international)} target="_blank" rel="noopener noreferrer" onClick={onClose}><span>✈️</span>텔레그램</a>
    </div>
    {onCard&&<button type="button" className="ctc-more" onClick={onCard}>명함 보기</button>}
    <button type="button" className="ctc-close" onClick={onClose}>닫기</button>

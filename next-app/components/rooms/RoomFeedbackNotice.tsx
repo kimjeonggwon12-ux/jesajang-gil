@@ -1,4 +1,5 @@
 'use client';
+import {appStorage} from '../../../shared/app-path.mjs';
 
 import {useEffect, useState} from 'react';
 import type {RoomRow} from '../../lib/rooms';
@@ -14,8 +15,8 @@ export default function RoomFeedbackNotice({rooms, onOpen}: {rooms?: RoomRow[]; 
     if (!rows.length) return;
     const signature = rows.map(room => room.id + ':' + room.fbLast).join(',');
     try {
-      if (sessionStorage.getItem('tr_fb_seen') === signature) return;
-      sessionStorage.setItem('tr_fb_seen', signature);
+      if (appStorage(sessionStorage).getItem('tr_fb_seen') === signature) return;
+      appStorage(sessionStorage).setItem('tr_fb_seen', signature);
     } catch {
       // A와 마찬가지로 브라우저 저장소를 쓸 수 없어도 알림은 보여 준다.
     }

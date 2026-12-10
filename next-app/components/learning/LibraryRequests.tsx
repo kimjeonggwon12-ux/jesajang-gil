@@ -1,4 +1,5 @@
 'use client';
+import {appStorage,appPath} from '../../../shared/app-path.mjs';
 
 import {useEffect,useId,useState} from 'react';
 import {useMember} from '../MemberArea';
@@ -14,7 +15,7 @@ export function BookRequestForm({onClose,onSaved}:{onClose:()=>void;onSaved:()=>
  const {request,session}=useMember(),task=useLearningTask(),[form,setForm]=useState({title:'',part:'',note:'',phone:''});
  const key='req_phone:'+session.account.memberId;
  const headingId=useId();
- useEffect(()=>{try{setForm(f=>({...f,phone:localStorage.getItem(key)||''}));}catch{}},[key]);
+ useEffect(()=>{try{setForm(f=>({...f,phone:appStorage(localStorage).getItem(key)||''}));}catch{}},[key]);
 
  return <Modal variant="sheet" title="교재 신청" sheetTitleId={headingId} onClose={onClose} busy={task.busy}>
   <form className="catalog-editor" noValidate onSubmit={event=>{
@@ -23,7 +24,7 @@ export function BookRequestForm({onClose,onSaved}:{onClose:()=>void;onSaved:()=>
    if(form.phone.replace(/\D/g,'').length<9){task.setError('연락받을 전화번호를 적어 주세요.');return;}
    void task.run(async()=>{
     await request('requestTextbook',{wish:form});
-    if(task.alive.current){try{localStorage.setItem(key,form.phone.trim());}catch{}onSaved();}
+    if(task.alive.current){try{appStorage(localStorage).setItem(key,form.phone.trim());}catch{}onSaved();}
    });
   }}>
    <h3 id={headingId} className="att-title">교재 신청</h3><div className="att-muted catalog-request-intro">희망하는 교재를 알려 주시면 교육부·전도부에서 확인해요.</div>
@@ -47,7 +48,7 @@ export function DuplicateNotice({matches}:{matches?:VideoMatches}){
  }
  if(!matches?.similar.length)return null;
  return <div className={styles.duplicate}><b>비슷한 영상이 이미 있어요. 같은 내용인지 먼저 확인해 주세요.</b>
-  {matches.similar.map((v,i)=><a key={i} href={`https://youtu.be/${encodeURIComponent(v.videoId)}`} target="_blank" rel="noopener noreferrer">「{v.title}」 · {v.pending?'승인을 기다리는 신청':'올라와 있는 영상'} ↗</a>)}
+  {matches.similar.map((v,i)=><a key={i} href={appPath(`https://youtu.be/${encodeURIComponent(v.videoId)}`)} target="_blank" rel="noopener noreferrer">「{v.title}」 · {v.pending?'승인을 기다리는 신청':'올라와 있는 영상'} ↗</a>)}
  </div>;
 }
 
@@ -84,8 +85,8 @@ export default function LibraryRequests({data,loading,error,reload,onBook,onVide
   const allowed=data?.isApprover&&row.status==='신청',selected=parts[row.id]||row.part.split(',').filter(Boolean);
   const status=row.videoId?(row.status==='반려'?'반려':'승인 대기'):(row.status==='신청'?'확인 대기':'확인됨');
   return <article className={styles.entry} key={row.id}>
-   {row.videoId?<a className={styles.thumbnail} href={`https://youtu.be/${encodeURIComponent(row.videoId)}`} aria-label={`${row.title} 유튜브에서 미리 보기`} target="_blank" rel="noopener noreferrer">
-    <img src={`https://i.ytimg.com/vi/${encodeURIComponent(row.videoId)}/hqdefault.jpg`} loading="lazy" alt=""/>
+   {row.videoId?<a className={styles.thumbnail} href={appPath(`https://youtu.be/${encodeURIComponent(row.videoId)}`)} aria-label={`${row.title} 유튜브에서 미리 보기`} target="_blank" rel="noopener noreferrer">
+    <img src={appPath(`https://i.ytimg.com/vi/${encodeURIComponent(row.videoId)}/hqdefault.jpg`)} loading="lazy" alt=""/>
    </a>:null}
    <div className={styles.entryBody}>
     <h4>{row.title}</h4>
@@ -95,7 +96,7 @@ export default function LibraryRequests({data,loading,error,reload,onBook,onVide
      {allowed?VIDEO_PARTS.map(part=><button key={part} type="button" disabled={task.busy} aria-pressed={selected.includes(part)} onClick={()=>setParts({...parts,[row.id]:VIDEO_PARTS.filter(value=>value===part?!selected.includes(part):selected.includes(value))})}>{part}</button>):selected.map(part=><span className="vd-tag" key={part}>{part}</span>)}
     </div>:null}
     {allowed&&row.videoId?<DuplicateNotice matches={row.matches}/>:null}
-    {row.phone?<p className={styles.meta}>연락처 <strong>{row.phone}</strong> <span className={styles.contacts}><a href={'tel:'+row.phone.replace(/[^+\d]/g,'')}>📞 전화</a> <a href={'sms:'+row.phone.replace(/[^+\d]/g,'')}>💬 문자</a> <a href={'https://t.me/+'+row.phone.replace(/\D/g,'').replace(/^0/,'82')} target="_blank" rel="noopener noreferrer">✈️ 텔레그램</a></span></p>:null}
+    {row.phone?<p className={styles.meta}>연락처 <strong>{row.phone}</strong> <span className={styles.contacts}><a href={appPath('tel:'+row.phone.replace(/[^+\d]/g,''))}>📞 전화</a> <a href={appPath('sms:'+row.phone.replace(/[^+\d]/g,''))}>💬 문자</a> <a href={appPath('https://t.me/+'+row.phone.replace(/\D/g,'').replace(/^0/,'82'))} target="_blank" rel="noopener noreferrer">✈️ 텔레그램</a></span></p>:null}
     {!!data?.comments[row.id]?.length&&<div className={styles.thread}>{data.comments[row.id].map(comment=><div className={styles.comment} key={comment.id}><strong>{comment.name}{comment.staff&&<i>담당</i>}</strong> <time>{comment.at.slice(5).replace('-','/')}</time><p className="preserve-lines">{comment.text}</p></div>)}</div>}
     {row.mine||data?.isApprover?<form className={styles.commentForm} onSubmit={event=>{
      event.preventDefault();

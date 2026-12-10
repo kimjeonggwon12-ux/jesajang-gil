@@ -1,4 +1,5 @@
 'use client';
+import {appStorage,appRelativePath} from '../../../shared/app-path.mjs';
 import {useCallback,useEffect,useRef,useState,type PointerEvent as ReactPointerEvent} from 'react';
 import {useRouter} from 'next/navigation';
 import {useRoomQuery,useRoomSession} from './RoomArea';
@@ -150,10 +151,10 @@ export default function RoomView({targetId,onClose,inDialog=false,address,onReco
   const split=wide&&!!room;
   // 12/1(사용자): 가운데 줄을 끌어 폭 조절(이 기기에 기억, 25~70%)
   const [sideW,setSideW]=useState(50),layerRef=useRef<HTMLDivElement>(null);
-  useEffect(()=>{try{const v=Number(localStorage.getItem('trSideW'));if(v)setSideW(Math.min(70,Math.max(25,v)));}catch{}},[]);
+  useEffect(()=>{try{const v=Number(appStorage(localStorage).getItem('trSideW'));if(v)setSideW(Math.min(70,Math.max(25,v)));}catch{}},[]);
   function dragSplit(e:ReactPointerEvent<HTMLDivElement>){const box=layerRef.current?.getBoundingClientRect();if(!box)return;e.preventDefault();const el=e.currentTarget;el.setPointerCapture(e.pointerId);let w=sideW;
     const move=(ev:PointerEvent)=>{w=Math.min(70,Math.max(25,(box.right-ev.clientX)/box.width*100));setSideW(w);};
-    const up=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);try{localStorage.setItem('trSideW',w.toFixed(1));}catch{}};
+    const up=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);try{appStorage(localStorage).setItem('trSideW',w.toFixed(1));}catch{}};
     el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);}
   useEffect(()=>{if(split&&tab==='lesson')setTab('chat');},[split,tab]);
   const ownerTargets=useRoomQuery<{rows:Target[]}>('getMyTargets',{includeHistory:false},!!room?.isOwner&&accessReady);
@@ -229,7 +230,7 @@ export default function RoomView({targetId,onClose,inDialog=false,address,onReco
        {ownerTarget&&showEnrollment?<div className="er-open tr-fn"><ClassicEnrollmentSummary target={ownerTarget} busy={busy} onEdit={latest?()=>void openRecentActivity('edit'):undefined}/></div>:null}
        {room.isOwner&&ownerTarget&&ownerPerson&&insightTab?<div hidden={!ownActivityTab||showEnrollment}>
          <div className="er-open tr-fn">
-           <TargetInsights target={ownerTarget} view={insightTab==='plans'?'plan':'hearts'} busy={busy} onBusy={setWorking} onEdit={()=>void openRecentActivity('edit')} onCoach={setCoachDraft} fromRoom onGoalChange={()=>void load(true)} onPlanSaved={()=>setMasterFileRevision(revision=>revision+1)} onOpenHearts={event=>{if(inDialog&&location.pathname==='/coaching'){event.preventDefault();exit();}}}/>
+           <TargetInsights target={ownerTarget} view={insightTab==='plans'?'plan':'hearts'} busy={busy} onBusy={setWorking} onEdit={()=>void openRecentActivity('edit')} onCoach={setCoachDraft} fromRoom onGoalChange={()=>void load(true)} onPlanSaved={()=>setMasterFileRevision(revision=>revision+1)} onOpenHearts={event=>{if(inDialog&&appRelativePath(location.pathname)==='/coaching'){event.preventDefault();exit();}}}/>
          </div>
        </div>:null}
        {tab==='case'&&canWriteCase?<div className="er-open tr-fn"><p className="er-o-note">지금까지의 기록·HEARTS·교관 답으로 AI가 사례 틀(7항목)에 맞춰 초안을 써 드려요. 사례 글쓰기 화면에서 다듬어 올려 주세요.</p><button className="er-o-main red" disabled={busy} onClick={()=>void writeCaseDraft()}>{caseBusy?'모든 기록을 모아 사례 초안 쓰는 중…':'✍️ AI 사례 초안 쓰기'}</button></div>:null}
@@ -241,7 +242,7 @@ export default function RoomView({targetId,onClose,inDialog=false,address,onReco
     </>:null}
     {hasEntered?<div hidden={!room||tab!=='chat'}><RoomComposer request={call} busy={busy||!room} onBusy={setWorking} notify={notify} onSent={async()=>{nearBottom.current=true;await load(true);}}/></div>:null}
     </div>
-    {split?<div className="tr-split" role="separator" aria-orientation="vertical" title="끌어서 폭 조절 · 두 번 누르면 반반" onPointerDown={dragSplit} onDoubleClick={()=>{setSideW(50);try{localStorage.setItem('trSideW','50');}catch{}}}/>:null}
+    {split?<div className="tr-split" role="separator" aria-orientation="vertical" title="끌어서 폭 조절 · 두 번 누르면 반반" onPointerDown={dragSplit} onDoubleClick={()=>{setSideW(50);try{appStorage(localStorage).setItem('trSideW','50');}catch{}}}/>:null}
     {split?<aside className="tr-side" style={{flex:`0 0 ${sideW}%`}} aria-label="계획표"><div className="tr-side-h">📅 {planWordFor(room.target.stage)}표 · 노트<small>왼쪽 피드백을 보면서 날짜를 눌러 그날 계획을 적어요</small></div><LessonPlan targetId={targetId} view={room.canEdit?'detail':'room'} stage={room.target.stage} request={request} onSaved={onRecordsChanged}/>{stageGauge}</aside>:null}
     {form?<ActivityEditor initial={form} context={context} room={ownerSummary.data?.reportRoom?.title||''} onClose={()=>setForm(null)} onSaved={({message,goalTargetId,stageChange,warning})=>{setForm(null);notify(message,!!warning);ownerSummary.reload();ownerTargets.reload();if(goalTargetId===targetId){setTab('plans');setInsightTab('plans');}setStageChange(stageChange);onRecordsChanged?.();void load(true);}}/>:null}
     {stageChange?<ActivityStageNotice change={stageChange} onClose={()=>setStageChange(undefined)}/>:null}

@@ -1,4 +1,5 @@
 'use client';
+import {appRelativePath,appPath} from '../../shared/app-path.mjs';
 import {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import {DialogHistory,type DialogAddress} from './dialog-history';
 import {RootHistory,isHistoryInteraction,EXIT_NOTICE_MS,cameToDirectoryFromStatusTools,cameToReportsFromApp} from './root-history';
@@ -35,8 +36,8 @@ export function afterCurrentDialogCloses(action: () => void) {
 export function useRootHistory(token:string){
   const [message,setMessage]=useState('');
   useLayoutEffect(()=>{
-    if(window.self!==window.top||cameToReportsFromApp(location.pathname,location.origin,document.referrer,history.length)||
-      cameToDirectoryFromStatusTools(location.pathname,location.search,location.origin,document.referrer,history.length))return;
+    if(window.self!==window.top||cameToReportsFromApp(appRelativePath(location.pathname),location.origin,document.referrer,history.length)||
+      cameToDirectoryFromStatusTools(appRelativePath(location.pathname),location.search,location.origin,document.referrer,history.length))return;
     const {root}=historyForBrowser(),unsubscribe=root.subscribe(setMessage);
     root.enter(token);
     return unsubscribe;
@@ -51,6 +52,6 @@ export function useDialogHistory(onClose: () => void, busy = false, enabled = tr
   useEffect(() => {
     if (!enabled) return;
     return historyForBrowser().dialogs.register({key, close: () => latest.current.onClose(), busy: () => latest.current.busy,
-      address:()=>{const value=latest.current.address;if(!value)return;return {base:new URL(value.base,window.location.href).href,open:new URL(value.open,window.location.href).href};}});
+      address:()=>{const value=latest.current.address;if(!value)return;return {base:new URL(appPath(value.base),window.location.href).href,open:new URL(appPath(value.open),window.location.href).href};}});
   }, [key, enabled]);
 }

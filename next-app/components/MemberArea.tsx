@@ -1,6 +1,8 @@
 'use client';
+import {useAppPathname as usePathname} from '../lib/use-app-pathname';
+import {appPath,appStorageKey} from '../../shared/app-path.mjs';
 import {Suspense,createContext,useCallback,useContext,useEffect,useMemo,useRef,useState,type Dispatch,type ReactNode,type SetStateAction} from 'react';
-import {usePathname} from 'next/navigation';
+
 import {callApi,readApi,SessionExpired,type ReadAction} from '../lib/api';
 import {clearSession,EDUCATION_ONLY_ENTRY_NOTICE,expireSession,loadSession,MEMBER_KEY,TOKEN_KEY,type Session} from '../lib/session';
 import type {MemberAccess} from '../lib/contracts';
@@ -78,7 +80,7 @@ function VerifiedArea({session,logout,children,onRenewed,resetSessionView,notice
   const verification=<main className="overview"><p role="status">로그인 정보를 확인하고 있어요.</p>{error?<p className="error" role="alert">{error} <button onClick={()=>setAttempt(v=>v+1)}>다시 확인</button></p>:null}<button className="text-button" onClick={()=>logout()}>로그아웃</button></main>;
   if(!value)return verification;
   return <>{verifying?verification:null}<MemberContext.Provider value={value}><MobileMenuPlacement><ClassicIdentity name={value.access.name} tier={value.access.roster?.tier} logout={()=>logout()} openAccount={()=>setAccountOpen(true)}><div className="classic-ui" hidden={verifying} style={verifying?{display:'none'}:undefined}><ExitNotice token={session.token}/><a className="skip-link" href="#main-content">본문으로 이동</a>{!standalone&&<Suspense fallback={<div className="classic-nav-loading"/>}><ClassicNavigation name={value.access.name} tier={value.access.roster?.tier} isAdmin={value.access.isAdmin} logout={()=>logout()}/></Suspense>}<main id="main-content" className={'workspace classic-workspace'+(bibleOpen?' bible-workspace':'')+(standalone?' '+legacySurfaceStyles.workspace:'')}><AppToast message={verifying?'':notice} onDismiss={dismissNotice}/>
-    {bibleOpen||bibleVisited?<section className="classic-bible-shell" hidden={!bibleOpen}><iframe title="성경" src="/bible/bible.html"/></section>:null}
+    {bibleOpen||bibleVisited?<section className="classic-bible-shell" hidden={!bibleOpen}><iframe title="성경" src={appPath("/bible/bible.html")}/></section>:null}
     <Suspense fallback={<p role="status">화면을 여는 중이에요.</p>}><ConnectionViewContext.Provider value={connectionViewValue}>{standalone?children:<ClassicAdminFrame isAdmin={value.access.isAdmin}>{children}</ClassicAdminFrame>}</ConnectionViewContext.Provider></Suspense></main>{accountOpen?<AccountSettings onClose={()=>setAccountOpen(false)}/>:null}</div></ClassicIdentity></MobileMenuPlacement></MemberContext.Provider></>;
 }
 
@@ -91,13 +93,13 @@ export default function MemberArea({children,allowEducationOnly=false,standalone
   useEffect(()=>{
     const sync=()=>{
       const current=loadSession();
-      if(current?.account.guest||current?.token.startsWith('g')){location.replace('/rooms');return;}
+      if(current?.account.guest||current?.token.startsWith('g')){location.replace(appPath('/rooms'));return;}
       if(!allowEducationOnly&&current?.token.startsWith('e')){
         logout(EDUCATION_ONLY_ENTRY_NOTICE);setReady(true);return;
       }
       changeSession(current);setReady(true);
     };
-    const changed=(event:StorageEvent)=>{if(event.key===TOKEN_KEY||event.key===MEMBER_KEY||event.key===null){setNotice('');sync();}};
+    const changed=(event:StorageEvent)=>{if(event.key===appStorageKey(TOKEN_KEY)||event.key===appStorageKey(MEMBER_KEY)||event.key===null){setNotice('');sync();}};
     sync();window.addEventListener('storage',changed);window.addEventListener('ts-session-change',sync);return()=>{window.removeEventListener('storage',changed);window.removeEventListener('ts-session-change',sync);};
   },[allowEducationOnly,logout,changeSession]);
   if(!ready)return <main className="login-page"><p role="status">교사광장을 여는 중이에요.</p></main>;

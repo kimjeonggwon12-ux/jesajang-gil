@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 import {useRef,useState,type FormEvent} from 'react';
 import {roomFileError,type RoomAttachment} from '../../lib/rooms';
 import {roomPhoto,uploadRoomDocument} from '../../lib/room-files';
@@ -15,7 +16,7 @@ export default function RoomComposer({request,busy,onBusy,onSent,notify}:{reques
     finally{try{if(sent)await onSent();}finally{pending.current=false;onBusy(false);}}
   }
   return <form className="classic-room-composer" onSubmit={send} onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();void addFiles([...event.dataTransfer.files]);}}>
-    <div className="room-attachments">{attachments.map(item=><div key={item.id}>{item.photo?<img src={item.photo} alt={item.name}/>:<span>{item.name} · {Math.ceil((item.file?.size||0)/1024).toLocaleString()}KB</span>}<button className="text-button" type="button" disabled={busy} onClick={()=>setAttachments(rows=>rows.filter(r=>r.id!==item.id))} aria-label={`${item.name} 첨부 빼기`}>첨부 빼기</button></div>)}</div>
+    <div className="room-attachments">{attachments.map(item=><div key={item.id}>{item.photo?<img src={appPath(item.photo)} alt={item.name}/>:<span>{item.name} · {Math.ceil((item.file?.size||0)/1024).toLocaleString()}KB</span>}<button className="text-button" type="button" disabled={busy} onClick={()=>setAttachments(rows=>rows.filter(r=>r.id!==item.id))} aria-label={`${item.name} 첨부 빼기`}>첨부 빼기</button></div>)}</div>
     {status?<p className="tr-sending" role="status">{status}</p>:null}
     <div className="tr-in"><button type="button" className="ib" aria-label="사진·문서 첨부" title="사진·파일 첨부 (PPT·한글·PDF·사진)" disabled={busy||attachments.length>=10} onClick={()=>fileInput.current?.click()}>📎</button><input ref={fileInput} type="file" hidden multiple accept="image/*,.pdf,.ppt,.pptx,.pps,.ppsx,.hwp,.hwpx" disabled={busy||attachments.length>=10} onChange={e=>void addFiles([...e.target.files||[]])}/><textarea aria-label="대화 내용" maxLength={3000} rows={1} value={text} disabled={busy} onChange={e=>setText(e.target.value)} onPaste={event=>{const files=[...event.clipboardData.files];if(files.length){event.preventDefault();void addFiles(files);}}} placeholder="메시지 · 파일은 끌어다 놓아도 돼요"/><button className="send" disabled={busy}>보내기</button></div>
   </form>;

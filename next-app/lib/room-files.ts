@@ -1,3 +1,4 @@
+import {appPath} from '../../shared/app-path.mjs';
 import {ROOM_INLINE_MAX,type RoomAttachment} from './rooms';
 export function readFileData(file:File):Promise<string>{return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(Error('파일을 읽지 못했어요.'));reader.onload=()=>resolve(String(reader.result));reader.readAsDataURL(file);});}
 export function roomPhoto(file:File):Promise<string>{return new Promise((resolve,reject)=>{
@@ -15,6 +16,6 @@ export async function uploadRoomDocument(attachment:RoomAttachment,request:Reque
   if(attachment.uploaded)return attachment.uploaded;
   const file=attachment.file;if(!file)throw Error('첨부 파일을 확인해 주세요.');
   const result=await request<{url:string;name:string;put?:string;headers?:Record<string,string>}>('roomFileUpload',file.size<=ROOM_INLINE_MAX?{fileName:file.name,data:await readFileData(file)}:{fileName:file.name,size:file.size});
-  if(file.size>ROOM_INLINE_MAX){if(!result.put)throw Error('파일 업로드 주소를 받지 못했어요.');const response=await fetch(result.put,{method:'PUT',headers:result.headers,body:file});if(!response.ok)throw Error(`파일을 올리지 못했어요(${response.status}).`);}
+  if(file.size>ROOM_INLINE_MAX){if(!result.put)throw Error('파일 업로드 주소를 받지 못했어요.');const response=await fetch(appPath(result.put),{method:'PUT',headers:result.headers,body:file});if(!response.ok)throw Error(`파일을 올리지 못했어요(${response.status}).`);}
   return {url:result.url,name:result.name};
 }

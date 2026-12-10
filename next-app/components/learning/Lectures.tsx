@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 import {useState} from 'react';
 import {useMember} from '../MemberArea';
 import {useQuery} from '../../lib/use-query';
@@ -25,7 +26,7 @@ function Progress({lecture,detail=false}:{lecture:Lecture;detail?:boolean}) {
 }
 
 function Thumbnail({id}:{id:string}) {
-  return <img alt="" loading="lazy" src={`https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`}/>;
+  return <img alt="" loading="lazy" src={appPath(`https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`)}/>;
 }
 
 function Card({lecture:l,onOpen}:{lecture:Lecture;onOpen:()=>void}) {

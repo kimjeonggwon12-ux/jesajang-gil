@@ -25,7 +25,8 @@
     "next-draft-preservation.test.mjs",
     "auth-report-room-health.test.mjs",
     "chat-member-id.test.mjs",
-    "private-policy.test.mjs"
+    "private-policy.test.mjs",
+    "self-hosting.test.mjs"
   ],
   "excluded": {
     "backup-legacy-backport.test.mjs": "별도 비공개 로컬 백업 사본 필요",

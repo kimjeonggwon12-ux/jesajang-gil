@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 
 import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {classicPercentChartConfig,classicPercentChartHeight,type PercentChartData} from '../../lib/status-charts';
@@ -26,7 +27,7 @@ function loadChart(){
  if(runtime)return runtime;
  runtime=new Promise<ChartRuntime>((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='/vendor/chart-4.4.0.umd.js';
+  script.src=appPath('/vendor/chart-4.4.0.umd.js');
   const fail=()=>{
    script.remove();
    reject(new Error('그래프를 불러오지 못했어요.'));

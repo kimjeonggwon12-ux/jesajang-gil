@@ -1,7 +1,9 @@
 'use client';
+import {useAppPathname as usePathname} from '../../lib/use-app-pathname';
+import {appStorage} from '../../../shared/app-path.mjs';
 import {useEffect,useState,type ReactNode} from 'react';
 import Link from 'next/link';
-import {usePathname,useRouter,useSearchParams} from 'next/navigation';
+import {useRouter,useSearchParams} from 'next/navigation';
 import ClassicSectionHeader from './ClassicSectionHeader';
 import {STATUS_TOOLS_PATH} from '../../lib/classic-navigation.mjs';
 import {useQuery} from '../../lib/use-query';
@@ -13,7 +15,7 @@ function AdminLanding({children,accessPending,showEducationReport}:{children:Rea
  const router=useRouter(),[ready,setReady]=useState(false);
  useEffect(()=>{
    let saved='';
-   try{saved=sessionStorage.getItem('adm_sub')||'';}catch{}
+   try{saved=appStorage(sessionStorage).getItem('adm_sub')||'';}catch{}
    if(saved==='eduReport'&&accessPending)return;
    const tab=tabs.find(([key])=>storedTabs[key]===saved);
    if(tab&&tab[0]!=='opening'&&(tab[0]!=='eduReport'||showEducationReport))router.replace(tab[2]);
@@ -31,7 +33,7 @@ export function ClassicAdminLayout({children,isAdmin,showEducationReport,accessP
  const landing=path==='/admin'&&!params.get('view');
  useEffect(()=>{
    if(isAdmin&&!landing&&storedTabs[key]&&(key!=='eduReport'||showEducationReport)){
-     try{sessionStorage.setItem('adm_sub',storedTabs[key]);}catch{}
+     try{appStorage(sessionStorage).setItem('adm_sub',storedTabs[key]);}catch{}
    }
  },[key,isAdmin,landing,showEducationReport]);
  if(!isAdmin||!key)return children;

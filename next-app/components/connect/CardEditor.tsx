@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 import {useCallback,useId,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {useMember} from '../MemberArea';
 import {AppToast,ImageZoom} from '../Ui';
@@ -113,7 +114,7 @@ export default function CardEditor({initial,exists,onSaved,onRemoved,onChanged}:
      <div className="kko-card classic-card-editor-panel">
       <div className="cn-idrow">
        {card.photoUrl?<button type="button" className="cn-photobox photo-button" onClick={()=>setZoom(true)} aria-label="내 명함 사진 확대">
-        <img src={imageSource(card.photoUrl)} alt="내 명함 사진"/>
+        <img src={appPath(imageSource(card.photoUrl))} alt="내 명함 사진"/>
        </button>:<div className="cn-photobox" aria-hidden="true">👤</div>}
        <div className="cn-idfields">
         <label className="cn-lbl" htmlFor={nameId}>이름 <span className="cn-req">*</span></label>

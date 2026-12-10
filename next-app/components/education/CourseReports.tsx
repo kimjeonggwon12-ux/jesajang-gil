@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 import {useState} from 'react';
 import {useMember} from '../MemberArea';
 import {ErrorNote} from '../Ui';
@@ -36,8 +37,8 @@ function BoardImage({cohortId,kind,week,onClose}:{cohortId:string;kind:BoardKind
   <ErrorNote message={q.error} retry={q.reload}/>
   {q.loading?<p role="status">이미지를 만들고 있어요.</p>:image?<>
    <p className={styles.boardNote}>PC는 이미지에서 <b>마우스 오른쪽 → 이미지 복사</b>, 휴대폰은 <b>길게 눌러</b> 복사·저장하세요.</p>
-   <img className={styles.boardImage} src={image} alt={title}/>
-   <a className={styles.boardDownload} href={image} download={title+'.png'}>이미지 저장</a>
+   <img className={styles.boardImage} src={appPath(image)} alt={title}/>
+   <a className={styles.boardDownload} href={appPath(image)} download={title+'.png'}>이미지 저장</a>
   </>:null}
  </CourseSheet>;
 }

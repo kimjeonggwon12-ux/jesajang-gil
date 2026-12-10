@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 import {useEffect,useId,useRef,useState} from 'react';
 import {useMember} from '../MemberArea';
 import {loadSession} from '../../lib/session';
@@ -49,7 +50,7 @@ export default function VideoPlayer({video,lecture,index=0,onClose,onStep,onProg
  return <Modal variant="video" title={video.title} videoTitleId={titleId} onClose={() => void leave()} busy={saving}>
    <header className="vd-ov-bar"><button type="button" className="vd-ov-x" aria-label="닫기" disabled={saving} onClick={() => void leave()}>‹ 닫기</button><span>{heading}</span></header>
    <div className="vd-ov-in">
-     <div className="vd-frame"><iframe ref={frame} title={video.title} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.videoId)}?autoplay=1&rel=0&playsinline=1&enablejsapi=1${start?'&start='+start:''}&origin=${typeof location!=='undefined'?encodeURIComponent(location.origin):''}`} allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" onLoad={listen}/></div>
+     <div className="vd-frame"><iframe ref={frame} title={video.title} src={appPath(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.videoId)}?autoplay=1&rel=0&playsinline=1&enablejsapi=1${start?'&start='+start:''}&origin=${typeof location!=='undefined'?encodeURIComponent(location.origin):''}`)} allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" onLoad={listen}/></div>
      {lecture ? <>
        <div className="lc-pl-prog" role="status"><i aria-hidden="true"><em style={{width:`${pct}%`}}/></i><span>{completed?'✅ 이수한 강의예요':pct>=90?'✅ 90% 넘었어요 — 이수!':`${pct}% 봤어요 · 90% 넘으면 이수`}</span></div>
        <h3 id={titleId} className="vd-ov-t">{index+1}강. {video.title}</h3>
@@ -60,12 +61,12 @@ export default function VideoPlayer({video,lecture,index=0,onClose,onStep,onProg
          <button type="button" disabled={saving||index===0} onClick={() => void leave(index-1)}>‹ 이전 강</button>
          <button type="button" disabled={saving||index>=lecture.lessons.length-1} onClick={() => void leave(index+1)}>다음 강 ›</button>
        </div>
-       <p className="vd-ov-hint">앞으로 건너뛴 부분은 진도에 들어가지 않아요. 영상이 재생되지 않으면 <a href={youtubeUrl} target="_blank" rel="noopener noreferrer">유튜브에서 열기 ↗</a> (유튜브에서 본 것은 진도에 안 남아요)</p>
+       <p className="vd-ov-hint">앞으로 건너뛴 부분은 진도에 들어가지 않아요. 영상이 재생되지 않으면 <a href={appPath(youtubeUrl)} target="_blank" rel="noopener noreferrer">유튜브에서 열기 ↗</a> (유튜브에서 본 것은 진도에 안 남아요)</p>
      </> : <>
        <h3 id={titleId} className="vd-ov-t">{video.title}</h3>
        <p className="vd-ov-m">{parts} · {vdDate(video.uploadDate)}</p>
        {video.description && <p className="vd-ov-d">{video.description}</p>}
-       <a className="vd-ov-yt" href={youtubeUrl} target="_blank" rel="noopener noreferrer">유튜브 앱에서 보기 ↗</a>
+       <a className="vd-ov-yt" href={appPath(youtubeUrl)} target="_blank" rel="noopener noreferrer">유튜브 앱에서 보기 ↗</a>
        <p className="vd-ov-hint">영상이 재생되지 않으면(퍼가기 금지·비공개 영상) 위 버튼으로 유튜브에서 열어 주세요.</p>
      </>}
      <TranscriptPanel video={video} duration={duration} tab={tab} selectTab={selectTab} seek={seconds=>{

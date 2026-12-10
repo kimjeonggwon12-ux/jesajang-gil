@@ -1,4 +1,5 @@
 'use client';
+import {appStorage} from '../../../shared/app-path.mjs';
 import {useCallback,useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import {useMember} from '../MemberArea';
 import {useQuery} from '../../lib/use-query';
@@ -51,11 +52,11 @@ export default function EventDetail({event,data,onClose,onEdit,onChanged,onDelet
  const pending=useRef(false);
 
  useEffect(()=>{
-  try{setIntent(localStorage.getItem(intentKey(event))||'');}catch{}
+  try{setIntent(appStorage(localStorage).getItem(intentKey(event))||'');}catch{}
  },[event]);
  function chooseIntent(value:string){
   try{
-   localStorage.setItem(intentKey(event),value);
+   appStorage(localStorage).setItem(intentKey(event),value);
    setIntent(value);
    setNotice({message:intentMessages[value]||'저장했어요',error:false});
   }catch{setNotice({message:'기기에 참석 예정 표시를 저장하지 못했어요.',error:true});}

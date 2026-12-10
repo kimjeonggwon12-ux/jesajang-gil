@@ -1,3 +1,4 @@
+import {appPath,appStorage} from './app-path.mjs';
 // 복음방 교재는 운영 A의 동일한 과목 화면과 API를 사용한다.
 export function mountGospel(root, {request, memberId, name, notify, back, openCourse, showGospel}) {
   let live = true;
@@ -30,9 +31,9 @@ export function mountGospel(root, {request, memberId, name, notify, back, openCo
   const sizeTx = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB');
   const extTx = (name) => (String(name || '').split('.').pop() || '').toUpperCase();
   // 숙달(이 기기): gs_prog = { 과번호: { s: [4단계], quiz: 맞힌 수 } }
-  const prog = () => { try { return JSON.parse(localStorage.getItem('gs_prog') || '{}'); } catch (e) { return {}; } };
+  const prog = () => { try { return JSON.parse(appStorage(localStorage).getItem('gs_prog') || '{}'); } catch (e) { return {}; } };
   const pOf = (no) => { const g = prog()[no] || {}; return { s: Array.isArray(g.s) ? g.s : [!!g.read, false, false, false], quiz: g.quiz || 0 }; };
-  const setProg = (no, v) => { const all = prog(); all[no] = Object.assign(pOf(no), v); try { localStorage.setItem('gs_prog', JSON.stringify(all)); } catch (e) {} };
+  const setProg = (no, v) => { const all = prog(); all[no] = Object.assign(pOf(no), v); try { appStorage(localStorage).setItem('gs_prog', JSON.stringify(all)); } catch (e) {} };
   const ytId = (u) => { const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : ''; };
   const loadItems = () => callApi({ action: 'getGospelItems', memberId: App.memberId }).then((r) => {
     G.items = (r && r.items) || []; G.approver = !!(r && r.approver); G.itemErr = r && r.error ? r.error : '';
@@ -69,7 +70,7 @@ export function mountGospel(root, {request, memberId, name, notify, back, openCo
     seriesView(no, G.tab, view);
   }
   function bookView(no, x, view) {
-    fetch('/assets/gospel/' + x.file, { cache: 'no-cache' }).then((r) => r.ok ? r.text() : Promise.reject()).then((h) => {
+    fetch(appPath('/assets/gospel/' + x.file), { cache: 'no-cache' }).then((r) => r.ok ? r.text() : Promise.reject()).then((h) => {
       if (G.cur !== no || G.tab !== 'book') return;
       const rel = x.related || [];
       const aside = rel.length ? '<aside class="gs-rel"><b>📚 연관 교재</b>' + rel.map((r, k) => '<button type="button" data-rel="' + k + '"><small>' + ea(r.label) + '</small><span>' + ea(r.title) + '</span><i>›</i></button>').join('') + '</aside>' : '';
@@ -93,13 +94,13 @@ export function mountGospel(root, {request, memberId, name, notify, back, openCo
     view.innerHTML = '<div class="gs-relbar"><button type="button">← 제' + no + '과 본 교재로</button><span>연관 교재 · ' + ea(r.title) + '</span></div><div class="gs-relbody">불러오는 중...</div>';
     view.querySelector('.gs-relbar button').onclick = () => openLesson(no, false, 'book');
     top();
-    fetch('/assets/gospel/' + r.file, { cache: 'no-cache' }).then((res) => res.ok ? res.text() : Promise.reject()).then((h) => {
+    fetch(appPath('/assets/gospel/' + r.file), { cache: 'no-cache' }).then((res) => res.ok ? res.text() : Promise.reject()).then((h) => {
       if (G.cur === no && G.tab === 'relfile') view.querySelector('.gs-relbody').innerHTML = h;
     }).catch(() => { const b = view.querySelector('.gs-relbody'); if (b) b.textContent = '불러오지 못했어요. 다시 눌러 주세요.'; });
   }
   function quizView(no, x, view) {
     if (!x.quiz) { view.innerHTML = '<div class="gs-empty">확인 문제를 준비 중이에요.</div>'; return; }
-    fetch('/assets/gospel/' + x.quiz, { cache: 'no-cache' }).then((r) => r.json()).then((qs) => {
+    fetch(appPath('/assets/gospel/' + x.quiz), { cache: 'no-cache' }).then((r) => r.json()).then((qs) => {
       if (G.cur !== no || G.tab !== 'quiz') return;
       const known = new Set();
       const paint = () => {
@@ -199,11 +200,11 @@ export function mountGospel(root, {request, memberId, name, notify, back, openCo
   }
   const render = (body) => {
     if (!body) return;
-    G.body = body; try{localStorage.setItem('nw_seen_gospel','1');}catch{}
+    G.body = body; try{appStorage(localStorage).setItem('nw_seen_gospel','1');}catch{}
     const go = () => (G.cur ? openLesson(G.cur, false) : showList());
     if (G.list) { go(); loadItems().then(() => { if (G.body === body && !G.form && document.body.contains(body) && !body.querySelector('.gs-form')) go(); }); return; }
     body.innerHTML = '<div class="gs-list"><div class="cal-hint">불러오는 중...</div></div>';
-    Promise.all([fetch('/assets/gospel/index.json', { cache: 'no-cache' }).then((r) => r.json()), loadItems()]).then(([list]) => { G.list = list; go(); })
+    Promise.all([fetch(appPath('/assets/gospel/index.json'), { cache: 'no-cache' }).then((r) => r.json()), loadItems()]).then(([list]) => { G.list = list; go(); })
       .catch(() => { body.innerHTML = '<div class="cal-hint">목록을 불러오지 못했어요.</div>'; });
   };
   render(root);

@@ -1,9 +1,11 @@
 'use client';
+import {useAppPathname as usePathname} from '../../lib/use-app-pathname';
+import {appStorage} from '../../../shared/app-path.mjs';
 import Link from 'next/link';
 import {ClassicAccountLink,ClassicTierBadge} from './ClassicIdentity';
 import {createContext,useCallback,useContext,useEffect,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
-import {usePathname,useSearchParams} from 'next/navigation';
+import {useSearchParams} from 'next/navigation';
 import {classicMenuTab,classicNav,classicSection} from '../../lib/classic-navigation.mjs';
 import {useGospelGuideNew} from '../../lib/gospel-guide-news';
 import {useNotices} from '../home/NoticeProvider';
@@ -45,8 +47,8 @@ export default function ClassicNavigation({name,tier,isAdmin,logout}:{name:strin
  const [joinSeen,setJoinSeen]=useState(true);
  useEffect(()=>{
    try{
-     if(section==='join')localStorage.setItem('ts_join_seen_v1','1');
-     setJoinSeen(!!localStorage.getItem('ts_join_seen_v1'));
+     if(section==='join')appStorage(localStorage).setItem('ts_join_seen_v1','1');
+     setJoinSeen(!!appStorage(localStorage).getItem('ts_join_seen_v1'));
    }catch{}
  },[section]);
  const newInTab:Record<string,boolean>={

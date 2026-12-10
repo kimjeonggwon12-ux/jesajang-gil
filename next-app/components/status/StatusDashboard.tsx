@@ -1,4 +1,5 @@
 'use client';
+import {appRelativePath} from '../../../shared/app-path.mjs';
 import Link from 'next/link';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {ORG_DEPTS} from '../../lib/directory';
@@ -126,7 +127,7 @@ export default function StatusDashboard({afterParticipation,embedded=false}:{aft
  const [restoreScroll,setRestoreScroll]=useState<number|null>(null);
  const contentRef=useRef<HTMLDivElement>(null);
  const rememberView=useCallback(()=>{
-  if(embedded||location.pathname!==STATUS_TOOLS_PATH)return;
+  if(embedded||appRelativePath(location.pathname)!==STATUS_TOOLS_PATH)return;
   const scrollTop=Math.max(0,document.getElementById('main-content')?.scrollTop||0);
   try{history.replaceState(rememberStatusToolsView(history.state,{dept,month,scrollTop}),'');}catch{}
  },[dept,month,embedded]);

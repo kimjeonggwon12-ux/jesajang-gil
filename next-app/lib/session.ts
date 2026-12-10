@@ -1,3 +1,4 @@
+import {appStorage} from '../../shared/app-path.mjs';
 import {clearEntry} from './entry-handoff.ts';
 import {clearOrgAnalysisView} from './org-analysis-view.ts';
 import {LOGIN_DEPTS} from '../../shared/login-options.js';
@@ -8,8 +9,8 @@ export type Session = {account:Account; token:string};
 
 export function loadRememberedAccount():Account|null {
   try {
-    const account=JSON.parse(localStorage.getItem(MEMBER_KEY)||'null');
-    const pin=JSON.parse(localStorage.getItem('podo_pin')||'null');
+    const account=JSON.parse(appStorage(localStorage).getItem(MEMBER_KEY)||'null');
+    const pin=JSON.parse(appStorage(localStorage).getItem('podo_pin')||'null');
     if(!account || account.guest || !LOGIN_DEPTS.includes(account.dept) || typeof account.name!=='string' || !account.name || typeof account.memberId!=='string' ||
       !pin?.ver || typeof pin.id!=='string' || pin.id.replace(/^0+/,'')!==account.memberId.replace(/\D/g,'').replace(/^0+/,''))return null;
     return account;
@@ -18,7 +19,7 @@ export function loadRememberedAccount():Account|null {
 
 export function loadSession():Session|null {
   try {
-    const token=localStorage.getItem(TOKEN_KEY), account=JSON.parse(localStorage.getItem(MEMBER_KEY)||'null');
+    const token=appStorage(localStorage).getItem(TOKEN_KEY), account=JSON.parse(appStorage(localStorage).getItem(MEMBER_KEY)||'null');
     if(!token || !account || typeof account.memberId!=='string' || typeof account.name!=='string')return null;
     return {token,account:{memberId:account.memberId,name:account.name,dept:typeof account.dept==='string'?account.dept:'',guest:account.guest===true}};
   }catch{return null;}
@@ -29,12 +30,12 @@ export function saveSession(token:string, account:Account, pinVer?:string, befor
   if(!memberId)throw new Error('로그인 정보를 확인하지 못했어요.');
   const saved={...account,memberId,guest:false};
   try {
-    if(localStorage.getItem(TOKEN_KEY)!==token)clearOrgAnalysisView();
-    localStorage.setItem(MEMBER_KEY,JSON.stringify(saved));
-    localStorage.setItem(TOKEN_KEY,token);
-    if(pinVer)localStorage.setItem('podo_pin',JSON.stringify({id:memberId,ver:pinVer}));
-    else localStorage.removeItem('podo_pin');
-    sessionStorage.setItem('pd_in','1');sessionStorage.removeItem('pd_gate_once');
+    if(appStorage(localStorage).getItem(TOKEN_KEY)!==token)clearOrgAnalysisView();
+    appStorage(localStorage).setItem(MEMBER_KEY,JSON.stringify(saved));
+    appStorage(localStorage).setItem(TOKEN_KEY,token);
+    if(pinVer)appStorage(localStorage).setItem('podo_pin',JSON.stringify({id:memberId,ver:pinVer}));
+    else appStorage(localStorage).removeItem('podo_pin');
+    appStorage(sessionStorage).setItem('pd_in','1');appStorage(sessionStorage).removeItem('pd_gate_once');
   }catch{clearSession();throw new Error('브라우저 저장 공간을 사용할 수 없어요. 사이트 저장을 허용한 뒤 다시 시도해 주세요.');}
   const session={account:saved,token};
   beforeNotify?.(session);
@@ -46,7 +47,7 @@ export function saveGuestSession(token:string,account:Account):Session {
   const memberId=token.match(/^g([1-9]\d{0,39})\./)?.[1];
   if(!memberId)throw Error('손님 입장 정보를 확인하지 못했어요.');
   const saved={...account,memberId,guest:true};
-  try{clearOrgAnalysisView();localStorage.setItem(MEMBER_KEY,JSON.stringify(saved));localStorage.setItem(TOKEN_KEY,token);localStorage.removeItem('podo_pin');sessionStorage.setItem('pd_in','1');}
+  try{clearOrgAnalysisView();appStorage(localStorage).setItem(MEMBER_KEY,JSON.stringify(saved));appStorage(localStorage).setItem(TOKEN_KEY,token);appStorage(localStorage).removeItem('podo_pin');appStorage(sessionStorage).setItem('pd_in','1');}
   catch{clearSession();throw Error('브라우저 저장 공간을 사용할 수 없어요.');}
   if(typeof window!=='undefined')window.dispatchEvent(new Event('ts-session-change'));
   return {account:saved,token};
@@ -54,7 +55,7 @@ export function saveGuestSession(token:string,account:Account):Session {
 export function clearSession() {
   clearEntry();
   clearOrgAnalysisView();
-  try {for(const key of [TOKEN_KEY,MEMBER_KEY,'podo_pin'])localStorage.removeItem(key);sessionStorage.removeItem('pd_in');}catch{}
+  try {for(const key of [TOKEN_KEY,MEMBER_KEY,'podo_pin'])appStorage(localStorage).removeItem(key);appStorage(sessionStorage).removeItem('pd_in');}catch{}
   if(typeof window!=='undefined')window.dispatchEvent(new Event('ts-session-change'));
 }
 
@@ -62,6 +63,6 @@ export function expireSession() {
   if(!loadRememberedAccount()){clearSession();return;}
   clearEntry();
   clearOrgAnalysisView();
-  try {localStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem('pd_in');}catch{}
+  try {appStorage(localStorage).removeItem(TOKEN_KEY);appStorage(sessionStorage).removeItem('pd_in');}catch{}
   window.dispatchEvent(new Event('ts-session-change'));
 }

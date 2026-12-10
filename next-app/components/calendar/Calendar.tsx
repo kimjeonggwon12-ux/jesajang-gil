@@ -1,4 +1,5 @@
 'use client';
+import {appStorage} from '../../../shared/app-path.mjs';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useNoticeOpened} from '../home/NoticeProvider';
 import ClassicContact from '../presentation/ClassicContact';
@@ -62,12 +63,12 @@ export default function Calendar({legacyCompact=false}:{legacyCompact?:boolean}=
   const [chooseCategory,setChooseCategory]=useState(false);
   const [notice,setNotice]=useState('');
   const dismissNotice=useCallback(()=>setNotice(''),[]);
-  const [folds,setFolds]=useState({cal:true,week:true,up:false});useEffect(()=>{try{setFolds(old=>({...old,...JSON.parse(localStorage.getItem('pz_fold')||'{}')}));}catch{}},[]);
+  const [folds,setFolds]=useState({cal:true,week:true,up:false});useEffect(()=>{try{setFolds(old=>({...old,...JSON.parse(appStorage(localStorage).getItem('pz_fold')||'{}')}));}catch{}},[]);
   useNoticeOpened('board',!!result.data&&!result.error);
  useEffect(()=>{const mode=new URLSearchParams(location.search).get('tab');if(access.isAdmin&&['manage','report','ads'].includes(mode||''))setTab(mode!);},[access.isAdmin]);
  const linked=useRef(false);useEffect(()=>{if(!result.data||linked.current)return;linked.current=true;const id=new URLSearchParams(location.search).get('event'),event=result.data.rows.find(e=>e.eventId===id);if(event)setSelected(event);},[result.data]);
  const canDept=data.deptManager==='all'||!!view&&data.deptManager===view;
-  function fold(key:keyof typeof folds){const next={...folds,[key]:!folds[key]};setFolds(next);try{localStorage.setItem('pz_fold',JSON.stringify(next));}catch{}}
+  function fold(key:keyof typeof folds){const next={...folds,[key]:!folds[key]};setFolds(next);try{appStorage(localStorage).setItem('pz_fold',JSON.stringify(next));}catch{}}
   function openEvent(event:CalendarEvent){setSelectedTab('info');setSelected(event);}
   useCalendarForReminders(session.token,result.loading||result.error?null:result.data);
   function openAdd(){

@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 
 import {Fragment, useId, type ReactNode} from 'react';
 import {useQuery} from '../../lib/use-query';
@@ -38,8 +39,8 @@ function CardFields({card}: {card: Card}) {
     const telephone = card.phone.replace(/\D/g, '');
     const international = '82' + telephone.replace(/^0/, '');
     entries.push(['연락처', <>{card.phone}{telephone.length >= 9 ? <> <span className={styles.contactLinks}>
-      <a href={`tel:${telephone}`}>📞 전화</a><a href={`sms:${telephone}`}>💬 문자</a>
-      <a className={styles.telegramLink} href={`https://t.me/+${international}`} target="_blank" rel="noopener noreferrer">✈️ 텔레그램</a>
+      <a href={appPath(`tel:${telephone}`)}>📞 전화</a><a href={appPath(`sms:${telephone}`)}>💬 문자</a>
+      <a className={styles.telegramLink} href={appPath(`https://t.me/+${international}`)} target="_blank" rel="noopener noreferrer">✈️ 텔레그램</a>
     </span></> : null}</>]);
   }
   return <DetailFields entries={entries}/>;

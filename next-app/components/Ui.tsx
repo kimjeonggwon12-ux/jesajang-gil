@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../shared/app-path.mjs';
 import {useEffect,useId,useRef,type ReactNode} from 'react';
 import {useDialogHistory,useRootHistory} from '../lib/use-dialog-history';
 import type {DialogAddress} from '../lib/dialog-history';
@@ -17,7 +18,7 @@ export function ImageZoom({src,onClose}:{src:string;onClose:()=>void}) {
   const ref=useRef<HTMLDialogElement>(null);
   useDialogHistory(onClose);
   useEffect(()=>{const dialog=ref.current;dialog?.showModal();return()=>dialog?.close();},[]);
-  return <dialog ref={ref} className="cn-lightbox classic-image-zoom" aria-label="확대 사진" onClick={onClose} onCancel={event=>{event.preventDefault();event.stopPropagation();onClose();}}><img src={src} alt="확대 사진" decoding="async"/><button type="button" className="sr-only" onClick={onClose}>사진 닫기</button></dialog>;
+  return <dialog ref={ref} className="cn-lightbox classic-image-zoom" aria-label="확대 사진" onClick={onClose} onCancel={event=>{event.preventDefault();event.stopPropagation();onClose();}}><img src={appPath(src)} alt="확대 사진" decoding="async"/><button type="button" className="sr-only" onClick={onClose}>사진 닫기</button></dialog>;
 }
 export function Pager({page,pages,total,loading,onPage}:{page:number;pages:number;total:number;loading?:boolean;onPage:(page:number)=>void}) {
   return <nav className="pager" aria-label="페이지"><span>전체 {total.toLocaleString()}명 · {page} / {pages}쪽</span><div><button className="secondary" disabled={loading||page<=1} onClick={()=>onPage(page-1)}>이전</button><button className="secondary" disabled={loading||page>=pages} onClick={()=>onPage(page+1)}>다음</button></div></nav>;

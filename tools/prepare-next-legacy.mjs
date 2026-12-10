@@ -4,6 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import operatingAssets from './operating-static-assets.json' with {type:'json'};
+import {APP_BASE_PATH,createAppPaths} from '../shared/app-path.mjs';
 export const repoRoot=fileURLToPath(new URL('../',import.meta.url));
 export const legacyFiles=[
   'display.html',
@@ -13,7 +14,8 @@ export const legacyFiles=[
   'assets/optimized/icon-192.png','assets/optimized/icon-512.png','assets/optimized/apple-touch-icon.png',
 ];
 export const preservedAssetFiles=operatingAssets.files.map(file=>file.path);
-export function nextManifest(original){return {...original,id:'/app.html',start_url:'/',scope:'/',icons:original.icons.map(icon=>({...icon,src:'/'+icon.src.replace(/^\//,'')}))};}
+export function nextManifest(original,base=APP_BASE_PATH){const {path}=createAppPaths(base);return {...original,id:path('/app.html'),start_url:path('/'),scope:path('/'),icons:original.icons.map(icon=>({...icon,src:path('/'+icon.src.replace(/^\//,''))}))};}
+export function scopedWorker(text,base=APP_BASE_PATH){createAppPaths(base);if(!text.includes("const APP_BASE_PATH='';"))throw Error('워커 경로 표시가 없습니다.');return text.replace("const APP_BASE_PATH='';",'const APP_BASE_PATH='+JSON.stringify(base)+';');}
 export async function prepareLegacy() {
   const destination=path.join(repoRoot,'next-app/public');
   // Git 밖 운영 홍보 자료도 같은 주소와 바이트로 보존한다. 누락/변조를 빌드 전에 거절한다.
@@ -30,9 +32,9 @@ export async function prepareLegacy() {
   await rm(destination,{recursive:true,force:true});await mkdir(destination,{recursive:true});
   const publicFiles=[...legacyFiles,...preservedAssetFiles];
   for(const name of publicFiles){await mkdir(path.dirname(path.join(destination,name)),{recursive:true});await copyFile(path.join(repoRoot,name),path.join(destination,name));}
-  await copyFile(path.join(repoRoot,'next-app/worker/service-worker.js'),path.join(destination,'service-worker.js'));
-  await copyFile(path.join(repoRoot,'next-app/worker/pilot-bridge.js'),path.join(destination,'pilot-bridge.js'));
-  await copyFile(path.join(repoRoot,'next-app/worker/offline.html'),path.join(destination,'offline.html'));
+  for(const worker of ['service-worker.js','pilot-bridge.js'])await writeFile(path.join(destination,worker),scopedWorker(await readFile(path.join(repoRoot,'next-app/worker',worker),'utf8')));
+  const offline=await readFile(path.join(repoRoot,'next-app/worker/offline.html'),'utf8');
+  await writeFile(path.join(destination,'offline.html'),offline.replace('href="/"','href="'+APP_BASE_PATH+'/"'));
   await writeFile(path.join(destination,'manifest.json'),JSON.stringify(nextManifest(JSON.parse(await readFile(path.join(repoRoot,'manifest.json'),'utf8'))),null,2));
   await writeFile(path.join(destination,'.generated-legacy'),'Generated only by tools/prepare-next-legacy.mjs\n');
   return publicFiles.length+3;

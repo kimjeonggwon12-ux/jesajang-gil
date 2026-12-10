@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 import {useRef,useState,type FormEvent} from 'react';
 import {useMember} from '../MemberArea';
 import {ErrorNote,ImageZoom} from '../Ui';
@@ -31,11 +32,11 @@ export default function EventCheers({eventId,busy,onBusy,onChanged,onNotice}:{ev
     {result.loading?<div className="cal-hint" role="status">응원을 불러오는 중...</div>:rows&&!rows.length?<div className="cal-hint">아직 응원이 없어요. 첫 응원과 행사 사진을 남겨 주세요!</div>:rows?.map(row=><article className="cal-ch" key={row.cheerId}>
       <div className="cal-ch-h"><b>{row.name||'교사'}</b>{row.dept&&<span>{row.dept}</span>}<time>{row.createdAt.slice(5,16).replace('-','/')}</time>{(row.isMine||access.isAdmin)&&<button type="button" disabled={busy} onClick={()=>void erase(row.cheerId)}>삭제</button>}</div>
       {row.body&&<div className="cal-ch-b">{row.body}</div>}
-      {!!row.photos.length&&<div className="cal-ch-ph">{row.photos.map((url,i)=><button type="button" className="cal-ch-open" key={url} aria-label={'행사 사진 '+(i+1)+' 확대'} onClick={()=>setZoom(url)}><img alt="행사 사진" src={imageSource(url,960)} loading="lazy" onError={e=>{if(!e.currentTarget.dataset.original){e.currentTarget.dataset.original='true';e.currentTarget.src=url;}}}/></button>)}</div>}
+      {!!row.photos.length&&<div className="cal-ch-ph">{row.photos.map((url,i)=><button type="button" className="cal-ch-open" key={url} aria-label={'행사 사진 '+(i+1)+' 확대'} onClick={()=>setZoom(url)}><img alt="행사 사진" src={appPath(imageSource(url,960))} loading="lazy" onError={e=>{if(!e.currentTarget.dataset.original){e.currentTarget.dataset.original='true';e.currentTarget.src=url;}}}/></button>)}</div>}
     </article>)}
     <form className="cal-ch-w" onSubmit={send}><fieldset disabled={busy}>
       <textarea aria-label="응원 내용" placeholder="응원의 한마디, 행사 소식을 남겨 주세요 🙌" rows={2} value={text} maxLength={500} onChange={e=>setText(e.target.value)}/>
-      {!!photos.length&&<div className="cal-ch-ph">{photos.map((photo,i)=><span key={photo}><img src={photo} alt={`첨부 사진 ${i+1}`}/><button type="button" aria-label={'첨부 사진 '+(i+1)+' 빼기'} onClick={()=>setPhotos(p=>p.filter((_,n)=>n!==i))}>✕</button></span>)}</div>}
+      {!!photos.length&&<div className="cal-ch-ph">{photos.map((photo,i)=><span key={photo}><img src={appPath(photo)} alt={`첨부 사진 ${i+1}`}/><button type="button" aria-label={'첨부 사진 '+(i+1)+' 빼기'} onClick={()=>setPhotos(p=>p.filter((_,n)=>n!==i))}>✕</button></span>)}</div>}
       <div className="cal-ch-act"><label>📷 행사 사진 {photos.length}/4<input type="file" hidden accept="image/*" multiple disabled={busy||photos.length>=4} onChange={e=>{void pick([...e.target.files||[]]);e.target.value='';}}/></label><button>{busy?'올리는 중...':'올리기'}</button></div>
     </fieldset></form>
     {zoom&&<ImageZoom src={zoom} onClose={()=>setZoom('')}/>}

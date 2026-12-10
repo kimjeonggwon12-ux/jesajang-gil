@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useRoomSession} from './RoomArea';
 
@@ -20,7 +21,7 @@ function FileLabel({name,size,busy}:{name:string;size:number;busy:boolean}){
 export default function RoomMedia({targetId,id,kind,name,size=0,onDownloadError}:{targetId:string;id:number;kind:'photo'|'file';name:string;size?:number;onDownloadError:(message:string,error:boolean)=>void}){
  const {session}=useRoomSession(),element=useRef<HTMLDivElement>(null),[visible,setVisible]=useState(false),[preview,setPreview]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),alive=useRef(true),downloads=useRef(new Set<string>());
  const load=useCallback(async(variant:string,signal?:AbortSignal)=>{
-  const response=await fetch('/api/room-attachment',{method:'POST',cache:'no-store',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({_tk:session.token,targetId,id,kind,variant})});
+  const response=await fetch(appPath('/api/room-attachment'),{method:'POST',cache:'no-store',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({_tk:session.token,targetId,id,kind,variant})});
   if(!response.ok){const data=await response.json();throw Error(data.error||'첨부를 열지 못했어요.');}const encoded=response.headers.get('content-disposition')?.match(/filename\*=UTF-8''([^;]+)/)?.[1];return {blob:await response.blob(),filename:encoded?decodeURIComponent(encoded):name};
  },[session.token,targetId,id,kind,name]);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;for(const url of downloads.current)URL.revokeObjectURL(url);downloads.current.clear();};},[]);
@@ -33,7 +34,7 @@ export default function RoomMedia({targetId,id,kind,name,size=0,onDownloadError}
  },[load,kind,visible]);
  async function download(){if(busy)return;setBusy(true);try{const {blob,filename}=await load('original');if(!alive.current)return;const url=URL.createObjectURL(blob);downloads.current.add(url);const a=document.createElement('a');a.href=url;a.download=kind==='photo'?`대화사진.${photoExtensions[blob.type]||'jpg'}`:filename;a.click();setTimeout(()=>{URL.revokeObjectURL(url);downloads.current.delete(url);},60000);}catch(e){if(alive.current)onDownloadError((e as Error).message,true);}finally{if(alive.current)setBusy(false);}}
  return <div ref={element}>
-  {kind==='photo'?(preview?<img src={preview} alt="대화 사진" decoding="async"/>:<p>사진을 확인하고 있어요.</p>):null}
+  {kind==='photo'?(preview?<img src={appPath(preview)} alt="대화 사진" decoding="async"/>:<p>사진을 확인하고 있어요.</p>):null}
   <button className={kind==='file'?'tr-file':'text-button'} type="button" disabled={busy} onClick={()=>void download()}>
    {kind==='file'?<FileLabel name={name} size={size} busy={busy}/>:busy?'확인 중…':'사진 원본 받기'}
   </button>

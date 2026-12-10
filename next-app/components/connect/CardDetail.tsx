@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 import {useState} from 'react';
 import {useQuery} from '../../lib/use-query';
 import {useMember} from '../MemberArea';
@@ -47,7 +48,7 @@ export default function CardDetail({memberId,onClose,onChat}:{memberId:string;on
       <div className="classic-profile-identity">
        {card.photoUrl?
         <button type="button" className="photo-button" aria-label="명함 사진 확대" onClick={()=>setZoom(true)}>
-         <img src={imageSource(card.photoUrl)} alt={name+' 명함 사진'}/>
+         <img src={appPath(imageSource(card.photoUrl))} alt={name+' 명함 사진'}/>
         </button>:
         <div className="classic-profile-portrait" aria-hidden="true">👤</div>}
        <div>
@@ -72,9 +73,9 @@ export default function CardDetail({memberId,onClose,onChat}:{memberId:string;on
       ):(
        <>
         {digits.length>=9&&<div className="classic-card-contact">
-         <a href={'tel:'+digits} onClick={record}>📞 전화</a>
-         <a href={'sms:'+digits} onClick={record}>💬 문자</a>
-         <a className="tg" href={'https://t.me/+'+(digits.startsWith('82')?digits:'82'+digits.replace(/^0/,''))} target="_blank" rel="noopener" onClick={record}>✈️ 텔레그램</a>
+         <a href={appPath('tel:'+digits)} onClick={record}>📞 전화</a>
+         <a href={appPath('sms:'+digits)} onClick={record}>💬 문자</a>
+         <a className="tg" href={appPath('https://t.me/+'+(digits.startsWith('82')?digits:'82'+digits.replace(/^0/,'')))} target="_blank" rel="noopener" onClick={record}>✈️ 텔레그램</a>
         </div>}
         <div className="classic-connect-sheet-footer"><button className="text-button" onClick={openChat}>앱 안에서 채팅하기</button></div>
        </>

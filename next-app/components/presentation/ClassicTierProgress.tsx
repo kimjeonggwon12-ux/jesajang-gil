@@ -1,4 +1,5 @@
 'use client';
+import {appStorage,appStorageKey} from '../../../shared/app-path.mjs';
 import {useEffect,useState,type ReactNode} from 'react';
 import {Modal} from '../Ui';
 import type {TierStatus} from '../../lib/contracts';
@@ -11,16 +12,16 @@ export function useClassicTierIntro(enabled=true){
  const [pending,setPending]=useState(false);
  useEffect(()=>{
   if(!enabled)return;
-  try{setPending(localStorage.getItem(TIER_START_KEY)!=='1');}catch{}
+  try{setPending(appStorage(localStorage).getItem(TIER_START_KEY)!=='1');}catch{}
   const onStorage=(event:StorageEvent)=>{
-   if(event.key===TIER_START_KEY&&event.newValue==='1')setPending(false);
+   if(event.key===appStorageKey(TIER_START_KEY)&&event.newValue==='1')setPending(false);
   };
   window.addEventListener('storage',onStorage);
   return ()=>window.removeEventListener('storage',onStorage);
  },[enabled]);
  function dismiss(){setPending(false);}
  function confirm(){
-  try{localStorage.setItem(TIER_START_KEY,'1');}catch{}
+  try{appStorage(localStorage).setItem(TIER_START_KEY,'1');}catch{}
   dismiss();
  }
  return {pending:enabled&&pending,confirm,dismiss};

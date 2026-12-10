@@ -1,3 +1,4 @@
+import {appStorage} from '../../shared/app-path.mjs';
 import {maskName} from './status-extra.ts';
 export type CoachChoice={coachId:string;name:string;dept:string;region:string};
 export type CoachJournal={stage:string;todayWork:string;nextWork:string};
@@ -20,7 +21,7 @@ type DeliveryStore=Pick<Storage,'getItem'|'setItem'>;
 const deliveries=new Map<string,Promise<CoachDelivery>>();
 
 function tabStorage(){
- try{return typeof window==='undefined'?undefined:window.sessionStorage;}
+ try{return typeof window==='undefined'?undefined:appStorage(window.sessionStorage);}
  catch{return undefined;}
 }
 

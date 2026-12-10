@@ -1,4 +1,5 @@
 'use client';
+import {appStorage} from '../../../shared/app-path.mjs';
 import dynamic from 'next/dynamic';
 import ClassicSectionHeader from '../presentation/ClassicSectionHeader';
 import ClassicContact from '../presentation/ClassicContact';
@@ -21,7 +22,7 @@ const VideoForm=dynamic(()=>import('./VideoForm'),{ssr:false}),LectureForm=dynam
 const GOSPEL_MENU_SEEN_KEY='nw_seen_gospel';
 function gospelMenuIsNew(){
  const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
- try{return today<='2026-12-31'&&!localStorage.getItem(GOSPEL_MENU_SEEN_KEY);}catch{return false;}
+ try{return today<='2026-12-31'&&!appStorage(localStorage).getItem(GOSPEL_MENU_SEEN_KEY);}catch{return false;}
 }
 export default function Library(){const [materialTab,setMaterialTab]=useState('summary');const {request,access,session}=useMember(),task=useLearningTask(),jobs=useLearningJobs(),[mode,setMode]=useState('book'),[q,setQ]=useState(''),[category,setCategory]=useState('교사소양'),[part,setPart]=useState(''),[expanded,setExpanded]=useState(''),[lecturesSeen,setLecturesSeen]=useState(false),[videosSeen,setVideosSeen]=useState(false),[requestsSeen,setRequestsSeen]=useState(false),[lectureOpen,setLectureOpen]=useState(''),[editor,setEditor]=useState<{kind:'video';video:Video|null;asRequest:boolean}|{kind:'book'}|{kind:'lecture';lecture:Lecture|null}|null>(null),[player,setPlayer]=useState<{video:Video;lecture?:Lecture;index:number}|null>(null),[del,setDel]=useState(''),firstCategory=useRef(false),scrollTarget=useRef('');
  const [relatedCourse,setRelatedCourse]=useState(false);
@@ -29,7 +30,7 @@ export default function Library(){const [materialTab,setMaterialTab]=useState('s
  useEffect(()=>{setGospelMenuNew(gospelMenuIsNew());},[]);
  useEffect(()=>{
   if(mode!=='gospel')return;
-  try{localStorage.setItem(GOSPEL_MENU_SEEN_KEY,'1');}catch{}
+  try{appStorage(localStorage).setItem(GOSPEL_MENU_SEEN_KEY,'1');}catch{}
  },[mode]);
  const courses=useQuery<{rows:Course[]}>('getCourseList'),videos=useQuery<{videos:Video[]}>('getVideos',{},videosSeen||!!q.trim()||mode==='video'||mode==='lecture'||editor?.kind==='lecture'||editor?.kind==='video'),reqs=useQuery<Requests>('getVideoRequests',requestsSeen?{reviewMatches:true}:{},requestsSeen||access.isAdmin||mode==='request'||mode==='video'),lectures=useQuery<{lectures:Lecture[];approver:boolean}>('getLectures',{},lecturesSeen||mode==='lecture');
  useNoticeOpened('library',!!courses.data&&!courses.error);

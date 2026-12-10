@@ -9,7 +9,7 @@ const preservedAssetPaths = new Map(operatingAssets.files.map(({path}) => {
 }));
 export async function proxy(request:NextRequest){
  const canonicalAsset = preservedAssetPaths.get(request.nextUrl.pathname);
- if(canonicalAsset && canonicalAsset !== request.nextUrl.pathname)return NextResponse.rewrite(new URL(canonicalAsset,request.url));
+ if(canonicalAsset && canonicalAsset !== request.nextUrl.pathname){const destination=request.nextUrl.clone();destination.pathname=canonicalAsset;return NextResponse.rewrite(destination);}
  return NextResponse.next();
 }
 export const config={matcher:['/((?!api|_next|assets|vendor|.*\\.(?:js|css|png|webp|ico|svg|woff2|json)$).*)','/%EA%B5%90%EC%82%AC%EA%B4%91%EC%9E%A5%20%EA%B4%91%EA%B3%A0/:path*']};

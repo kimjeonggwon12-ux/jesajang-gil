@@ -1,4 +1,5 @@
 'use client';
+import {appStorage} from '../../../shared/app-path.mjs';
 
 import {Fragment} from 'react';
 import {
@@ -37,7 +38,7 @@ export function WeekBody({start,week}:{start:string;week:CalendarWeek}){
 }
 function intentBadge(event:CalendarEvent){
   const values:Record<string,string>={yes:'✅',maybe:'🤔',no:'❌'};
-  try{return values[localStorage.getItem(intentKey(event))||'']||'';}catch{return '';}
+  try{return values[appStorage(localStorage).getItem(intentKey(event))||'']||'';}catch{return '';}
 }
 function NewTag({event}:{event:CalendarEvent}){return isNewEvent(event)?<span className="pz-new">NEW</span>:null;}
 function eventTitle(event:CalendarEvent,view:string){return [eventPrefix(event,view),event.title].filter(Boolean).join(' ');}

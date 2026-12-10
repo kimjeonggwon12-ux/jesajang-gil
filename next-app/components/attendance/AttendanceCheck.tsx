@@ -1,4 +1,5 @@
 'use client';
+import {appStorage} from '../../../shared/app-path.mjs';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {callApi} from '../../lib/api';
 import {AppToast} from '../Ui';
@@ -7,7 +8,7 @@ type Reply=AttendanceData&{badLogin?:boolean;error?:string};
 export default function AttendanceCheck({titleId,meetingId,method,identity,current,onChange}:{titleId:string;meetingId:string;method:string;identity:AttendanceIdentity;current:()=>boolean;onChange:()=>void}){
  const [notice,setNotice]=useState('');
  const [surveyChanged,setSurveyChanged]=useState(false);
- const [data,setData]=useState<AttendanceData|null>(null),[error,setError]=useState(''),[submitFailed,setSubmitFailed]=useState(false),[loadError,setLoadError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0),[answers,setAnswers]=useState<Record<string,string|string[]>>({}),[guest,setGuest]=useState(()=>{let org='',district='';try{const saved=JSON.parse(localStorage.getItem('att_guest:'+identity.memberId)||'{}');if(ATTEND_ORGS.includes(saved.org)){org=saved.org;if(attendanceDistricts(org).includes(String(saved.district)))district=String(saved.district);}}catch{}return {org,district,name:identity.name};});
+ const [data,setData]=useState<AttendanceData|null>(null),[error,setError]=useState(''),[submitFailed,setSubmitFailed]=useState(false),[loadError,setLoadError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0),[answers,setAnswers]=useState<Record<string,string|string[]>>({}),[guest,setGuest]=useState(()=>{let org='',district='';try{const saved=JSON.parse(appStorage(localStorage).getItem('att_guest:'+identity.memberId)||'{}');if(ATTEND_ORGS.includes(saved.org)){org=saved.org;if(attendanceDistricts(org).includes(String(saved.district)))district=String(saved.district);}}catch{}return {org,district,name:identity.name};});
  const sessionSeen=useRef<string|undefined>(undefined),alive=useRef(false),busyRef=useRef(false),automatic=useRef(false),refreshingSurvey=useRef(false),read=useRef<{attempt:number;promise:Promise<Reply>}|null>(null);
  const valid=useCallback(()=>alive.current&&current(),[current]);
  const submit=useCallback(async(value:AttendanceData,response:Record<string,string|string[]>,person:typeof guest)=>{
@@ -20,7 +21,7 @@ export default function AttendanceCheck({titleId,meetingId,method,identity,curre
   try{const result=await callApi<{record:AttendanceMine;already?:boolean;badCode?:boolean;surveyChanged?:boolean}>('submitAttendance',{meetingId:value.meeting.meetingId,sessionStart:value.meeting.sessionStart,surveyVersion:value.meeting.surveyVersion,memberId:identity.memberId,name:identity.name,answers:response,code,method,pickOrg:'',pickDistrict:'',dept24:'',...(value.me?.guest?{guest:true,name:person.name.replace(/\s/g,''),guestOrg:person.org,guestDistrict:person.district}:{})},identity.token);if(!valid())return;
    if(result.surveyChanged&&result.error){setSurveyChanged(true);setError(result.error);return;}
    if(result.badCode&&result.error){setError(result.error);return;}
-   if(result.error)throw Error(result.error);if(!result.record)throw Error('출석 결과를 확인하지 못했어요. 다시 눌러 확인해 주세요.');if(value.me?.guest){try{localStorage.setItem('att_guest:'+identity.memberId,JSON.stringify({org:person.org,district:person.district}));}catch{}}setData({...value,mine:result.record});
+   if(result.error)throw Error(result.error);if(!result.record)throw Error('출석 결과를 확인하지 못했어요. 다시 눌러 확인해 주세요.');if(value.me?.guest){try{appStorage(localStorage).setItem('att_guest:'+identity.memberId,JSON.stringify({org:person.org,district:person.district}));}catch{}}setData({...value,mine:result.record});
    const late='late' in result.record ? result.record.late : '';
    setNotice(result.already?'이미 출석했어요.':late?.includes('지각')?late+'입니다.':'정상 출석했어요!');}
   catch(e){if(valid()){setSubmitFailed(true);setError(e instanceof Error?e.message:'출석 결과를 확인하지 못했어요. 다시 시도해 주세요.');}}

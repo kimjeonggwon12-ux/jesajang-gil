@@ -1,4 +1,5 @@
 'use client';
+import {appPath,appStorage} from '../../../shared/app-path.mjs';
 import {useCallback,useEffect,useState} from 'react';
 import {useRouter,useSearchParams} from 'next/navigation';
 import {useMember} from '../MemberArea';
@@ -41,7 +42,7 @@ function PostCard({post,onOpen}:{post:PlazaPost;onOpen:()=>void}){
     <span className="pz-cnt"><span className={post.liked?'on':''} aria-label={'공감 '+post.likeCount}><ActionIcon like/>{post.likeCount}</span><span aria-label={'댓글 '+post.commentCount}><ActionIcon/>{post.commentCount}</span></span>
    </span>
   </span>
-  {post.thumb?<img className="pz-thumb" src={imageSource(post.thumb)} loading="lazy" alt=""/>:null}
+  {post.thumb?<img className="pz-thumb" src={appPath(imageSource(post.thumb))} loading="lazy" alt=""/>:null}
  </button>;
 }
 export default function Community({embeddedSection,hideFeed=false}:{embeddedSection?:'evangelism';hideFeed?:boolean}){
@@ -108,7 +109,7 @@ export default function Community({embeddedSection,hideFeed=false}:{embeddedSect
  function tab(value:string){
   if(value===section[0])return;
   setPostId('');setSearch('');setKeyword('');setPage(1);setWriting(false);
-  try{localStorage.setItem('pz_etc',value==='questions'?'질문':value==='bugs'?'불편신고':value);}catch{}
+  try{appStorage(localStorage).setItem('pz_etc',value==='questions'?'질문':value==='bugs'?'불편신고':value);}catch{}
   if(retiredContest&&value==='yard'){setLegacyFeedbackOpen(true);return;}
   router.push('/community?section='+value,{scroll:false});
  }

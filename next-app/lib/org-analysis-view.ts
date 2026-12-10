@@ -1,3 +1,4 @@
+import {appStorage} from '../../shared/app-path.mjs';
 import type {MemberAccess} from './contracts';
 
 export type OrgAnalysisView={text:string;error:string};
@@ -13,7 +14,7 @@ let entered=false;
 let currentRun:OrgRun|null=null;
 let revision=0;
 
-function forgetSavedView(){try { sessionStorage.removeItem(key); } catch {}}
+function forgetSavedView(){try { appStorage(sessionStorage).removeItem(key); } catch {}}
 
 export function clearOrgAnalysisView(){
  const hadRun=!!currentRun;
@@ -38,10 +39,10 @@ async function sessionTag(token:string,scope:string){
 export async function restoreOrgAnalysisView(token:string,isCurrent:()=>boolean,scope=''):Promise<OrgAnalysisView|null>{
  try {
   enterTab();
-  const raw=sessionStorage.getItem(key);
+  const raw=appStorage(sessionStorage).getItem(key);
   if(!raw)return null;
   const saved=JSON.parse(raw),tag=await sessionTag(token,scope);
-  if(!isCurrent()||sessionStorage.getItem(key)!==raw)return null;
+  if(!isCurrent()||appStorage(sessionStorage).getItem(key)!==raw)return null;
   if(saved?.tag===tag&&typeof saved.view?.text==='string'&&typeof saved.view?.error==='string')return saved.view;
   forgetSavedView();
  } catch {}
@@ -53,7 +54,7 @@ export async function rememberOrgAnalysisView(token:string,view:OrgAnalysisView,
  try {
   enterTab();
   const tag=await sessionTag(token,scope);
-  if(isCurrent())sessionStorage.setItem(key,JSON.stringify({tag,view}));
+  if(isCurrent())appStorage(sessionStorage).setItem(key,JSON.stringify({tag,view}));
  } catch {}
 }
 

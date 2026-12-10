@@ -1,3 +1,4 @@
+import {appStorage} from '../../shared/app-path.mjs';
 import {createReportTools,activityOptionsForRoles,COOP_ROLE,ACTIVITY_TO_STAGE,ROLE_ACTIVITY_ALL,TARGET_STAGES_FALLBACK} from './activity-report.mjs';
 export type Lesson={date:string;title:string};
 export type ReportField='center'|'enroll'|'cohortNo'|'course'|'age'|'phone4'|'faith'|'recruitType'|'stageMark'|'time'|'eduTotal'|'eduWeekly'|'nextDate'|'request';
@@ -73,7 +74,7 @@ const DRAFT_PREFIX='ts_rp_drafts_';
 const draftMember=(id:string)=>/^[0-9\s-]+$/.test(id)?id.replace(/[\s-]/g,'').replace(/^0+/,''):'';
 const ownsDraftKey=(owner:string,key:string)=>!!owner&&key.startsWith(DRAFT_PREFIX)&&draftMember(key.slice(DRAFT_PREFIX.length))===owner;
 function draftRows(key:string):unknown[]{
- const rows=JSON.parse(localStorage.getItem(key)||'[]');
+ const rows=JSON.parse(appStorage(localStorage).getItem(key)||'[]');
  if(!Array.isArray(rows))throw Error('이 기기의 임시 저장을 읽지 못했어요.');
  return rows;
 }
@@ -87,8 +88,8 @@ export function readDrafts(id:string):Draft[]{
  if(!owner)return drafts;
  // Old HTML sometimes used the unmodified account number as the key.
  try{
-  for(let index=0;index<localStorage.length;index++){
-   const key=localStorage.key(index);
+  for(let index=0;index<appStorage(localStorage).length;index++){
+   const key=appStorage(localStorage).key(index);
    if(!key||!ownsDraftKey(owner,key))continue;
    try{for(const draft of draftRows(key).filter(isDraft))drafts.push({...draft,storageKey:key});}catch{/* A corrupt entry does not hide the other saved drafts. */}
   }
@@ -96,7 +97,7 @@ export function readDrafts(id:string):Draft[]{
  return drafts.sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
 }
 function saveDraftRows(key:string,rows:unknown[]){
- try{localStorage.setItem(key,JSON.stringify(rows));}catch{throw Error('임시 저장 공간이 부족해요. 오래된 임시 저장이나 사진을 줄여 주세요.');}
+ try{appStorage(localStorage).setItem(key,JSON.stringify(rows));}catch{throw Error('임시 저장 공간이 부족해요. 오래된 임시 저장이나 사진을 줄여 주세요.');}
 }
 export function saveActivityDraft(id:string,form:ActivityForm):DraftLocation{
  const owner=draftMember(id),{draftId,draftStorageKey,...saved}=structuredClone(form),key=draftStorageKey||DRAFT_PREFIX+owner;

@@ -26,10 +26,10 @@ export function verifyPilotBuild(appDir=app){
   const relative=usesRouteCache
    ? cacheFile
    : 'server/app'+(route==='/'?'/index':route)+'.html';
-  assert.ok(readFileSync(path.join(dist,relative),'utf8').includes('/pilot-bridge.js'),'구주소 호환 스크립트 누락: '+route);
+  assert.ok(readFileSync(path.join(dist,relative),'utf8').includes((config.basePath||'')+'/pilot-bridge.js'),'구주소 호환 스크립트 누락: '+route);
   checked.push({route,sourceRoute,artifact:relative});
  }
- return {buildId:readFileSync(path.join(dist,'BUILD_ID'),'utf8').trim(),checked};
+ return {buildId:readFileSync(path.join(dist,'BUILD_ID'),'utf8').trim(),basePath:config.basePath||'',checked};
 }
 function main(){
 

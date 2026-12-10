@@ -1,0 +1,17 @@
+.git
+.vercel
+**/.env*
+**/.local-*
+**/.hosted-*
+**/node_modules
+**/.next
+next-app/public
+next-app/next-env.d.ts
+artifacts
+backups
+*.dump
+*.log
+*.tar.gz
+*.pdf
+*.xlsx
+*.xls

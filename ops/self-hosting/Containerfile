@@ -1,0 +1,23 @@
+ARG NODE_IMAGE=docker.io/library/node@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+FROM ${NODE_IMAGE} AS build
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY next-app/package.json next-app/package-lock.json ./next-app/
+RUN npm --prefix next-app ci --no-audit --no-fund
+COPY . .
+ARG APP_BASE_PATH=/teachers
+ENV NEXT_PUBLIC_APP_BASE_PATH=${APP_BASE_PATH}
+RUN node tools/fetch-operating-assets.mjs && node tools/build-collaboration.mjs
+RUN npm prune --omit=dev --no-audit --no-fund && npm --prefix next-app prune --omit=dev --no-audit --no-fund
+
+FROM ${NODE_IMAGE} AS runtime
+WORKDIR /app
+ARG APP_BASE_PATH=/teachers
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_APP_BASE_PATH=${APP_BASE_PATH} SCJ_PREPARATION_MODE=1 SCJ_LISTEN_HOST=0.0.0.0 PORT=3000
+COPY --from=build --chown=node:node /app /app
+USER node
+EXPOSE 3000
+STOPSIGNAL SIGTERM
+CMD ["node", "ops/self-hosting/server.mjs"]

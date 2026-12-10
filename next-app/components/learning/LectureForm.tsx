@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 import {useState,type FormEvent} from 'react';
 import {useMember} from '../MemberArea';
 import {MobileMenuSlot} from '../presentation/ClassicNavigation';
@@ -51,7 +52,7 @@ export default function LectureForm({lecture,videos,onClose,onSaved}:{lecture:Le
       <label className="cal-lbl" htmlFor="lcFQ">영상 넣기 <small>— 영상 탭에 등록된 영상에서 골라요</small></label>
       <input className="cal-inp" id="lcFQ" placeholder="영상 제목으로 찾기" value={query} onChange={e=>setQuery(e.target.value)}/>
       <div className="lc-f-picks">{picks.length?picks.map(v=><button type="button" key={v.id} disabled={form.lessons.length>=50} onClick={()=>setForm({...form,lessons:[...form.lessons,v.id]})}>
-        <img alt="" loading="lazy" src={`https://i.ytimg.com/vi/${encodeURIComponent(v.videoId)}/hqdefault.jpg`}/>
+        <img alt="" loading="lazy" src={appPath(`https://i.ytimg.com/vi/${encodeURIComponent(v.videoId)}/hqdefault.jpg`)}/>
         <span>{v.title}<small>{v.part.split(',').filter(Boolean).join('·')}</small></span><b>＋</b>
       </button>):<div className="cal-hint">맞는 영상이 없어요. 새 영상은 영상 탭에서 먼저 등록해 주세요.</div>}</div>
       <ErrorNote message={task.error}/><div className="lc-f-actions"><button type="button" className="kko-btn-outline" onClick={onClose}>취소</button>

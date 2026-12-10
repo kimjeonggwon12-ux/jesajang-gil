@@ -1,3 +1,4 @@
+import {appPath} from '../../shared/app-path.mjs';
 import {calendarDate,dateObject,eventPrefix,type CalendarEvent} from './calendar.ts';
 export type Device={ios:boolean;android:boolean;inApp:boolean;installed:boolean};
 export function deviceInfo(ua:string,platform:string,touchPoints:number,standalone:boolean):Device{return{ios:/iPad|iPhone|iPod/.test(ua)||(platform==='MacIntel'&&touchPoints>1),android:/Android/i.test(ua),inApp:/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua),installed:standalone};}
@@ -8,7 +9,7 @@ export function installSteps(d:Device):string[]{
  if(d.android)return ['Chrome 메뉴(⋮)에서 홈 화면에 추가 또는 앱 설치를 선택해 주세요.','설치를 마치면 홈 화면의 교사광장 아이콘으로 들어오세요.'];
  return ['브라우저 주소창의 설치 아이콘 또는 메뉴에서 앱 설치를 선택해 주세요.','설치 메뉴가 없다면 현재 브라우저에서 그대로 이용할 수 있어요.'];
 }
-export function installAddress(location:string){const u=new URL(location);if(!['https:','http:'].includes(u.protocol))throw Error('설치 주소를 확인하지 못했어요.');return u.origin+'/';}
+export function installAddress(location:string){const u=new URL(location);if(!['https:','http:'].includes(u.protocol))throw Error('설치 주소를 확인하지 못했어요.');return u.origin+appPath('/');}
 export type Reminder={key:string;fireAt:number;title:string;body:string;url:string};
 // 원본: 오늘부터 토요일까지 시작하는 내 범위 일정, 시작일 전날 기기 시각 09:00. 반복 회차 확장은 하지 않는다.
 export function calendarReminders(rows:CalendarEvent[],now:number,dept:string,memberId:string):Reminder[]{

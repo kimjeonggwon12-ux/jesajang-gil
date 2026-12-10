@@ -1,4 +1,5 @@
 'use client';
+import {useAppPathname as usePathname} from '../../lib/use-app-pathname';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import dynamic from 'next/dynamic';
 import ClassroomHeader from '../presentation/ClassroomHeader';
@@ -13,7 +14,7 @@ import ClassicAttention from '../presentation/ClassicAttention';
 import ClassicPersonDetail from '../presentation/ClassicPersonDetail';
 import ClassicContact from '../presentation/ClassicContact';
 import ActivityAds from '../calendar/ActivityAds';
-import {usePathname,useRouter,useSearchParams} from 'next/navigation';
+import {useRouter,useSearchParams} from 'next/navigation';
 import {useMember} from '../MemberArea';
 import {AppToast,Counts,ErrorNote,Loading,Pager} from '../Ui';
 import {useQuery} from '../../lib/use-query';

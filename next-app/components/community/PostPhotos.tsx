@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 import {useEffect,useRef,useState,type PointerEvent,type ReactNode} from 'react';
 import {ErrorNote,Modal} from '../Ui';
 import {plazaPhoto} from '../../lib/community-photo';
@@ -38,7 +39,7 @@ export default function PostPhotos({photos,onChange,disabled=false,onBusy,maxPho
   {admin?<>
    <div className="pz-f-hint">사진을 누르면 크게 열려 <b>얼굴·이름·전화번호</b> 등을 드래그해 모자이크할 수 있어요. 여러 번 해도 돼요.</div>
    <div className="pz-ap-list">{photos.length?photos.map((photo,i)=><div className="pz-ap-item" key={i}>
-    <button type="button" className="classic-admin-photo-preview" aria-label={`사진 ${i+1} 모자이크`} disabled={disabled||busy} onClick={()=>startMosaic(i)}><img src={imageSource(photo)} alt="" loading="lazy"/></button>
+    <button type="button" className="classic-admin-photo-preview" aria-label={`사진 ${i+1} 모자이크`} disabled={disabled||busy} onClick={()=>startMosaic(i)}><img src={appPath(imageSource(photo))} alt="" loading="lazy"/></button>
     <div className="pz-ap-btns">
      <button type="button" disabled={disabled||busy} onClick={()=>startMosaic(i)}>🔲 모자이크</button>
      <label className="classic-admin-photo-replace">🔄 교체<input className="sr-only" type="file" accept="image/*" aria-label={`사진 ${i+1} 교체`} disabled={disabled||busy} onChange={e=>{void files(e.currentTarget.files,i);e.currentTarget.value='';}}/></label>
@@ -52,7 +53,7 @@ export default function PostPhotos({photos,onChange,disabled=false,onBusy,maxPho
   {photoHint??<p className="pz-f-hint">사진 아래 <b>[모자이크]</b>를 누르면 원하는 사람 얼굴만 가릴 수 있어요.</p>}
   <div className="pz-f-photos">{photos.map((photo,i)=><div className="pz-f-ph" key={i}>
     <label className="classic-photo-replace">
-      <img src={imageSource(photo)} alt={`첨부 사진 ${i+1}`} loading="lazy"/>
+      <img src={appPath(imageSource(photo))} alt={`첨부 사진 ${i+1}`} loading="lazy"/>
       <input className="sr-only" type="file" accept="image/*" aria-label={`사진 ${i+1} 바꾸기`} disabled={disabled||busy} onChange={e=>{
         void files(e.currentTarget.files,i);e.currentTarget.value='';
       }}/>

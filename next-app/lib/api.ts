@@ -1,8 +1,9 @@
+import {appPath} from '../../shared/app-path.mjs';
 export type ApiFailure = {error?:string; auth?:boolean; needsRegistration?:boolean; needsRecovery?:boolean; needPin?:boolean};
 export class SessionExpired extends Error {}
 
 export async function callApi<T>(action:string, data:Record<string,unknown>={}, token=''):Promise<T & ApiFailure> {
-  const response = await fetch('/api', {
+  const response = await fetch(appPath('/api'), {
     method:'POST', cache:'no-store', headers:{'Content-Type':'application/json'},
     body:JSON.stringify({...data, action, ...(token ? {_tk:token} : {})}),
   });

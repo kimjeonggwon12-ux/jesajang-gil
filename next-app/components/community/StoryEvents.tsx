@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 import {useRouter} from 'next/navigation';
 import {useQuery} from '../../lib/use-query';
 import type {PostList} from '../../lib/community';
@@ -7,7 +8,7 @@ export default function StoryEvents({category,searching,version,onSelect,onWrite
  const router=useRouter();
  const brag=useQuery<PostList>('listPlazaPosts',{category:'만남자랑',keyword:'',offset:0,limit:30,viewVersion:version}),cases=useQuery<PostList>('listPlazaPosts',{category:'사례',keyword:'',offset:0,limit:30,viewVersion:version});
  const unique=(values:string[])=>[...new Set(values.filter(Boolean))];const b=unique((brag.data?.rows||[]).map(p=>p.thumb)),c=unique((cases.data?.rows||[]).map(p=>p.thumb)),photos=unique([...b,...c]).slice(0,3),rest=c.filter(src=>!photos.includes(src)),casePhotos=(rest.length>=3?rest:unique([...rest,...c])).slice(0,3);
- const art=(kind:string,images:string[])=>images.length?<span className={kind+' n'+images.length} aria-hidden="true">{images.map(src=><i key={src}><img src={imageSource(src,160)} alt="" loading="lazy"/></i>)}</span>:null;
+ const art=(kind:string,images:string[])=>images.length?<span className={kind+' n'+images.length} aria-hidden="true">{images.map(src=><i key={src}><img src={appPath(imageSource(src,160))} alt="" loading="lazy"/></i>)}</span>:null;
  return <><nav id="pzFeedTabs" className="pz-ftabs pz-evtabs" aria-label="열매 나눔 종류">{[['만남자랑','만남 사진 자랑하기','첫 만남 ~ 만남 단계'],['사례','사례','상담부터 시온산까지']].map(([key,title,sub])=>{
   const selected=!searching&&category===key;
   return <button key={key} className={(key==='만남자랑'?'c-brag':'c-case')+(selected?' on':'')} aria-pressed={selected} onClick={()=>onSelect(key)}><span className="pz-evt-tx"><b>{title}</b><small><em>{sub}</em></small></span>{art(key==='만남자랑'?'pz-film':'pz-print',key==='만남자랑'?photos:casePhotos)}</button>;

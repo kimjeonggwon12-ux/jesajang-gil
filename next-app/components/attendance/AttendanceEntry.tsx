@@ -1,4 +1,5 @@
 'use client';
+import {appStorage} from '../../../shared/app-path.mjs';
 import Link from 'next/link';
 import {useSearchParams,useRouter} from 'next/navigation';
 import MemberArea from '../MemberArea';
@@ -16,8 +17,8 @@ import {ATTENDANCE_RECORDS_PATH,attendanceId,attendanceMemberId,type AttendanceI
 import AttendanceCheck from './AttendanceCheck';
 // QR 안의 재입장 입력 보조일 뿐, 인증 표나 PIN은 저장하지 않는다.
 const QR_HINT='ts_attendance_entry_v1';
-function forgetQrHint(){try{sessionStorage.removeItem(QR_HINT);}catch{}}
-function qrHint():AttendanceIdentity|null{try{const v=JSON.parse(sessionStorage.getItem(QR_HINT)||'null');return v&&typeof v.name==='string'&&v.name.length>0&&v.name.length<=80&&typeof v.memberId==='string'&&/^\d{13,40}$/.test(v.memberId)?{name:v.name,memberId:v.memberId,token:''}:null;}catch{return null;}}
+function forgetQrHint(){try{appStorage(sessionStorage).removeItem(QR_HINT);}catch{}}
+function qrHint():AttendanceIdentity|null{try{const v=JSON.parse(appStorage(sessionStorage).getItem(QR_HINT)||'null');return v&&typeof v.name==='string'&&v.name.length>0&&v.name.length<=80&&typeof v.memberId==='string'&&/^\d{13,40}$/.test(v.memberId)?{name:v.name,memberId:v.memberId,token:''}:null;}catch{return null;}}
 
 export default function AttendanceEntry(){const params=useSearchParams(),id=attendanceId(params.get('meeting')||params.get('attend')||''),method=params.get('method')==='scan'?'scan':params.get('method')==='self'?'self':'qr';return <div className="classic-ui classic-attendance-entry">{id?<Entry key={id+'|'+method} meetingId={id} method={method}/>:<section className="panel"><h1>출석 QR을 확인해 주세요</h1><p>모임 화면의 QR을 다시 찍거나 출석 링크를 열어 주세요.</p><Link href={ATTENDANCE_RECORDS_PATH}>내 출석으로 이동</Link></section>}</div>;}
 function Entry({meetingId,method}:{meetingId:string;method:string}){
@@ -52,5 +53,5 @@ function Entry({meetingId,method}:{meetingId:string;method:string}){
   if(identity.token)return <MemberArea><Activities/>{sheet}</MemberArea>;
   return <MobileMenuPlacement><ClassicIdentity name={identity.name} logout={goHome}><div className="classic-attendance-empty"><ClassicNavigation name={identity.name} isAdmin={false} logout={goHome}/><header className="classic-attendance-header"><b>교사광장</b><ClassicAccountActions/></header>{guestClosed?null:sheet}</div></ClassicIdentity></MobileMenuPlacement>;
  }
- return <LoginForm initialMessage={message} onAttendance={value=>{if(current()){try{sessionStorage.setItem(QR_HINT,JSON.stringify(value));}catch{}setIdentity({...value,token:''});}}} onLogin={session=>setSnapshot({key:session.token,session})}/>;
+ return <LoginForm initialMessage={message} onAttendance={value=>{if(current()){try{appStorage(sessionStorage).setItem(QR_HINT,JSON.stringify(value));}catch{}setIdentity({...value,token:''});}}} onLogin={session=>setSnapshot({key:session.token,session})}/>;
 }

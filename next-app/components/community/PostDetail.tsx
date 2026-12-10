@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {useMember} from '../MemberArea';
@@ -66,7 +67,7 @@ function Lightbox({photos,initial,onClose}:{photos:string[];initial:number;onClo
    {photos.map((url,i)=>{
     const preview=imageSource(url,960),src=visited.current.has(i)?url:preview;
     return <div key={i} onClick={event=>{if(event.target===event.currentTarget)onClose();}}>
-     <img src={src} alt={`사진 ${i+1}`} onError={event=>{
+     <img src={appPath(src)} alt={`사진 ${i+1}`} onError={event=>{
       const img=event.currentTarget;
       if(src===url&&preview!==url&&img.getAttribute('src')===url)img.src=preview;
      }}/>
@@ -85,7 +86,7 @@ const avatarColors=['#F59E0B','#10B981','#3B82F6','#8B5CF6','#EC4899','#14B8A6',
 export function Avatar({name,photo,small=false,tiny=false}:{name:string;photo?:string;small?:boolean;tiny?:boolean}){
  const className='pz-ava'+(tiny?' xs':small?' sm':'');
  const hash=Array.from(name).reduce((value,character)=>(Math.imul(value,31)+character.charCodeAt(0))>>>0,0);
- return photo?<img className={className} src={imageSource(photo)} alt=""/>:
+ return photo?<img className={className} src={appPath(imageSource(photo))} alt=""/>:
   <span aria-hidden="true" className={className} style={{background:avatarColors[hash%avatarColors.length]}}>{name.charAt(0)||'?'}</span>;
 }
 export function elapsed(value:string){
@@ -113,14 +114,14 @@ function PostPhotos({photos,onOpen}:{photos:string[];onOpen:(index:number)=>void
  function fallback(img:HTMLImageElement,url:string){if(img.getAttribute('src')!==url)img.src=url;}
  function move(next:number){if(track.current)track.current.scrollTo({left:track.current.clientWidth*next,behavior:'smooth'});}
  if(photos.length===1)return <div className="classic-post-photos">
-  <button type="button" className="classic-post-hero" onClick={()=>onOpen(0)}><img src={imageSource(photos[0],960)} onError={e=>fallback(e.currentTarget,photos[0])} alt="게시글 사진 1"/></button>
+  <button type="button" className="classic-post-hero" onClick={()=>onOpen(0)}><img src={appPath(imageSource(photos[0],960))} onError={e=>fallback(e.currentTarget,photos[0])} alt="게시글 사진 1"/></button>
  </div>;
  return <div className="classic-post-photos">
   <div ref={track} className="pz-d-track" onScroll={event=>{
    const {scrollLeft,clientWidth}=event.currentTarget;
    if(clientWidth)setIndex(Math.round(scrollLeft/clientWidth));
   }}>
-   {photos.map((url,i)=><button type="button" key={i} className="classic-post-hero" onClick={()=>onOpen(i)}><img src={imageSource(url,960)} onError={e=>fallback(e.currentTarget,url)} alt={`게시글 사진 ${i+1}`} loading={i?'lazy':'eager'}/></button>)}
+   {photos.map((url,i)=><button type="button" key={i} className="classic-post-hero" onClick={()=>onOpen(i)}><img src={appPath(imageSource(url,960))} onError={e=>fallback(e.currentTarget,url)} alt={`게시글 사진 ${i+1}`} loading={i?'lazy':'eager'}/></button>)}
   </div>
   <span className="pz-car-n">{current+1}/{photos.length}</span>
   <button type="button" className="pz-car-arrow prev" aria-label="이전 사진" hidden={!current} onClick={()=>move(current-1)}>‹</button>
@@ -276,7 +277,7 @@ export default function PostDetail({postId,onClose,onChanged,onDeleted,address,r
      <div className="classic-post-related-title"><strong>교사광장 인기글</strong><button type="button" className="text-button" disabled={busy} onClick={onClose}>더보기 ›</button></div>
      {suggestions.map(row=><button className="pz-row" type="button" key={row.postId} disabled={busy} onClick={()=>onOpenRelated(row.postId)}>
       <span className="pz-row-main"><b className="pz-title">{row.title}</b><span className="pz-sum">{row.summary}</span><span className="pz-cmt-meta">{[row.name,row.region,elapsed(row.createdAt)].filter(Boolean).join(' · ')}</span></span>
-      {row.thumb&&<img className="pz-thumb" src={imageSource(row.thumb)} loading="lazy" alt=""/>}
+      {row.thumb&&<img className="pz-thumb" src={appPath(imageSource(row.thumb))} loading="lazy" alt=""/>}
      </button>)}
     </section>}
    </>}

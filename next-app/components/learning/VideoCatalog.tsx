@@ -1,4 +1,5 @@
 'use client';
+import {appPath} from '../../../shared/app-path.mjs';
 import {vdDate,vdParts,tsMatch,VIDEO_PARTS} from '../../lib/learning-content.mjs';
 import {searchLearning,snippetText,highlightParts,type Course,type Video} from '../../lib/learning';
 import './VideoCatalog.css';
@@ -15,7 +16,7 @@ function Highlight({text,terms}:{text:string;terms:string[]}){
   return <>{highlightParts(text,terms).map((chunk,i)=>i%2?<mark className="ts-hit" key={i}>{chunk}</mark>:chunk)}</>;
 }
 function Thumb({video}:{video:Video}){
-  return <img src={`https://i.ytimg.com/vi/${encodeURIComponent(video.videoId)}/hqdefault.jpg`} alt="" loading="lazy"/>;
+  return <img src={appPath(`https://i.ytimg.com/vi/${encodeURIComponent(video.videoId)}/hqdefault.jpg`)} alt="" loading="lazy"/>;
 }
 function Cards({rows,terms=[],controls}:{rows:Video[];terms?:string[];controls:Controls}){
   return <div className="vd-grid">{rows.map(v=>{
