@@ -4,7 +4,7 @@
 
 기존 Vercel 주소는 로그인·사진 임시저장·학습 진행을 새 출처로 전달하는 호환 입구다. 기존 PWA·QR·초대 때문에 삭제하지 않는다. 앱 자체 호스팅과 Vercel 프로젝트 완전 종료는 구분한다. 브라우저 이전은 검증했고 휴대전화 PWA 실기기 3개는 별도 미확인이다.
 
-[운영 절차](OPERATIONS.md), [현재 DB](DATABASE_OPERATIONS.md), [배포와 복구](../../../ops/self-hosting/deployment/README.md)가 현재 실행 기준이다. 아래 완료 조건은 목표와 경계를 설명하며 과거 준비 결과는 각 `changes/` 기록에 보존한다. 다른 부서 프로그램의 계정·경로·DB·예약을 변경하지 않는다.
+[운영 절차](OPERATIONS.md), [현재 DB](DATABASE_OPERATIONS.md), [배포와 복구](../../ops/self-hosting/deployment/README.md)가 현재 실행 기준이다. 아래 완료 조건은 목표와 경계를 설명하며 과거 준비 결과는 각 `changes/` 기록에 보존한다. 다른 부서 프로그램의 계정·경로·DB·예약을 변경하지 않는다.
 
 담당은 김근희님과 Codex다. Claude는 최신 공동 Git에서 Next.js 기능을 개발해 PR로 전달한다. 일반 기능 개발과 서버 운영 구성 변경을 섞지 않는다.
 
