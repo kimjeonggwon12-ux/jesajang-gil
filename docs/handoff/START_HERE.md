@@ -22,3 +22,7 @@ Node.js 24.x에서 루트와 `next-app`의 의존성을 각각 설치한다. 새
 공동 기준 브랜치는 **5분 주기 자동 배포 대상**이다. 검증·운영 반영이 승인된 PR만 병합한다. 기능 브랜치 push는 배포하지 않는다. [자체 서버 배포·복구](../../ops/self-hosting/deployment/README.md)를 따르고 실제 커밋·이미지·성공/실패를 확인한다. SQL·운영 구성은 자동 적용하지 않는다. 일반 기능 PR에 DB/도메인/봇/예약/R2 변경을 섞지 않는다.
 
 원본 설정 14개는 확보·대조·보관했고 이전에 사용했다. 같은 키를 다시 요청하거나 재발급하지 않는다. 자료·설정값을 Git에 넣지 않는다. [전체 Next.js 전환](changes/20261210-next-only-cutover.md), [A 코드 정리](changes/20261210-next-only-source-cleanup.md), [Claude 서버 이전·개발·자동 배포 전달문](CLAUDE_NEXT_ONLY_PROMPT.md)을 함께 확인한다.
+
+## 최근 기능 변경
+
+- [단계향상멘트·필수6과 메뉴](changes/20261211-stage-ment-library.md): 9개 방·58개 소분류·689개 멘트, 비공개 R2 자료와 교사 전용 조회. 원문/스티커는 Git에 넣지 않는다.

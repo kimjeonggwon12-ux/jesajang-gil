@@ -20,6 +20,7 @@ import connect from './actions/connect.js';
 import videos from './actions/videos.js';
 import lectures from './actions/lectures.js';
 import gospel from './actions/gospel.js';
+import stageMent from './actions/stage-ment.js';
 import visits from './actions/visits.js';
 import transcripts from './actions/transcripts.js';
 import attendance from './actions/attendance.js';
@@ -64,6 +65,7 @@ export const actions = {
   ...videos,
   ...lectures,
   ...gospel,
+  ...stageMent,
   ...visits,
   ...transcripts,
   ...attendance,
