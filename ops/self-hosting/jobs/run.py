@@ -24,7 +24,7 @@ def run(name,check_only=False):
  try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
  except BlockingIOError:return 0
  config=json.loads((Path(os.environ['CREDENTIALS_DIRECTORY'])/'job').read_text())
- if config['url']!='https://jesajang-gil.vercel.app/api' or config['body'].get('action')!=NAMES[name] or not config['body'].get('key'):raise ValueError('job target mismatch')
+ if config['url'] not in {'https://jesajang-gil.vercel.app/api','https://edu.scjthomas.kr/teachers/api'} or config['body'].get('action')!=NAMES[name] or not config['body'].get('key'):raise ValueError('job target mismatch')
  state={'name':name,'startedAt':stamp(),'status':'running','automaticRetry':False}
  state['checkOnly']=check_only
  atomic(ROOT/(state_name+'.json'),state)

@@ -1,0 +1,9 @@
+[Unit]
+Description=Check approved TeacherSquare Git updates every five minutes
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=5min
+AccuracySec=10s
+Persistent=false
+[Install]
+WantedBy=timers.target
