@@ -101,6 +101,8 @@ def prepare_source(sha):
   for m in t.getmembers():
    if m.issym()or m.islnk()or pathlib.PurePosixPath(m.name).is_absolute()or '..'in pathlib.PurePosixPath(m.name).parts:raise RuntimeError('unsafe_archive')
   t.extractall(out,filter='data')
+ tracked=user(['git','--git-dir',str(REPO),'ls-tree','-r','--name-only',sha]).splitlines()
+ (out/'self-hosting-source.json').write_text(json.dumps({'branch':BRANCH,'commit':sha,'files':tracked}))
  manifest=json.loads((out/'tools/operating-static-assets.json').read_text())
  import hashlib
  for item in manifest['files']:
