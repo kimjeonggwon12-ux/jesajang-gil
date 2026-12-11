@@ -1,0 +1,10 @@
+export type MentRun={text:string;bold?:boolean;mark?:boolean};
+export type MentParagraph=MentRun[];
+export type MentStep={key:string;paragraphs:MentParagraph[]};
+export type MentSummary={id:string;title:string;audience:string;kind:string;context:string;sourcePages:number[]};
+export type MentEntry=MentSummary&{chapter:string;section:string;stages:MentStep[];references:string[]};
+export type MentSection={id:string;title:string;sourcePage:number;entries:MentSummary[]};
+export type MentChapter={id:string;title:string;sourceTitle:string;goal:string;sections:MentSection[]};
+export type MentManual={id:string;title:string;paragraphs:MentParagraph[];sourcePages:number[];intro?:MentParagraph[];guide?:{key:string;purpose:MentParagraph[];question:string}[]};
+export type MentIndex={version:string;source:{title:string;publisher:string;pages:number};stats:{entries:number;sections:number;kinds:Record<string,number>};art:{book:string;lamp:string};manual:MentManual[];chapters:MentChapter[]};
+export type MentSearch={total:number;offset:number;limit:number;rows:(Pick<MentSummary,'id'|'title'|'audience'|'kind'>&{chapter:string;chapterTitle:string;section:string;sectionTitle:string;preview:string})[]};

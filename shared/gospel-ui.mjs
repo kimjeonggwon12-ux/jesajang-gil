@@ -40,7 +40,7 @@ export function mountGospel(root, {request, memberId, name, notify, back, openCo
   }).catch(() => { G.items = G.items || []; G.itemErr = '자료 목록을 불러오지 못했어요.'; });
   const showList = () => {
     const body = G.body; if (!body) return;
-    body.innerHTML = '<div class="gs-list"><div class="gs-hd2"><span class="tag">센터 인도 필수 과목</span><b>복음방 필수 6과목</b><p>센터 인도 전 반드시 마스터할 6개 과제</p><small>개편 복음방 교재 (신43년 11월) · 과목을 눌러 방으로 들어가세요</small></div>'
+    body.innerHTML = '<div class="gs-list"><div class="gs-hd2"><span class="tag">센터 인도 필수 과목</span><b>필수6과</b><p>센터 인도 전 반드시 마스터할 6개 과제</p><small>개편 복음방 교재 (신43년 11월) · 과목을 눌러 방으로 들어가세요</small></div>'
       + '<div class="gs-grid">' + G.list.map((x) => {
         const its = itemsOf(x.no), cnt = KINDS.slice(1).map(([k, i]) => { const c = its.filter((it) => it.kind === k).length; return c ? i + c : ''; }).filter(Boolean).join(' ');
         return '<button type="button" class="gs-tile" data-no="' + x.no + '"><span class="req">필수</span>' + (its.some(isFresh) ? '<b class="nw">NEW</b>' : '') + '<span class="num">' + String(x.no).padStart(2, '0') + '</span><span class="lb">제' + x.no + '과 · 마스터 과제</span>'
