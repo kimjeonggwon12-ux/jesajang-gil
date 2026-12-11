@@ -49,3 +49,28 @@ test('서버 종료는 진행 중 요청과 응답 뒤 작업이 끝난 후 앱�
  await Promise.resolve();assert.equal(steps.includes('wait-background'),false);finishRequest();await new Promise(r=>setImmediate(r));assert.equal(steps.includes('app-closed'),false);
  finishBackground();await done;assert.deepEqual(steps,['stop-accepting','idle-closed','wait-background','app-closed']);
 });
+
+
+test('자체 서버 요청 통계는 성공을 집계하고 느린 요청만 진단하며 개인정보를 남기지 않는다',async()=>{
+ const {EventEmitter}=await import('node:events');const {createRequestMetrics}=await import('../ops/self-hosting/request-metrics.mjs');
+ const rows=[];let now=0;const loop={max:40e6,enable(){},disable(){},reset(){}};
+ const m=createRequestMetrics({write:r=>rows.push(r),clock:()=>now,wall:()=>0,loop});
+ const req={method:'POST',url:'/api?token=private-token',headers:{authorization:'private-key'},body:{name:'private-person',pin:'private-pin'}};
+ const a=new EventEmitter();a.statusCode=200;m.track(req,a,'/api');now=35;a.emit('finish');a.emit('close');assert.equal(rows.length,0);
+ const b=new EventEmitter();b.statusCode=200;m.track(req,b,'/api');now+=2500;b.emit('finish');
+ assert.equal(rows.length,1);assert.equal(rows[0].ms,2500);m.flush();assert.equal(rows[1].rows[0].count,2);assert.equal(rows[1].rows[0].aborted,0);
+ assert(!JSON.stringify(rows).includes('private-'));m.close();
+});
+test('실패·연결 종료는 중복 집계하지 않고 느린 이벤트 루프도 개인정보 없이 기록한다',async()=>{
+ const {EventEmitter}=await import('node:events');const {createRequestMetrics}=await import('../ops/self-hosting/request-metrics.mjs');
+ const rows=[];let now=0,disabled=false;const loop={max:35e9,enable(){},disable(){disabled=true;},reset(){}};
+ const m=createRequestMetrics({write:r=>rows.push(r),clock:()=>now,wall:()=>0,loop});
+ const a=new EventEmitter();a.statusCode=503;m.track({method:'GET'},a,'/_scj/health');now=45;a.emit('finish');a.emit('close');
+ const b=new EventEmitter();b.statusCode=200;m.track({method:'SECRET'},b,'/a-private-path?name=person');now=70;b.emit('close');b.emit('finish');m.close();m.close();
+ assert.equal(rows.length,3);assert.equal(rows[0].status,503);assert.equal(rows[1].method,'OTHER');assert.equal(rows[1].outcome,'aborted');assert.equal(rows[2].eventLoopMaxMs,35000);assert.equal(rows[2].active,0);assert.equal(rows[2].rows.reduce((n,r)=>n+r.count,0),2);assert(disabled);
+ assert(!JSON.stringify(rows).includes('a-private-path'));assert(!JSON.stringify(rows).includes('SECRET'));
+});
+test('진단 출력 장애는 응답을 실패시키거나 종료를 방해하지 않는다',async()=>{
+ const {EventEmitter}=await import('node:events');const {createRequestMetrics}=await import('../ops/self-hosting/request-metrics.mjs');
+ const m=createRequestMetrics({write(){throw Error('sink unavailable');},loop:{max:0,enable(){},disable(){},reset(){}}});const res=new EventEmitter();res.statusCode=503;m.track({method:'POST'},res,'/api');assert.doesNotThrow(()=>res.emit('finish'));assert.doesNotThrow(()=>m.close());
+});

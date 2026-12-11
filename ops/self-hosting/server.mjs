@@ -7,6 +7,7 @@ import {settled} from '../../server/lib/background.js';
 import {APP_BASE_PATH,appRelativePath,createAppPaths} from '../../shared/app-path.mjs';
 import {isolatedReview,validateReviewEnvironment,checkReviewProbe,installReviewFetch} from '../../server/lib/isolated-review.js';
 import {db,run} from '../../server/lib/db.js';
+import {createRequestMetrics} from './request-metrics.mjs';
 export function preparationRequest(method,url,mode='1',basePath=APP_BASE_PATH) {
  if(!['0','1'].includes(mode))throw Error('준비 모드를 확인하세요.');
  const pathname=createAppPaths(basePath).relative(new URL(url,'http://internal.invalid').pathname);
@@ -34,9 +35,10 @@ async function start() {
  const port=Number(process.env.PORT||3000);if(!Number.isInteger(port)||port<1024||port>65535)throw Error('내부 포트를 확인하세요.');
  const host=process.env.SCJ_LISTEN_HOST||'127.0.0.1';if(!['127.0.0.1','0.0.0.0'].includes(host))throw Error('내부 수신 주소를 확인하세요.');
  const next=(await import('../../next-app/node_modules/next/dist/server/next.js')).default;
- const app=next({dev:false,dir,hostname:host,port});await app.prepare();const handle=app.getRequestHandler();let stopping=false;
+ const app=next({dev:false,dir,hostname:host,port});await app.prepare();const handle=app.getRequestHandler();let stopping=false;const metrics=createRequestMetrics();
  const server=http.createServer(async(req,res)=>{
   const address=new URL(req.url,'http://internal.invalid'),pathname=appRelativePath(address.pathname);
+  metrics.track(req,res,pathname);
   if(APP_BASE_PATH&&address.pathname===APP_BASE_PATH&&['GET','HEAD'].includes(req.method)){res.writeHead(308,{Location:APP_BASE_PATH+'/'+address.search,'Cache-Control':'no-store'});res.end();return;}
   if(stopping){res.writeHead(503,{'Cache-Control':'no-store'});res.end('Service restarting');return;}
   if(pathname==='/_scj/health'&&req.method==='GET'){let healthy=true;if(review)try{await reviewProbe();}catch{healthy=false;}else if(mode==='0')try{const result=await db().from('teachers').select('nid',{head:true}).limit(0).abortSignal(AbortSignal.timeout(3500));if(result.error)healthy=false;}catch{healthy=false;}res.writeHead(healthy?200:503,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({ok:healthy,application:'teachersquare',preparation:mode==='1',isolatedReview:review,basePath:APP_BASE_PATH}));return;}
@@ -44,6 +46,7 @@ async function start() {
   if(preparationRequest(req.method,req.url,mode)){res.writeHead(503,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({error:'서버 이전 준비 중입니다. 현재 이 주소에서는 로그인·조회·저장을 처리하지 않습니다.',preparation:true}));return;}
   void handle(req,res);
  });
+ server.once('close',()=>metrics.close());
  const socket=process.env.SCJ_LISTEN_SOCKET;
  if(socket){
   if(!/^\/run\/[a-z0-9/-]+\.sock$/.test(socket))throw Error('앱 내부 소켓 경로를 확인하세요.');

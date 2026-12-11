@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """고정 공동 브랜치의 검증된 Next.js를 두 슬롯으로 교체한다. DB/예약/키는 자동 변경하지 않는다."""
-import argparse,fcntl,json,os,pathlib,re,shutil,signal,subprocess,tarfile,time,urllib.request
+import argparse,fcntl,json,os,pathlib,re,shutil,signal,subprocess,tarfile,time,urllib.request,sys
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
+from release_observation import Observation,preflight
 ROOT=pathlib.Path('/var/lib/scj/teachersquare-release')
 APP=pathlib.Path('/srv/scj/apps/teachersquare')
 REPO=APP/'deploy/source.git'
@@ -34,7 +36,7 @@ def wait_health(port):
   if health(port):return
   time.sleep(1)
  raise RuntimeError('candidate_health_failed')
-def publish_static(image,commit):
+def publish_static(image,commit,stage=lambda phase:None):
  if not re.fullmatch(r'[a-f0-9]{64}',image)or not re.fullmatch(r'[a-f0-9]{40}',commit):raise ValueError('invalid_static_source')
  import hashlib
  export=APP/'deploy/static-export';export.mkdir(parents=True,exist_ok=True);os.chown(export,UID,UID);export.chmod(0o700)
@@ -42,9 +44,12 @@ def publish_static(image,commit):
  if destination.exists():raise RuntimeError('static_export_exists')
  destination.mkdir(mode=0o700);os.chown(destination,UID,UID)
  name='teachersquare-static-'+commit[:12]
+ stage('static-create')
  user(['podman','create','--name',name,'--network=none','--userns=keep-id:uid=1000,gid=1000','--user','1000:1000',image],120)
- try:user(['podman','cp',name+':/app/next-app/.next/static/.',str(destination)],120)
+ try:
+  stage('static-copy');user(['podman','cp',name+':/app/next-app/.next/static/.',str(destination)],120)
  finally:user(['podman','rm',name],60)
+ stage('static-publish')
  pool=STATIC_POOL
  if pool.is_symlink():raise RuntimeError('static_symlink_rejected')
  pool.mkdir(exist_ok=True,mode=0o700);os.chown(pool,1003,1003)
@@ -149,6 +154,9 @@ def prepare_source(sha):
  archive.unlink();return out
 
 def deploy(sha,approve=False):
+ with Observation(ROOT,sha,bool(state().get('port')))as observation:return deploy_observed(sha,approve,observation)
+
+def deploy_observed(sha,approve,observation):
  old=state();changes=[]
  if old.get('commit'):
   user(['git','--git-dir',str(REPO),'merge-base','--is-ancestor',old['commit'],sha])
@@ -156,18 +164,19 @@ def deploy(sha,approve=False):
   if not changes:old['commit']=sha;save(old);return {'status':'same_tree','commit':sha}
   if not approve and any(p.startswith(('ops/self-hosting/','supabase/migrations/','.github/'))or p=='vercel.json'for p in changes):raise RuntimeError('infrastructure_review_required')
  elif not approve:raise RuntimeError('bootstrap_approval_required')
- folder=prepare_source(sha);tag='localhost/teachersquare:git-'+sha;build='teachersquare-build-'+sha[:12]
- user(['systemd-run','--user','--unit='+build,'--property=MemoryMax=6G','--property=CPUQuota=300%','--property=RuntimeMaxSec=900','--working-directory='+str(folder),'podman','build','--volume='+str(REPO)+':/run/scj/source.git:ro','--layers','--memory=6g','--build-arg','APP_BASE_PATH=/teachers','-f','ops/self-hosting/Containerfile','-t',tag,'.'])
+ preflight();observation.stage('source')
+ folder=prepare_source(sha);observation.stage('build');tag='localhost/teachersquare:git-'+sha;build='teachersquare-build-'+sha[:12]
+ user(['systemd-run','--user','--unit='+build,'--property=MemoryHigh=4G','--property=MemoryMax=6G','--property=CPUQuota=200%','--property=CPUWeight=10','--property=IOWeight=10','--property=IOSchedulingClass=idle','--property=Nice=10','--property=RuntimeMaxSec=900','--working-directory='+str(folder),'podman','build','--volume='+str(REPO)+':/run/scj/source.git:ro','--layers','--memory=6g','--build-arg','APP_BASE_PATH=/teachers','-f','ops/self-hosting/Containerfile','-t',tag,'.'])
  for i in range(900):
   status=user(['systemctl','--user','show',build,'-p','ActiveState','-p','ExecMainStatus']);
   if 'ActiveState=active'not in status and 'ActiveState=activating'not in status:break
   time.sleep(1)
  else:raise RuntimeError('build_timeout')
  if 'ExecMainStatus=0'not in status:raise RuntimeError('build_failed')
- image=user(['podman','image','inspect',tag,'--format','{{.Id}}']);publish_static(image,sha);slot='green'if old.get('slot')=='blue'else'blue';unit(slot,image)
- service=f'teachersquare-live-{slot}.service';user(['systemctl','--user','restart',service],180);wait_health(PORTS[slot]);previous=ROUTE.read_text()if ROUTE.exists()else None
+ image=user(['podman','image','inspect',tag,'--format','{{.Id}}']);publish_static(image,sha,observation.stage);observation.stage('candidate-start');slot='green'if old.get('slot')=='blue'else'blue';unit(slot,image)
+ service=f'teachersquare-live-{slot}.service';user(['systemctl','--user','restart',service],180);observation.stage('candidate-health');wait_health(PORTS[slot]);previous=ROUTE.read_text()if ROUTE.exists()else None
  try:
-  route(slot,sha)
+  observation.stage('promote');route(slot,sha)
   for i in range(30):
    if health(PORTS[slot]):
     try:
@@ -180,8 +189,10 @@ def deploy(sha,approve=False):
   if previous is not None:atomic(ROUTE,previous,0o600,1003);gateway_reload()
   user(['systemctl','--user','stop',service],180);raise
  next_state={'commit':sha,'runtimeCommit':sha,'tree':user(['git','--git-dir',str(REPO),'rev-parse',sha+'^{tree}']),'slot':slot,'image':image,'port':PORTS[slot],'previous':old,'deployedAt':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())};save(next_state)
+ observation.stage('retire')
  if old.get('slot'):
   user(['systemctl','--user','stop',f'teachersquare-live-{old["slot"]}.service'],180);unit(old['slot'],old['image'],False)
+ observation.stage('complete')
  return {'status':'deployed','commit':sha,'slot':slot,'image':image}
 def rollback():
  current=state();previous=current.get('previous');

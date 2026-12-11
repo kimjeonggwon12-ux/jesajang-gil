@@ -9,4 +9,6 @@ WorkingDirectory=/var/lib/scj/teachersquare-release
 UMask=0077
 TimeoutStartSec=20min
 Nice=10
+IOWeight=10
+IOSchedulingClass=idle
 NoNewPrivileges=true
