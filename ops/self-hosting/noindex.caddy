@@ -1,0 +1,10 @@
+# edu 호스트의 기본 검색 차단. 사용자 승인 없이 제거하지 않는다.
+# 서버 블록 안에서 일반 앱/fallback handle보다 먼저 import한다.
+header X-Robots-Tag "noindex, nofollow, noarchive"
+handle /robots.txt {
+ skip_log
+ header Content-Type "text/plain; charset=utf-8"
+ header Cache-Control "public, max-age=300"
+ root * /srv/scj/db/teachersquare/production/https/search
+ file_server
+}
