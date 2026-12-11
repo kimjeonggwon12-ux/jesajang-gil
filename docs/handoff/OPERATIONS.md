@@ -8,6 +8,8 @@ Claude와 Codex는 공통 저장소의 개별 기능 브랜치에서 개발한�
 
 ## 현재 작업과 후속 확인
 
+[설정 대기 중 준비 결과](changes/20261211-host-config-release-rehearsal.md): 설정 검사와 실제 서버 교체·실패·복귀 10개를 확인했다. Claude PR #4·#5는 열린 충돌 상태로 미반영이며 0042는 운영 DB와 읽기 전용 대조했다. Codex 비공개 정책 원본은 확보했다. 운영 배포는 Codex가 담당하며 별도 병행 배포하지 않는다.
+
 Supabase 팀 탈퇴와 최신 `/teachers` 서버 후보 빌드·기동 차단 검사를 마쳤다. [현재 앱 이전 상태와 남은 순서](changes/20261211-app-host-migration-readiness.md), [받아야 할 원본 설정 파일](SERVER_MIGRATION_ENV_REQUEST.md)을 따른다. 실제 Vercel 운영과 봇·예약 호출 URL은 아직 유지한다.
 
 **최신 추가:** [Supabase 백업·예약 실행 의존성 이전](changes/20261211-supabase-runtime-exit.md) 완료. 관리자 백업은 암호화 R2, HTTP 예약 4개는 서버 systemd다. 아래 DB 전환 당시의 “Storage/예약이 Supabase에 남음” 설명은 당시 기록이며 현재 적용하지 않는다. 앱 Vercel 호스팅·자동 배포는 후속 작업이다. 기존 키와 새 R2 설정을 유지한다.

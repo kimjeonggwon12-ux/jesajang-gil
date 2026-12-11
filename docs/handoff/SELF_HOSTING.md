@@ -1,5 +1,7 @@
 # 자체 호스팅 이전 계획
 
+**추가 준비:** [설정 반입·실제 교체 실패/복귀 10개·Claude PR/0042 대조](changes/20261211-host-config-release-rehearsal.md). 운영 주소/DB/예약은 변경하지 않았다. Codex 등록 비공개 정책 원본은 확보했으며 담당자에게 다시 요청하지 않는다.
+
 **앱 이전 재개:** [최신 후보 빌드·10개 기동 확인·팀 탈퇴·남은 순서](changes/20261211-app-host-migration-readiness.md). [원본 운영 설정 파일 요청](SERVER_MIGRATION_ENV_REQUEST.md)이 현재 실제 연동 전제다. R2/DB/예약 인증은 이미 확보했다.
 
 **최신 운영 상태:** [Supabase 구독 취소·원본 프로젝트 삭제](changes/20261211-supabase-cancellation.md) 완료. 현재 업무 DB·백업·예약은 자체 서버·R2다. 옛 Supabase 원본 프로젝트는 삭제됐으므로 아래 전환 당시의 “쓰기 차단 상태” 설명은 역사다. 기존 암호화/초대 키는 계속 유지한다.
