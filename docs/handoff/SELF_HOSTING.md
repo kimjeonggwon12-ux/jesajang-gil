@@ -1,5 +1,7 @@
 # 자체 호스팅 이전 계획
 
+**원본 설정 확보 완료:** [기존 로그인/암호화·봇/AI 등 14개 회수·대조·암호화 외부 보관](changes/20261211-original-settings-recovered.md). 추가 전달 파일은 필요 없다. 실제 서버 앱 연동 검증과 주소/웹훅/예약 인계는 남아 있으며 운영 주소는 기존 Vercel을 유지한다.
+
 **추가 준비:** [설정 반입·실제 교체 실패/복귀 10개·Claude PR/0042 대조](changes/20261211-host-config-release-rehearsal.md). 운영 주소/DB/예약은 변경하지 않았다. Codex 등록 비공개 정책 원본은 확보했으며 담당자에게 다시 요청하지 않는다.
 
 **앱 이전 재개:** [최신 후보 빌드·10개 기동 확인·팀 탈퇴·남은 순서](changes/20261211-app-host-migration-readiness.md). [원본 운영 설정 파일 요청](SERVER_MIGRATION_ENV_REQUEST.md)이 현재 실제 연동 전제다. R2/DB/예약 인증은 이미 확보했다.

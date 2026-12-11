@@ -8,6 +8,8 @@ Claude와 Codex는 공통 저장소의 개별 기능 브랜치에서 개발한�
 
 ## 현재 작업과 후속 확인
 
+**운영 원본 설정 14개 확보 완료:** [실제 회수·기존 로그인/식별값 대조·외부 암호화 보관·별도 `.env` 일치](changes/20261211-original-settings-recovered.md). 과거 원본 대기/요청 안내는 종료됐다. 실제 값은 Git 밖에 보관하며 재발급하지 않는다. 기존 운영 배포는 유지했고 임시 회수 배포는 제거했다. 서버 앱의 실제 설정 검증과 주소 전환은 후속 단계다.
+
 [설정 대기 중 준비 결과](changes/20261211-host-config-release-rehearsal.md): 설정 검사와 실제 서버 교체·실패·복귀 10개를 확인했다. Claude PR #4·#5는 열린 충돌 상태로 미반영이며 0042는 운영 DB와 읽기 전용 대조했다. Codex 비공개 정책 원본은 확보했다. 운영 배포는 Codex가 담당하며 별도 병행 배포하지 않는다.
 
 Supabase 팀 탈퇴와 최신 `/teachers` 서버 후보 빌드·기동 차단 검사를 마쳤다. [현재 앱 이전 상태와 남은 순서](changes/20261211-app-host-migration-readiness.md), [받아야 할 원본 설정 파일](SERVER_MIGRATION_ENV_REQUEST.md)을 따른다. 실제 Vercel 운영과 봇·예약 호출 URL은 아직 유지한다.
