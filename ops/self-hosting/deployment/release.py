@@ -123,7 +123,7 @@ def deploy(sha,approve=False):
   if not approve and any(p.startswith(('ops/self-hosting/','supabase/migrations/','.github/'))or p=='vercel.json'for p in changes):raise RuntimeError('infrastructure_review_required')
  elif not approve:raise RuntimeError('bootstrap_approval_required')
  folder=prepare_source(sha);tag='localhost/teachersquare:git-'+sha;build='teachersquare-build-'+sha[:12]
- user(['systemd-run','--user','--unit='+build,'--property=MemoryMax=6G','--property=CPUQuota=300%','--property=RuntimeMaxSec=900','--working-directory='+str(folder),'podman','build','--layers','--memory=6g','--build-arg','APP_BASE_PATH=/teachers','-f','ops/self-hosting/Containerfile','-t',tag,'.'])
+ user(['systemd-run','--user','--unit='+build,'--property=MemoryMax=6G','--property=CPUQuota=300%','--property=RuntimeMaxSec=900','--working-directory='+str(folder),'podman','build','--volume='+str(REPO)+':/run/scj/source.git:ro','--layers','--memory=6g','--build-arg','APP_BASE_PATH=/teachers','-f','ops/self-hosting/Containerfile','-t',tag,'.'])
  for i in range(900):
   status=user(['systemctl','--user','show',build,'-p','ActiveState','-p','ExecMainStatus']);
   if 'ActiveState=active'not in status and 'ActiveState=activating'not in status:break
