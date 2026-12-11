@@ -7,6 +7,7 @@ import {useQuery} from '../../lib/use-query';
 import {ErrorNote,Loading} from '../Ui';
 import {useNoticeOpened} from '../home/NoticeProvider';
 import {stageMentHref,STAGE_MENT_KINDS,STAGE_MENT_AUDIENCES} from '../../../shared/stage-ment.mjs';
+import {stageMentDialogue,stageMentAudienceLabel,stageMentRoomNumber,stageMentRoomTitle} from '../../../shared/stage-ment-presentation.mjs';
 import type {MentIndex,MentChapter,MentSection,MentParagraph,MentEntry,MentSearch,MentSummary} from '../../lib/stage-ment';
 import styles from './StageMentLibrary.module.css';
 
@@ -34,9 +35,9 @@ function ChapterContents({chapter,active=''}:{chapter:MentChapter;active?:string
 }
 function WholeContents({index}:{index:MentIndex}){
  return <section aria-label="전체 목차">
-  <div className={styles.sectionHeading}><h2>전체 목차</h2><span>8개 주제 · {index.stats.sections}개 소분류</span></div>
+  <div className={styles.sectionHeading}><h2>전체 목차</h2><span>7개 주제 · 난해질문 상담 · {index.stats.sections}개 소분류</span></div>
   <div className={styles.tocGrid}>{index.chapters.map(c=><section key={c.id} data-room={c.id}>
-   <h3><Link prefetch={false} href={stageMentHref({room:c.id})}>{c.title}</Link><small>{entryCount(c)}편</small></h3>
+   <h3><Link prefetch={false} href={stageMentHref({room:c.id})}>{stageMentRoomNumber(c.id)} {stageMentRoomTitle(c.id,c.title)}</Link><small>{entryCount(c)}편</small></h3>
    <ChapterContents chapter={c}/>
   </section>)}</div>
  </section>;
@@ -69,19 +70,19 @@ function StageBadge({name,index,practice,visible,onToggle}:{name:string;index:nu
 function Reading({entry,chapter,section,returnHref,previous,next}:{entry:MentEntry;chapter:MentChapter;section:MentSection;returnHref:string;previous?:MentEntry;next?:MentEntry}){
  const [practice,setPractice]=useState(false),[revealed,setRevealed]=useState<string[]>([]);
  return <article className={styles.reading} aria-label={`${entry.id} ${entry.title}`}>
-  <div className={styles.readingTop}><Link prefetch={false} className={styles.pillLink} href={returnHref}>글 목록</Link><button type="button" className={styles.practiceButton} aria-pressed={practice} onClick={()=>{setPractice(!practice);setRevealed([]);}}>{practice?'전체 읽기':'새김 연습'}</button><SourcePages pages={entry.sourcePages}/></div>
+  <div className={styles.readingTop}><Link prefetch={false} className={styles.pillLink} href={returnHref}>글 목록</Link><button type="button" className={styles.practiceButton} aria-pressed={practice} onClick={()=>{setPractice(!practice);setRevealed([]);}}>{practice?'본문 보기':'새김 연습'}</button><SourcePages pages={entry.sourcePages}/></div>
   <div className={styles.titleGroup}><span className={styles.mentId}>{entry.id}</span><h2>{entry.title}</h2></div>
-  <div className={styles.tags}><span>{entry.audience}</span><span>{entry.kind}</span></div>
+  <div className={styles.tags}><span>{stageMentAudienceLabel(entry.audience)}</span><span>{entry.kind}</span></div>
   {entry.context?<p className={styles.context}>{entry.context}</p>:null}
   <div className={styles.prose} data-practice={practice} aria-label="멘트 본문"><p>
    {entry.stages.flatMap((step,i)=>{
     const visible=!practice||revealed.includes(step.key);
     const badge=<StageBadge name={step.key} index={i} practice={practice} visible={visible} onToggle={()=>setRevealed(keys=>visible?keys.filter(k=>k!==step.key):[...keys,step.key])}/>;
-    // 원문 텍스트는 생략하지 않고 한 문단에 이어 쓰며 단계가 바뀌는 곳에만 배지를 단다.
+    // 일반 본문은 이어 쓰고 대화만 발화별로 줄을 나눈다. 단계 배지는 시작 부분에만 둔다.
     if(!visible)return <span key={step.key} className={styles.hiddenStage}>{badge}{' '}</span>;
-    return step.paragraphs.map((runs,j)=><span key={step.key+'-'+j} data-ment-stage={step.key}>
-     {j===0?badge:null}<span data-ment-text><Runs runs={runs}/></span>{' '}
-    </span>);
+    return step.paragraphs.flatMap((runs,j)=>stageMentDialogue(runs,entry.kind).map((part,k)=><span key={step.key+'-'+j+'-'+k} data-ment-stage={step.key} className={part.speaker?styles.dialogueLine:undefined} data-dialogue-speaker={part.speaker||undefined}>
+     {j===0&&k===0?badge:null}{part.speaker?<><b className={styles.speaker}>{part.speaker}</b>{' '}</>:null}{part.speaker&&!part.quoted?<span aria-hidden="true">“</span>:null}<span data-ment-text><Runs runs={part.runs}/></span>{part.speaker&&!part.quoted?<span aria-hidden="true">”</span>:null}{' '}
+    </span>));
    })}
   </p></div>
   {entry.references.length?<aside className={styles.references}><h3>말씀 근거</h3>{entry.references.map((ref,i)=><p key={i}>{ref}</p>)}</aside>:null}
@@ -94,22 +95,22 @@ function Reading({entry,chapter,section,returnHref,previous,next}:{entry:MentEnt
 function EntryLink({entry,href,location}:{entry:Pick<MentSummary,'id'|'title'|'audience'|'kind'>;href:string;location?:string}){
  return <Link prefetch={false} href={href}><span className={styles.mentId}>{entry.id}</span><div>
   <h3>{entry.title}</h3>{location?<p className={styles.entryLocation}>{location}</p>:null}
-  <div className={styles.entryTags}><span>{entry.audience}</span><span>{entry.kind}</span></div>
- </div><span className={styles.openBadge}>읽기 ›</span></Link>;
+  <div className={styles.entryTags}><span>{stageMentAudienceLabel(entry.audience)}</span><span>{entry.kind}</span></div>
+ </div></Link>;
 }
 function Rooms({index}:{index:MentIndex}){
- return <nav className={styles.grid} aria-label="단계향상멘트 9개 방">
-  <Link prefetch={false} className={styles.roomCard} data-room="0" href={stageMentHref({room:'0'})}>
-   <span className={styles.roomNumber}>00</span><h2>사용 매뉴얼</h2><div className={styles.roomMeta}><span>{index.manual.length}편</span></div><span className={styles.enterBadge}>들어가기 <b aria-hidden="true">›</b></span>
-  </Link>
+ return <nav className={styles.rooms} aria-label="학습 주제">
   {index.chapters.map(c=><Link prefetch={false} className={styles.roomCard} data-room={c.id} key={c.id} href={stageMentHref({room:c.id})}>
-   <span className={styles.roomNumber}>{c.id.padStart(2,'0')}</span><h2>{c.title}</h2><div className={styles.roomMeta}><span>{entryCount(c)}편</span><small>{c.sections.length}개 분류</small></div><span className={styles.enterBadge}>들어가기 <b aria-hidden="true">›</b></span>
+   <span className={styles.roomNumber}>{stageMentRoomNumber(c.id)}</span><h2>{stageMentRoomTitle(c.id,c.title)}</h2><span className={styles.roomMeta}><b>{entryCount(c)}편</b><small>{c.sections.length}개 분류</small></span><span className={styles.rowArrow} aria-hidden="true">›</span>
   </Link>)}
+  <Link prefetch={false} className={styles.roomCard} data-room="0" href={stageMentHref({room:'0'})}>
+   <span className={styles.roomNumber}>#</span><h2>사용 매뉴얼</h2><span className={styles.roomMeta}><b>{index.manual.length}편</b></span><span className={styles.rowArrow} aria-hidden="true">›</span>
+  </Link>
  </nav>;
 }
 function TopicShelves({chapter}:{chapter:MentChapter}){
  return <nav className={styles.shelves} aria-label={`${chapter.title} 서가`}>{chapter.sections.map(s=><Link prefetch={false} key={s.id} href={stageMentHref({room:chapter.id,section:s.id})}>
-  <span className={styles.shelfCode}>{s.id}</span><h3>{s.title}</h3><div><b>{s.entries.length}편</b><span className={styles.openBadge}>목록 보기 ›</span></div>
+  <span className={styles.shelfCode}>{s.id}</span><h3>{s.title}</h3><div><b>{s.entries.length}편</b><span className={styles.rowArrow} aria-hidden="true">›</span></div>
  </Link>)}</nav>;
 }
 export default function StageMentLibrary(){
@@ -117,7 +118,7 @@ export default function StageMentLibrary(){
  const room=params.get('room')||'',sectionId=params.get('section')||'',entryId=params.get('entry')||'',query=params.get('q')||'',kind=params.get('kind')||'',audience=params.get('audience')||'';
  const rawOffset=Number(params.get('offset')||0),offset=Number.isSafeInteger(rawOffset)&&rawOffset>=0?rawOffset:0;
  const index=useQuery<MentIndex>('getStageMentIndex'),data=index.data;
- const [draft,setDraft]=useState(query),[draftKind,setDraftKind]=useState(kind),[draftAudience,setDraftAudience]=useState(audience),[fontSize,setFontSize]=useState(19);
+ const [draft,setDraft]=useState(query),[draftKind,setDraftKind]=useState(kind),[draftAudience,setDraftAudience]=useState(audience),[fontSize,setFontSize]=useState(19),[searchOpen,setSearchOpen]=useState(true);
  useEffect(()=>{setDraft(query);setDraftKind(kind);setDraftAudience(audience);},[query,kind,audience]);
  useEffect(()=>{try{const size=Number(appStorage(localStorage).getItem(FONT_KEY));if(FONT_SIZES.includes(size))setFontSize(size);}catch{}},[]);
  function changeFont(size:number){const next=Math.min(25,Math.max(17,size));setFontSize(next);try{appStorage(localStorage).setItem(FONT_KEY,String(next));}catch{}}
@@ -132,21 +133,33 @@ export default function StageMentLibrary(){
  const backHref=entryId?(hasSearch?searchHref:listHref):section?stageMentHref({room:chapter?.id}):room==='0'&&manual!=='preface'?stageMentHref({room:'0'}):room||searching||params.get('toc')?stageMentHref():'/library';
  function find(event:FormEvent){event.preventDefault();router.push(stageMentHref({room:chapter?.id,q:draft.trim(),kind:draftKind,audience:draftAudience}),{scroll:false});}
  const brokenRoom=room&&room!=='0'&&!chapter,brokenSection=sectionId&&!section,bodyView=!!entryId||room==='0'&&manual!=='contents';
- return <div className={styles.root} data-room={chapter?.id||'0'} style={{'--ment-font-size':fontSize+'px'} as CSSProperties}>
-  <header className={styles.hero}><div className={styles.heroHeading}>{data?.art.book?<img src={data.art.book} width="44" height="44" alt="계시된 책 스티커"/>:null}<h1>단계향상멘트</h1></div>{data?<p>{data.stats.entries}편 <span>·</span> {data.stats.sections}개 소분류</p>:null}</header>
-  <div className={styles.toolbar}>
-   <nav aria-label="단계향상멘트 이동"><Link prefetch={false} href={backHref}>‹ 이전</Link><Link prefetch={false} href={stageMentHref()}>처음으로</Link><Link prefetch={false} href={stageMentHref({toc:'all'})}>전체 목차</Link></nav>
-   {bodyView?<div className={styles.fontControls} role="group" aria-label="본문 글자 크기"><button type="button" aria-label="글자 작게" disabled={fontSize===17} onClick={()=>changeFont(fontSize-2)}>가−</button><span aria-live="polite">{fontSize}</span><button type="button" aria-label="글자 크게" disabled={fontSize===25} onClick={()=>changeFont(fontSize+2)}>가+</button></div>:null}
+ return <section className={styles.root} aria-label="공통학습목표" data-room={chapter?.id||'0'} style={{'--ment-font-size':fontSize+'px'} as CSSProperties}>
+  <div className={styles.stickyTools}>
+   <div className={styles.toolbar}>
+    <nav className={styles.location} aria-label="학습 위치">
+     <Link prefetch={false} href={stageMentHref()} aria-current={!room&&!searching&&!params.get('toc')?'page':undefined}>처음</Link>
+     {room==='0'?<Link prefetch={false} href={stageMentHref({room:'0'})} aria-current={!manual||manual==='preface'?'page':undefined}># 사용 매뉴얼</Link>:null}
+     {chapter?<Link prefetch={false} href={stageMentHref({room:chapter.id})} aria-current={!section?'page':undefined}>{stageMentRoomNumber(chapter.id)} {stageMentRoomTitle(chapter.id,chapter.title)}</Link>:null}
+     {section?<Link prefetch={false} href={listHref} aria-current={!entryId?'page':undefined}>{section.id} {section.title}</Link>:null}
+     {entryId?<span aria-current="page" className={styles.currentEntry}>{entryId}</span>:null}
+    </nav>
+    <div className={styles.actions}>
+     {backHref!=='/library'?<Link prefetch={false} href={backHref}>‹ 이전</Link>:null}<Link prefetch={false} href={stageMentHref({toc:'all'})} aria-current={params.get('toc')==='all'?'page':undefined}>전체 목차</Link>
+     <button type="button" onClick={()=>setSearchOpen(open=>!open)} aria-expanded={searchOpen} aria-controls="common-learning-search">검색 {searchOpen?'접기':'펼치기'}</button>
+     {bodyView?<div className={styles.fontControls} role="group" aria-label="본문 글자 크기"><button type="button" aria-label="글자 작게" disabled={fontSize===17} onClick={()=>changeFont(fontSize-2)}>가−</button><span aria-live="polite">{fontSize}</span><button type="button" aria-label="글자 크게" disabled={fontSize===25} onClick={()=>changeFont(fontSize+2)}>가+</button></div>:null}
+    </div>
+   </div>
+   <div className={styles.searchPanel} id="common-learning-search" hidden={!searchOpen}>
+    <form className={styles.search} onSubmit={find} role="search" aria-label="공통학습목표 검색">
+     <input aria-label="멘트 검색어" placeholder="핵심 단어로 검색하세요." type="search" maxLength={100} value={draft} onChange={e=>setDraft(e.target.value)}/>
+     <select aria-label="멘트 글 종류" value={draftKind} onChange={e=>setDraftKind(e.target.value)}><option value="">전체 유형</option>{STAGE_MENT_KINDS.map((k:string)=><option key={k}>{k}</option>)}</select>
+     <select aria-label="멘트 수강생 눈높이" value={draftAudience} onChange={e=>setDraftAudience(e.target.value)}><option value="">전체 대상</option>{STAGE_MENT_AUDIENCES.map((a:string)=><option key={a} value={a}>{stageMentAudienceLabel(a)}</option>)}</select><button type="submit">검색</button>
+    </form>
+   </div>
   </div>
   <ErrorNote message={index.error} retry={index.reload}/>{index.loading?<Loading>자료를 불러오고 있어요.</Loading>:null}
   {data?<>
-   <nav className={styles.breadcrumb} aria-label="단계향상멘트 위치"><Link prefetch={false} href={stageMentHref()}>9개 방</Link>{room==='0'?<><span>/</span><Link prefetch={false} href={stageMentHref({room:'0'})}>사용 매뉴얼</Link></>:null}{chapter?<><span>/</span><Link prefetch={false} href={stageMentHref({room:chapter.id})}>{chapter.title}</Link></>:null}{section?<><span>/</span><Link prefetch={false} href={listHref}>{section.title}</Link></>:null}{entryId?<><span>/</span><strong>{entryId}</strong></>:null}</nav>
-   <details className={styles.searchPanel} open={searching}><summary>멘트 검색</summary><form className={styles.search} onSubmit={find} role="search" aria-label="단계향상멘트 검색">
-    <label>번호·제목·본문<input aria-label="멘트 검색어" type="search" maxLength={100} value={draft} onChange={e=>setDraft(e.target.value)}/></label>
-    <label>글 종류<select aria-label="멘트 글 종류" value={draftKind} onChange={e=>setDraftKind(e.target.value)}><option value="">전체 종류</option>{STAGE_MENT_KINDS.map((k:string)=><option key={k}>{k}</option>)}</select></label>
-    <label>수강생 눈높이<select aria-label="멘트 수강생 눈높이" value={draftAudience} onChange={e=>setDraftAudience(e.target.value)}><option value="">전체 눈높이</option>{STAGE_MENT_AUDIENCES.map((a:string)=><option key={a}>{a}</option>)}</select></label><button type="submit">검색</button>
-   </form></details>
-   {brokenRoom||brokenSection?<section className={styles.empty} role="alert"><h2>목차 위치를 확인해 주세요.</h2><Link prefetch={false} className={styles.pillLink} href={stageMentHref()}>처음으로</Link></section>
+   {brokenRoom||brokenSection?<section className={styles.empty} role="alert"><h2>목차 위치를 확인해 주세요.</h2><Link prefetch={false} className={styles.pillLink} href={stageMentHref()}>처음</Link></section>
     :searching?<section><div className={styles.sectionHeading}><div><span>{chapter?.title||'전체 주제'}</span><h2>{search.data?`${search.data.total}개 글`:'검색 중'}</h2></div><Link prefetch={false} className={styles.pillLink} href={stageMentHref({room:chapter?.id})}>검색 지우기</Link></div><ErrorNote message={search.error} retry={search.reload}/>{search.loading?<Loading/>:search.data?<>
      {!search.data.rows.length?<p className={styles.empty}>일치하는 글이 없어요.</p>:<ol className={styles.entryList}>{search.data.rows.map(e=><li key={e.id}><EntryLink entry={e} location={e.chapterTitle+' / '+e.sectionTitle} href={stageMentHref({room:e.chapter,section:e.section,entry:e.id,q:query,kind,audience,scope:chapter?.id||'all',offset:offset||undefined})}/></li>)}</ol>}
      <nav className={styles.pagination} aria-label="멘트 검색 페이지">{offset>0?<Link prefetch={false} href={stageMentHref({room:chapter?.id,q:query,kind,audience,offset:Math.max(0,offset-30)})}>‹ 이전 30개</Link>:<span/>}<span>{Math.floor(offset/30)+1} / {Math.max(1,Math.ceil(search.data.total/30))}</span>{offset+30<search.data.total?<Link prefetch={false} href={stageMentHref({room:chapter?.id,q:query,kind,audience,offset:offset+30})}>다음 30개 ›</Link>:<span/>}</nav>
@@ -154,7 +167,7 @@ export default function StageMentLibrary(){
     :params.get('toc')==='all'?<WholeContents index={data}/>
     :room==='0'?<Manual index={data} selected={manual}/>
     :chapter?<>
-     <header className={styles.chapterHeader}><h2>{chapter.title}</h2><span>{entryCount(chapter)}편</span></header>
+     <header className={styles.chapterHeader}><h2>{stageMentRoomNumber(chapter.id)} {stageMentRoomTitle(chapter.id,chapter.title)}</h2><span>{entryCount(chapter)}편</span></header>
      <div className={styles.chapterLayout}>
       <aside className={styles.chapterSidebar}><h3>이 방의 목차</h3><ChapterContents chapter={chapter} active={sectionId}/><Link prefetch={false} className={styles.pillLink} href={stageMentHref({toc:'all'})}>전체 목차</Link></aside>
       <div className={styles.chapterBody}>
@@ -171,5 +184,5 @@ export default function StageMentLibrary(){
     </>:<Rooms index={data}/>}
    <footer className={styles.footer}>{data.source.title} · {data.source.publisher}</footer>
   </>:null}
- </div>;
+ </section>;
 }

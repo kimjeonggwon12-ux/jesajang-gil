@@ -1,0 +1,7 @@
+/* 다섯 탭이 작은 화면에서도 한 줄 안에 들어가도록 폭을 내용에 맞춘다. */
+:global(.classic-ui #sec-textbook) .menu:global(.l2.fit) {display:grid;grid-template-columns:1.05fr 1.55fr .7fr .7fr .7fr;gap:3px}
+:global(.classic-ui #sec-textbook) .menu:global(.l2.fit)>button {position:relative;min-width:0;max-width:100%;padding:10px 3px;white-space:nowrap;line-height:1.4;overflow-wrap:normal}
+@media(max-width:480px){
+ :global(.classic-ui #sec-textbook) .menu:global(.l2.fit)>button {font-size:13px;letter-spacing:-.045em;min-height:42px}
+ :global(.classic-ui #sec-textbook) .menu :global(.nw),:global(.classic-ui #sec-textbook) .menu :global(.l2-badge) {position:absolute;top:1px;right:3px;margin:0;padding:1px 3px;font-size:8px;line-height:1.1}
+}

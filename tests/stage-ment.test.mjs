@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {gzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {stageMentIndex,searchStageMents,stageMentHref,STAGE_MENT_STEPS} from '../shared/stage-ment.mjs';
+import {stageMentDialogue,stageMentAudienceLabel,stageMentRoomNumber,stageMentRoomTitle} from '../shared/stage-ment-presentation.mjs';
 import {decodeStageMentBook} from '../server/lib/stage-ment-content.js';
 import {withActor} from '../server/lib/request-context.js';
 
@@ -44,4 +45,25 @@ test('교사·관리자는 조회하고 익명·손님·교육 전용·명단 �
 test('잘못된 조회·검색과 저장소 장애를 구분하고 비밀 오류 원문을 응답하지 않는다',async()=>{
  for(const [action,body,status]of [['getStageMentEntries',{sectionId:'../private'},400],['getStageMentEntries',{sectionId:'1-99'},404],['getStageMentSearch',{query:'x'.repeat(101)},400],['getStageMentSearch',{limit:0},400],['getStageMentSearch',{audience:'없는 분류'},400]])await assert.rejects(withActor(teacher,()=>actions[action](body)),error=>error.status===status);
  unavailable=true;try{await assert.rejects(withActor(teacher,()=>actions.getStageMentIndex({})),error=>error.status===503&&!error.message.includes('fixture-private-value'));}finally{unavailable=false;}
+});
+
+test('대화 발화자를 문장 경계에서 분리하고 강조·원문 구간을 손실 없이 보존한다',()=>{
+ const runs=[{text:'수강',bold:true},{text:'생 오늘은 어디부터 볼까요?교 ',mark:true},{text:'사 “첫 장부터 보겠습니다.”',bold:true},{text:'\n수강생 (책을 편다)교 사 함께 볼까요?',mark:true}];
+ const before=structuredClone(runs),parts=stageMentDialogue(runs,'상황극');
+ assert.deepEqual(parts.map(p=>p.speaker),['수강생','교사','수강생','교사']);
+ assert.deepEqual(parts.map(p=>p.quoted),[false,true,false,false]);
+ assert.equal(parts.flatMap(p=>p.source).map(r=>r.text).join(''),runs.map(r=>r.text).join(''));
+ assert.equal(parts[1].runs.map(r=>r.text).join(''),'“첫 장부터 보겠습니다.”');
+ assert(parts[1].runs.every(r=>r.bold));assert(parts[3].runs.every(r=>r.mark));assert.deepEqual(runs,before);
+});
+test('일반 본문 속 발화자 단어를 바꾸지 않고 대화의 기존 따옴표·콜론·줄바꿈을 처리한다',()=>{
+ const prose=[{text:'교 사 서로의 이야기를 들어 보세요.',bold:true}];assert.equal(stageMentDialogue(prose,'멘트')[0].speaker,'');
+ const parts=stageMentDialogue([{text:'교사: "수강생 여러분의 생각은 어떤가요?"\n수강생: 새롭게 느껴집니다.'}],'문답');
+ assert.equal(parts.length,2);assert.equal(parts[0].quoted,true);assert.equal(parts[1].speaker,'수강생');
+ const ordinary=stageMentDialogue([{text:'교 사 여러 수강생 여러분과 함께 배웁니다.'}],'상황극');assert.equal(ordinary.length,1);
+});
+test('일곱 주제와 두 보조 항목의 표시만 바꾸고 주소·검색 분류는 보존한다',()=>{
+ assert.deepEqual(['1','2','3','4','5','6','7','8','0'].map(stageMentRoomNumber),['01','02','03','04','05','06','07','#','#']);
+ assert.equal(stageMentRoomTitle('8','난해질문상담'),'난해질문 상담');assert.equal(stageMentAudienceLabel('성경적 교훈'),'성경');
+ assert.equal(stageMentAudienceLabel('무신앙'),'무신앙');assert.equal(new URL(stageMentHref({room:'8',audience:'성경적 교훈'}),'https://fixture.invalid').searchParams.get('audience'),'성경적 교훈');
 });
