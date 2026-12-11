@@ -13,7 +13,7 @@ export const SOURCE_KEYS=Object.freeze([
  'TEACHERSQUARE_PRIVATE_POLICY','TEACHERSQUARE_SYSTEM_OWNER_ID','TEACHER_EXPORT_PW',
  'EDU_EXCUSED_EXPORT_NIDS','EDU_MGMT_ENABLED','TEACHERSQUARE_BACKUP_WATCH_KEY_SHA256',
 ]);
-const RUNTIME_KEYS=['DATABASE_API_URL','DATABASE_API_KEY','TEACHERSQUARE_BACKUP_R2',
+export const RUNTIME_KEYS=['DATABASE_API_URL','DATABASE_API_KEY','TEACHERSQUARE_BACKUP_R2',
  'TEACHERSQUARE_CRON_KEY','APP_URL','NEXT_PUBLIC_APP_BASE_PATH','SCJ_PREPARATION_MODE',
  'R2_ACCOUNT_ID','R2_BUCKET','R2_PUBLIC_BASE','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY',
  'R2_PRIVATE_ACCOUNT_ID','R2_PRIVATE_BUCKET','R2_PRIVATE_ACCESS_KEY_ID','R2_PRIVATE_SECRET_ACCESS_KEY'];
@@ -46,7 +46,7 @@ export function validateConfig(input,mode='source'){
   if(values.DATABASE_API_URL!=='https://edu.scjthomas.kr/teachers/_db')fail('현재 운영 DB 접속 대상을 확인하세요.');
   if(values.APP_URL!=='https://edu.scjthomas.kr/teachers'||values.NEXT_PUBLIC_APP_BASE_PATH!=='/teachers')fail('앱 주소와 빌드 경로를 확인하세요.');
   if(values.SCJ_PREPARATION_MODE!=='0')fail('실제 연동용 실행 모드를 확인하세요.');
-  if(Object.keys(input).some(k=>/^SCJ_(ISOLATED_REVIEW|REMOTE_REVIEW|REVIEW_)/.test(k)&&input[k]))fail('시험 설정을 실제 연동에 사용할 수 없습니다.');
+  if(Object.keys(input).some(k=>/^SCJ_(ISOLATED_REVIEW|REMOTE_REVIEW|REVIEW_|READ_ONLY_)/.test(k)&&input[k]))fail('시험 설정을 실제 연동에 사용할 수 없습니다.');
   try{readBackupR2Config(values.TEACHERSQUARE_BACKUP_R2);}catch{fail('백업 저장소 설정을 확인하세요.');}
   if(values.R2_BUCKET===values.R2_PRIVATE_BUCKET)fail('사진과 비공개 첨부 저장소를 분리해야 합니다.');
   // 자체 서버 시작 코드의 호환 필드도 새 DB를 가리킨다. 기존 암호화 키는 바꾸지 않는다.

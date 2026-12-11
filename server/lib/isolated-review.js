@@ -8,7 +8,8 @@ export const reviewActionBlocked=action=>(isolatedReview()||process.env.SCJ_REMO
 export function validateReviewEnvironment(env=process.env,interfaces=networkInterfaces(),platform=process.platform){
  if(platform!=='linux'||Object.values(interfaces).flat().some(address=>address&&!address.internal))throw Error('외부 네트워크가 없는 Linux 검증 컨테이너가 필요해요.');
  if(env.SUPABASE_URL!=='http://postgrest.internal'||env.DATABASE_API_SOCKET!=='/run/data-api/postgrest.sock'||!/^[a-f0-9]{32}$/.test(env.SCJ_REVIEW_RUN_ID||''))throw Error('격리 DB 연결 설정을 확인하세요.');
- if(env.DATABASE_API_URL||env.DATABASE_API_KEY)throw Error('격리 검증에 별도 원격 DB 접속 설정을 넣지 마세요.');
+ // 암호화/초대용 원본 키와 시험 DB JWT를 분리하되 동일한 지정 Unix 소켓만 쓴다.
+ if(Boolean(env.DATABASE_API_URL)!==Boolean(env.DATABASE_API_KEY)||(env.DATABASE_API_URL&&env.DATABASE_API_URL!=='http://postgrest.internal'))throw Error('격리 검증에 별도 원격 DB 접속 설정을 넣지 마세요.');
  for(const [key,value] of Object.entries(env))if(value){
   if(/R2_|GEMINI|OPENAI|VERCEL/.test(key))throw Error('검증 컨테이너에 운영 외부 연동 설정을 넣지 마세요.');
   if(/BOT_TOKEN/.test(key)&&!value.startsWith('scj-review-'))throw Error('검증 전용 봇 값만 사용할 수 있어요.');

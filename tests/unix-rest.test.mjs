@@ -52,6 +52,8 @@ test('검증 실행은 외부 인터페이스·운영 키·DB 표식 불일치�
  assert.throws(()=>validateReviewEnvironment({...env,ATT_BOT_TOKEN:'real-token'},{},'linux'));
  assert.throws(()=>validateReviewEnvironment({...env,DATABASE_API_URL:'https://data.invalid'},{},'linux'));
  assert.throws(()=>validateReviewEnvironment({...env,DATABASE_API_KEY:'dedicated-key'},{},'linux'));
+ validateReviewEnvironment({...env,DATABASE_API_URL:'http://postgrest.internal',DATABASE_API_KEY:'scj-review-dedicated-key'},{lo:[{internal:true}]},'linux');
+ assert.throws(()=>validateReviewEnvironment({...env,DATABASE_API_URL:'https://remote.invalid',DATABASE_API_KEY:'key'},{},'linux'));
  assert.throws(()=>checkReviewProbe({isolated:true,runId:'different',database:'teachers_app_verify_demo'},env.SCJ_REVIEW_RUN_ID));
  assert.throws(()=>checkReviewProbe({isolated:true,runId:env.SCJ_REVIEW_RUN_ID,database:'postgres'},env.SCJ_REVIEW_RUN_ID));
 });
