@@ -20,4 +20,4 @@ COPY --from=build --chown=node:node /app /app
 USER node
 EXPOSE 3000
 STOPSIGNAL SIGTERM
-CMD ["node", "ops/self-hosting/server.mjs"]
+CMD ["node", "--import", "./ops/self-hosting/runtime-preload.mjs", "ops/self-hosting/server.mjs"]
