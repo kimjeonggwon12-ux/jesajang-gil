@@ -6,6 +6,7 @@ import {LEGACY_STANDALONE,resolveLegacyEntry} from '../../lib/legacy-entry.mjs';
 import {rememberEntry} from '../../lib/entry-handoff';
 import {loadSession} from '../../lib/session';
 import LegacySurfaces,{type LegacySurface} from './LegacySurfaces';
+import {appRelativePath} from '../../../shared/app-path.mjs';
 
 export default function LegacyEntry({onHome}:{onHome?:()=>void}={}){
  const router=useRouter();
@@ -15,10 +16,11 @@ export default function LegacyEntry({onHome}:{onHome?:()=>void}={}){
  useEffect(()=>{
   if(started.current)return;
   started.current=true;
-  const {pathname,search,hash}=location;
+  const {pathname:externalPathname,search,hash}=location;
+  const pathname=appRelativePath(externalPathname);
   const result=resolveLegacyEntry(pathname,search,hash);
   if(!result){router.replace('/');return;}
-  if(search||hash)history.replaceState(null,'',pathname);
+  if(search||hash)history.replaceState(null,'',externalPathname);
   if(result.error){setError(result.error);return;}
   // 구주소 사이를 이동할 때 같은 탭에서 작성한 활동과 코칭 입력을 이어서 쓴다.
   if(result.chat||result.coaching||Object.values(result.hints).some(Boolean))rememberEntry(result,loadSession()?.token||'');

@@ -1,4 +1,5 @@
 # Claude 작업 시작
+검색 노출은 기본 차단입니다. 사용자 별도 요청 없이 noindex/robots 차단을 제거하거나 사이트맵·검색엔진 등록을 추가하지 마세요. 새 화면·공개 응답에도 같은 원칙을 유지하세요.
 작업 시작/재개 때마다 원격 공동 기준 브랜치의 지침 변경을 확인하세요. 기존 변경은 보존하세요.
 1. `AGENTS.md`, `docs/handoff/START_HERE.md`, `docs/handoff/OPERATIONS.md`, `docs/handoff/changes/20261210-next-only-cutover.md`를 먼저 읽으세요.
 2. 전체 Next.js 전환 후에는 HTML A와 B를 동시에 개발하지 않습니다. 신규 기능·장애 수정은 Next.js와 공통 서버에서만 합니다.
