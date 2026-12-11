@@ -9,7 +9,7 @@ RUN npm --prefix next-app ci --no-audit --no-fund
 COPY . .
 ARG APP_BASE_PATH=/teachers
 ENV NEXT_PUBLIC_APP_BASE_PATH=${APP_BASE_PATH}
-RUN node tools/fetch-operating-assets.mjs && node tools/build-collaboration.mjs
+RUN node tools/fetch-operating-assets.mjs && npm run check:handoff && npm run test:handoff && node tools/build-collaboration.mjs
 RUN npm prune --omit=dev --no-audit --no-fund && npm --prefix next-app prune --omit=dev --no-audit --no-fund
 
 FROM ${NODE_IMAGE} AS runtime

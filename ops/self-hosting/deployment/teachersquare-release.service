@@ -1,0 +1,12 @@
+[Unit]
+Description=TeacherSquare approved Git release watcher
+After=network-online.target user@1002.service teachersquare-db-https-production.service
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/libexec/teachersquare-release/release.py watch
+WorkingDirectory=/var/lib/scj/teachersquare-release
+UMask=0077
+TimeoutStartSec=20min
+Nice=10
+NoNewPrivileges=true

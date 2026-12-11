@@ -33,7 +33,8 @@
     "r2-backup-storage.test.mjs",
     "hosting-config.test.mjs",
     "hosting-key-recovery.test.mjs",
-    "hosting-runtime.test.mjs"
+    "hosting-runtime.test.mjs",
+    "host-handoff.test.mjs"
   ],
   "excluded": {
     "backup-legacy-backport.test.mjs": "별도 비공개 로컬 백업 사본 필요",

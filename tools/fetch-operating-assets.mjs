@@ -11,7 +11,7 @@ for(const entry of manifest.files){
  const target=path.join(root,entry.path);let bytes;
  try{bytes=await readFile(target);}catch(error){if(error.code!=='ENOENT')throw error;}
  if(bytes){if(bytes.length!==entry.bytes||createHash('sha256').update(bytes).digest('hex')!==entry.sha256)throw Error('기존 파일이 기준과 달라 덮어쓰지 않습니다: '+entry.path);preserved++;continue;}
- const url='https://jesajang-gil.vercel.app/'+entry.path.split('/').map(encodeURIComponent).join('/');
+ const url=(process.env.OPERATING_ASSETS_BASE_URL||'https://edu.scjthomas.kr/teachers')+'/'+entry.path.split('/').map(encodeURIComponent).join('/');
  const response=await fetch(url,{redirect:'error'});if(!response.ok)throw Error('자료 조회 실패: '+entry.path);
  bytes=Buffer.from(await response.arrayBuffer());if(bytes.length!==entry.bytes||createHash('sha256').update(bytes).digest('hex')!==entry.sha256)throw Error('운영 자료가 고정 기준과 다릅니다: '+entry.path);
  await mkdir(path.dirname(target),{recursive:true});await writeFile(target,bytes,{flag:'wx'});downloaded++;
