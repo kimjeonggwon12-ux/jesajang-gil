@@ -4,7 +4,7 @@ import {stageMentIndex,searchStageMents,STAGE_MENT_KINDS,STAGE_MENT_AUDIENCES} f
 
 async function bookForTeacher(){
  const actor=requireActor();if(actor.eduOnly||(!actor.teacher&&!actor.admins?.length))throw new AccessError('교사명단에 있는 교사와 관리자만 볼 수 있어요.');
- try{return await loadStageMentBook();}catch{throw new AccessError('단계향상멘트 자료를 불러오지 못했어요. 다시 확인해 주세요.',503);}
+ try{return await loadStageMentBook();}catch{throw new AccessError('공통학습목표 자료를 불러오지 못했어요. 다시 확인해 주세요.',503);}
 }
 async function getStageMentIndex(){return stageMentIndex(await bookForTeacher());}
 async function getStageMentEntries(body){
