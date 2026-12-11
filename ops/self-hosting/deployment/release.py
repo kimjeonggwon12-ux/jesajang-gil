@@ -7,6 +7,7 @@ REPO=APP/'deploy/source.git'
 BRANCH='codex/ab-education-baseline-20261116'
 REMOTE='https://github.com/kimjeonggwon12-ux/jesajang-gil.git'
 ROUTE=pathlib.Path('/srv/scj/db/teachersquare/production/https/app-route.caddy')
+STATIC_POOL=pathlib.Path('/srv/scj/db/teachersquare/production/https/static')
 GATEWAY='teachersquare-db-https-production.service'
 PORTS={'blue':18002,'green':18003}
 UID=1002
@@ -33,8 +34,41 @@ def wait_health(port):
   if health(port):return
   time.sleep(1)
  raise RuntimeError('candidate_health_failed')
+def publish_static(image,commit):
+ if not re.fullmatch(r'[a-f0-9]{64}',image)or not re.fullmatch(r'[a-f0-9]{40}',commit):raise ValueError('invalid_static_source')
+ import hashlib
+ export=APP/'deploy/static-export';export.mkdir(parents=True,exist_ok=True);os.chown(export,UID,UID);export.chmod(0o700)
+ destination=export/commit
+ if destination.exists():raise RuntimeError('static_export_exists')
+ destination.mkdir(mode=0o700);os.chown(destination,UID,UID)
+ name='teachersquare-static-'+commit[:12]
+ user(['podman','create','--name',name,'--network=none','--userns=keep-id:uid=1000,gid=1000','--user','1000:1000',image],120)
+ try:user(['podman','cp',name+':/app/next-app/.next/static/.',str(destination)],120)
+ finally:user(['podman','rm',name],60)
+ pool=STATIC_POOL
+ if pool.is_symlink():raise RuntimeError('static_symlink_rejected')
+ pool.mkdir(exist_ok=True,mode=0o700);os.chown(pool,1003,1003)
+ count=0
+ for source in sorted(destination.rglob('*')):
+  if source.is_symlink():raise RuntimeError('static_symlink_rejected')
+  relative=source.relative_to(destination);target=pool/relative
+  if target.is_symlink():raise RuntimeError('static_symlink_rejected')
+  if source.is_dir():target.mkdir(exist_ok=True,mode=0o700);os.chown(target,1003,1003);continue
+  if not source.is_file():raise RuntimeError('invalid_static_file')
+  data=source.read_bytes()
+  if target.exists():
+   if hashlib.sha256(target.read_bytes()).digest()!=hashlib.sha256(data).digest():raise RuntimeError('immutable_static_conflict')
+  else:
+   descriptor=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+   with os.fdopen(descriptor,'wb')as output:output.write(data);os.fchown(output.fileno(),1003,1003)
+  count+=1
+ atomic(ROOT/('static-'+commit+'.json'),json.dumps({'commit':commit,'files':count,'previousFilesRetained':True}))
+ return count
+
 def unit(slot,image,installed=True):
  if slot not in PORTS or not re.fullmatch(r'[a-f0-9]{64}',image):raise ValueError('invalid_release')
+ parent=APP/'slots';parent.mkdir(parents=True,exist_ok=True);os.chown(parent,UID,UID);parent.chmod(0o700)
+ directory=pathlib.Path(f'/etc/containers/systemd/users/{UID}');directory.mkdir(parents=True,exist_ok=True);directory.chmod(0o755)
  root=APP/'slots'/slot
  for p in [root,root/'cache']:p.mkdir(parents=True,exist_ok=True);os.chown(p,UID,UID);p.chmod(0o700)
  text=f'''[Unit]
@@ -130,7 +164,7 @@ def deploy(sha,approve=False):
   time.sleep(1)
  else:raise RuntimeError('build_timeout')
  if 'ExecMainStatus=0'not in status:raise RuntimeError('build_failed')
- image=user(['podman','image','inspect',tag,'--format','{{.Id}}']);slot='green'if old.get('slot')=='blue'else'blue';unit(slot,image)
+ image=user(['podman','image','inspect',tag,'--format','{{.Id}}']);publish_static(image,sha);slot='green'if old.get('slot')=='blue'else'blue';unit(slot,image)
  service=f'teachersquare-live-{slot}.service';user(['systemctl','--user','restart',service],180);wait_health(PORTS[slot]);previous=ROUTE.read_text()if ROUTE.exists()else None
  try:
   route(slot,sha)
