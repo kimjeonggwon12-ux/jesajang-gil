@@ -40,3 +40,11 @@ node ops/self-hosting/config-check.mjs runtime /private/combined-runtime.json
 `tools/backup-watch.mjs`도 아직 Vercel `/api/backup-health`를 호출한다. 실제 이전 때 새 `/teachers/api/backup-health`와 기존 인증으로 확인한 뒤 인계한다. Telegram 웹훅·QR/초대·보고 링크도 확인하며 활성 발송 경로는 하나만 유지한다. 지금은 바꾸지 않는다.
 
 새 출처로 로그인/PIN 기억·기기 초안·PWA가 자동 이동한다고 가정하지 않는다. 구주소 호환과 실기기 확인 전에 Vercel을 없애지 않고 인증 토큰을 URL에 붙이지 않는다.
+
+## 원본 JSON의 실제 앱 기동
+
+[원본 설정 후보 검증](../../docs/handoff/changes/20261211-original-runtime-verification.md)을 기준으로 한다. `Containerfile`은 `node --import ./ops/self-hosting/runtime-preload.mjs`를 먼저 실행하며 `SCJ_RUNTIME_CONFIG`가 가리키는 비공개 JSON 원문을 모듈 평가 전에 주입한다. 빈 줄/따옴표/개행을 `.env`로 다시 변환하지 않는다.
+
+실제 DB 대조는 `SCJ_READ_ONLY_REVIEW`의 전송 차단을 사용하고, 저장 검증은 네트워크 없는 시험 DB 소켓을 사용한다. 시험 표식이 있는 JSON은 운영 설정 검사에서 거절한다. 읽기 프로필을 생산용으로 복사해 차단 표식만 지우는 방식으로 전환하지 않는다.
+
+현재 서버에서 확인한 실행 조건은 명시적 `slirp4netns:allow_host_loopback=true,enable_ipv6=false`, `edu.scjthomas.kr:10.0.2.2` 호스트 연결과 배포 관리자가 정한 `NODE_OPTIONS=--dns-result-order=ipv4first --no-network-family-autoselection`이다. 외부 설정 파일의 실행 제어 옵션을 가져오지 않는다. 기존 준비 Quadlet을 임의로 운영 서비스로 바꾸지 않으며, 실제 서비스 정의/공개 전환은 별도로 검증한다.
