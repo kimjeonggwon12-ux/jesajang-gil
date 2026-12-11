@@ -1,0 +1,9 @@
+{
+  "parentHighGiB": 12,
+  "parentMaxGiB": 14,
+  "buildMaxGiB": 6,
+  "slotMaxGiB": 2,
+  "slots": 2,
+  "headroomGiB": 2,
+  "buildCpuPercent": 200
+}
