@@ -36,6 +36,9 @@ export function applyHostHandoff(payload,local,session,prefix='/teachers:'){
 }
 export function startHostHandoff(win,target=HOST_TARGET){
  const payload=collectHostHandoff(win.localStorage,win.sessionStorage,win.location.pathname+win.location.search+win.location.hash);
+ // 기존 페이지의 same-origin 정책은 교차 출처 폼의 Origin을 null로 만든다.
+ // 이 이동에서만 출처(경로/검색 제외)를 보내 엄격한 수신 출처 검사를 유지한다.
+ const policy=win.document.createElement('meta');policy.name='referrer';policy.content='strict-origin-when-cross-origin';win.document.head.append(policy);
  const form=win.document.createElement('form');form.method='POST';form.action=target+'/host-handoff/';
  const input=win.document.createElement('input');input.type='hidden';input.name='payload';input.value=JSON.stringify(payload);form.append(input);win.document.body.append(form);form.submit();
  // 원래 출처의 세션·임시저장은 지우지 않는다. 뒤로 가기/실패에도 보관된다.
