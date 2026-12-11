@@ -12,7 +12,7 @@ export async function proxy(request:NextRequest){
  if(process.env.SCJ_LEGACY_TARGET===HOST_TARGET){
   const pathname=request.nextUrl.pathname;
   if(pathname==='/api'||pathname.startsWith('/api/')){const url=new URL(HOST_TARGET+pathname+request.nextUrl.search);return NextResponse.rewrite(url);}
-  if(['GET','HEAD'].includes(request.method)&&pathname!=='/host-migration'&&!pathname.startsWith('/host-handoff')&&(request.headers.get('rsc')!=='1'&&request.headers.get('accept')?.includes('text/html'))){const url=request.nextUrl.clone();url.pathname='/host-migration';url.search='';return NextResponse.rewrite(url);}
+  if(['GET','HEAD'].includes(request.method)&&pathname!=='/host-migration'&&!pathname.startsWith('/host-handoff')&&(request.headers.get('rsc')!=='1'&&request.headers.get('accept')?.includes('text/html'))){const url=request.nextUrl.clone();url.pathname='/host-migration';url.search='';const response=NextResponse.rewrite(url);response.headers.set('Referrer-Policy','strict-origin-when-cross-origin');return response;}
  }
  const canonicalAsset = preservedAssetPaths.get(request.nextUrl.pathname);
  if(canonicalAsset && canonicalAsset !== request.nextUrl.pathname){const destination=request.nextUrl.clone();destination.pathname=canonicalAsset;return NextResponse.rewrite(destination);}
