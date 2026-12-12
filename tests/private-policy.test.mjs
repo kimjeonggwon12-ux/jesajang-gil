@@ -6,6 +6,8 @@ test('비공개 정책은 기존 대상을 그대로 읽고 잘못되거나 빠�
  try{
   const policy={educationCreatorNids:['99000000001','99000000002'],hiddenAuthorNids:['99000000003'],dailyBreadChatId:'-9900000000001'};
   process.env.TEACHERSQUARE_PRIVATE_POLICY=JSON.stringify(policy);assert.deepEqual(privatePolicy(),policy);assert.deepEqual(privatePolicyIds('educationCreatorNids'),policy.educationCreatorNids);assert.equal(privateBreadChatId(),policy.dailyBreadChatId);
+  process.env.TEACHERSQUARE_PRIVATE_POLICY=JSON.stringify({...policy,coOwnerNids:['99000000004']});assert.deepEqual(privatePolicyIds('coOwnerNids'),['99000000004']);
+  process.env.TEACHERSQUARE_PRIVATE_POLICY=JSON.stringify({...policy,coOwnerNids:'99000000004'});assert.throws(privatePolicy,/정책/);
   process.env.TEACHERSQUARE_PRIVATE_POLICY='broken';assert.throws(privatePolicy,/정책/);
   delete process.env.TEACHERSQUARE_PRIVATE_POLICY;process.env.VERCEL_ENV='production';assert.throws(privatePolicy,/정책/);
   delete process.env.VERCEL_ENV;assert.deepEqual(privatePolicy(),{});

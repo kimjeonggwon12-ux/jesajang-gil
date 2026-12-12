@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { db, run } from '../lib/db.js';
 import { normId, str, kstDateTime } from '../lib/util.js';
-import { isApprover, memberRoles } from './roster.js';
+import { isApprover, isOwner, memberRoles } from './roster.js';
 import { tokenFor, pinVersion } from '../lib/auth.js';
 import { requireActor } from '../lib/request-context.js';
 
@@ -118,20 +118,30 @@ async function getPinRecoveryContact(body) {
     depts:[...new Set([roles.teacher, ...roles.admins].filter(Boolean).map(r => r.dept))], contacts:[...contacts.values()] };
 }
 
-/** 담당자가 등록 번호로 연락하거나 직접 만나 본인을 확인한 뒤 한 번 쓰는 복구 코드를 발급한다. */
+/** 담당자가 본인을 확인한 뒤 한 번 쓰는 복구 코드를 발급한다.
+ *  앱 관리자가 newPin 을 보내면 코드를 전달하지 않고 바로 써서 그 번호로 지정한다(기한 없음). */
 async function resetPin(body) {
   const actor = requireActor();
   if (!(await isApprover(actor.memberId))) return { error: 'PIN 복구는 교육·전도 담당 관리자만 할 수 있어요.' };
   if (body.identityConfirmed !== true || !['PIN 분실','선등록 신고','명단 연락처 확인'].includes(body.reason)) return { error: '본인 확인과 복구 사유를 입력해 주세요.' };
   const nid = normId(body.targetId);
   if (!/^[0-9]{8,40}$/.test(nid)) return { error: '대상자의 고유번호를 확인해 주세요.' };
+  const newPin = str(body.newPin), roles = newPin ? await memberRoles(nid) : null, person = roles?.teacher || roles?.admins[0];
+  if (newPin) {
+    if (!isOwner(actor.memberId)) return { error: 'PIN 번호 지정은 앱 관리자만 할 수 있어요.' };
+    const error = newPinError(newPin); if (error) return { error };
+    if (!person) return { error: '명단에서 대상자를 찾지 못했어요.' };
+  }
   const row = await pinRow(actor.memberId);
   if (!row?.pin_hash) return { error: '담당자 PIN을 먼저 등록해 주세요.' };
   const checked = await checkPin(row, str(body.adminPin)); if (!checked.ok) return checked;
   const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   const code = Array.from({length:16}, () => alphabet[crypto.randomInt(alphabet.length)]).join('');
   const result = await run(db().rpc('pin_account_action', { p: { op:'issue', nid, codeHash:recoveryHash(code), ver:crypto.randomUUID(), actorId:actor.nid, actorVer:row.ver, actorName:actor.name, reason:body.reason } }));
-  return result?.ok ? { ...result, recoveryCode:code.match(/.{4}/g).join('-') } : result;
+  if (!result?.ok || !newPin) return result?.ok ? { ...result, recoveryCode:code.match(/.{4}/g).join('-') } : result;
+  const saved = await savePin('recover', nid, newPin, { name:person.name, dept:person.dept, codeHash:recoveryHash(code) });
+  // 대상자의 로그인 표는 담당자에게 돌려주지 않는다.
+  return saved?.ok ? { ok:true, assigned:true, name:saved.name } : { error: '번호를 지정하지 못했어요. 대상자의 기존 PIN은 중지됐으니 다시 지정해 주세요.' };
 }
 async function recoverPin(body) {
   const nid = normId(body.memberId), code = codeText(body.code);

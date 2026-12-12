@@ -460,3 +460,25 @@ test('피드백 원문을 준비하는 사이 보직이 바뀌면 이미 읽은 
   let changed=false;fake.beforeQuery.push(q=>{if(!changed&&q.table==='target_ai_notes'){changed=true;fake.rows.admins=fake.rows.admins.filter(a=>a.nid!==C);}});
   const result=await request('getRoomRecords',{targetId:'SCOPE-RACE'},session(C));assert.equal(changed,true);assert.ok(result.body.error);assert.doesNotMatch(JSON.stringify(result),/반환금지원문/);
 });
+test('공동 앱 관리자만 PIN 번호를 지정하고 대상자는 그 번호로 바로 입장한다',async()=>{
+  const data={targetId:O,identityConfirmed:true,reason:'PIN 분실',adminPin:'582946',newPin:'739164'};
+  const before=process.env.TEACHERSQUARE_PRIVATE_POLICY;
+  try{
+    // 지정 전에는 교육 담당자라도 번호 지정 불가, 대상자의 기존 PIN 유지
+    assert.equal((await request('checkAdmin',{},session(E))).body.permissions.canAssignPin,false);
+    assert.match((await request('resetPin',data,session(E))).body.error,/앱 관리자만/);
+    assert.equal((await login(O)).body.ok,true);
+    process.env.TEACHERSQUARE_PRIVATE_POLICY=JSON.stringify({educationCreatorNids:[],hiddenAuthorNids:[],dailyBreadChatId:'-9900000000001',coOwnerNids:[C]});
+    const access=(await request('checkAdmin',{},session(C))).body.permissions;
+    for(const flag of ['canAssignPin','canManageBackup','canManageRoster','canExportTeachers','canManageCourses'])assert.equal(access[flag],true,flag);
+    for(const id of [M,E])assert.ok((await request('resetPin',data,session(id))).body.error);
+    for(const bad of [{newPin:'123456'},{newPin:'111111'},{newPin:'7391'},{adminPin:'111111'},{identityConfirmed:false},{targetId:'9900000000999'}])
+      assert.ok((await request('resetPin',{...data,...bad},session(C))).body.error,JSON.stringify(bad));
+    assert.equal((await login(O)).body.ok,true,'거절된 요청은 기존 PIN을 바꾸지 않는다');
+    const r=await request('resetPin',data,session(C));
+    assert.equal(r.body.assigned,true,JSON.stringify(r.body));assert.equal(r.body.token,undefined);assert.equal(r.body.recoveryCode,undefined);
+    assert.equal((await login(O,{pin:'739164'})).body.ok,true);assert.ok((await login(O)).body.error);
+    // 번호를 비우면 기존 복구 코드 발급 그대로
+    assert.match((await request('resetPin',{...data,newPin:''},session(C))).body.recoveryCode,/^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/);
+  }finally{if(before===undefined)delete process.env.TEACHERSQUARE_PRIVATE_POLICY;else process.env.TEACHERSQUARE_PRIVATE_POLICY=before;}
+});

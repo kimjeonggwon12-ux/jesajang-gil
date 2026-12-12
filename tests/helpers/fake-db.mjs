@@ -96,6 +96,14 @@ export const db = () => ({
   from: table => new Query(table),
   rpc(name, args) {
     // 인증 경계의 성공 응답만 대체한다. 방 저장/첨부/경합은 실제 PostgreSQL 검사에서 검증한다.
+    // PIN 발급→복구 계약의 최소 대체. 만료·경합·감사는 실제 PostgreSQL 검사(local-db-auth)에서 검증한다.
+    if(name==='pin_account_action'){
+      const p=args.p,pin=rows.member_pins.find(r=>r.nid===p.nid),person=rows.teachers.find(t=>t.nid===p.nid);
+      if(p.op==='issue'){Object.assign(pin,{pin_hash:'',salt:'',ver:p.ver,codeHash:p.codeHash});return Promise.resolve({data:{ok:true,had:true,expiresInMinutes:30},error:null});}
+      if(p.op!=='recover'||faults.has('pin_recover')||pin.codeHash!==p.codeHash||person.name!==p.name||person.dept!==p.dept)return Promise.resolve({data:{error:'복구 정보를 확인해 주세요.'},error:null});
+      Object.assign(pin,{pin_hash:p.pinHash,salt:p.salt,ver:p.ver,fails:0,locked_until:''});
+      return Promise.resolve({data:{ok:true,name:person.name,memberId:person.member_id},error:null});
+    }
     if(name==='room_access_revision')return Promise.resolve({data:'fake-room-revision',error:null});
     if(name==='room_membership_apply'){
       const p=args.p;

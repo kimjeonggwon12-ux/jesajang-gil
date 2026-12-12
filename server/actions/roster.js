@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {canManagePilot} from '../lib/pilot.js';
 import {isSystemOwner} from '../lib/system-owner.js';
+import {privatePolicyIds} from '../lib/private-policy.js';
 import {sensitiveActor} from '../lib/sensitive-actor.js';
 import {signAccessScope} from '../lib/auth.js';
 import { educationCandidates } from '../../shared/education-search.js';
@@ -188,7 +189,9 @@ export async function isAdmin(memberId) {
   return ADMIN_POSITIONS.includes(teacher.position.trim()) || teacher.dept.trim() === '교역자' || teacher.note.includes('센터');
 }
 
-export const isOwner = (memberId) => isSystemOwner(memberId) || normId(memberId) === OWNER_NID;
+// 12/12(총무님 지시): 공동 앱 관리자는 서버 비공개 정책 coOwnerNids 로 지정한다. 미설정이면 기존과 같다.
+const isCoOwner = (nid) => nid !== '0' && privatePolicyIds('coOwnerNids').some((id) => normId(id) === nid);
+export const isOwner = (memberId) => isSystemOwner(memberId) || normId(memberId) === OWNER_NID || isCoOwner(normId(memberId));
 
 export const activeEducationGrants = nid => run(db().from('education_delegations')
   .select('scope_type, scope_id, permissions').eq('nid', nid).eq('revoked', false));
@@ -225,7 +228,7 @@ async function checkAdmin(body) {
     : await memberInfo(mid);
   const roster = teacher ? toRosterRow(teacher) : null;
   const adminAccess = await isAdmin(mid);
-  const permissions = { canManagePilot: canManagePilot(mid, !!admin), canViewBackupStatus: isSystemOwner(mid), canManageBackup: isOwner(mid), canManageRoster: await isApprover(mid), canExportTeachers: await isApprover(mid), canChangeTier: await isEvangelism(mid) };
+  const permissions = { canManagePilot: canManagePilot(mid, !!admin), canViewBackupStatus: isSystemOwner(mid), canManageBackup: isOwner(mid), canManageRoster: await isApprover(mid), canAssignPin: isOwner(mid), canExportTeachers: await isApprover(mid), canChangeTier: await isEvangelism(mid) };
   // 과정 위임 조회 장애로 로그인이나 다른 관리자 업무가 막히지 않게 이 탭만 숨긴다.
   const grants = adminAccess && !isOwner(mid) ? await activeEducationGrants(normId(mid)).catch(() => null) : [];
   permissions.canManageCourses = isOwner(mid) || !!grants?.some(grant => grant.scope_type === 'cohort' && grant.permissions?.length > 0);
