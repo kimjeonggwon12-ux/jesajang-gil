@@ -10,6 +10,7 @@ import {stageMentHref,STAGE_MENT_KINDS,STAGE_MENT_AUDIENCES} from '../../../shar
 import {stageMentDialogue,stageMentAudienceLabel,stageMentRoomNumber,stageMentRoomTitle} from '../../../shared/stage-ment-presentation.mjs';
 import type {MentIndex,MentChapter,MentSection,MentParagraph,MentEntry,MentSearch,MentSummary} from '../../lib/stage-ment';
 import styles from './StageMentLibrary.module.css';
+import StageMentCopy from './StageMentCopy';
 
 const FONT_KEY='stage_ment_font_v1';
 const FONT_SIZES=[17,19,21,23,25];
@@ -71,6 +72,7 @@ function Reading({entry,chapter,section,returnHref,previous,next}:{entry:MentEnt
  const [practice,setPractice]=useState(false),[revealed,setRevealed]=useState<string[]>([]);
  return <article className={styles.reading} aria-label={`${entry.id} ${entry.title}`}>
   <div className={styles.readingTop}><Link prefetch={false} className={styles.pillLink} href={returnHref}>글 목록</Link><button type="button" className={styles.practiceButton} aria-pressed={practice} onClick={()=>{setPractice(!practice);setRevealed([]);}}>{practice?'본문 보기':'새김 연습'}</button><SourcePages pages={entry.sourcePages}/></div>
+  <StageMentCopy entry={entry}/>
   <div className={styles.titleGroup}><span className={styles.mentId}>{entry.id}</span><h2>{entry.title}</h2></div>
   <div className={styles.tags}><span>{stageMentAudienceLabel(entry.audience)}</span><span>{entry.kind}</span></div>
   {entry.context?<p className={styles.context}>{entry.context}</p>:null}

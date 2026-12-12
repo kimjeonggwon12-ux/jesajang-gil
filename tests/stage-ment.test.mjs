@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {gzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {stageMentIndex,searchStageMents,stageMentHref,STAGE_MENT_STEPS} from '../shared/stage-ment.mjs';
-import {stageMentDialogue,stageMentAudienceLabel,stageMentRoomNumber,stageMentRoomTitle} from '../shared/stage-ment-presentation.mjs';
+import {stageMentDialogue,stageMentAudienceLabel,stageMentRoomNumber,stageMentRoomTitle,stageMentCopyText} from '../shared/stage-ment-presentation.mjs';
+import {copyLearningText} from '../next-app/lib/learning-clipboard.mjs';
 import {decodeStageMentBook} from '../server/lib/stage-ment-content.js';
 import {withActor} from '../server/lib/request-context.js';
 
@@ -66,4 +67,22 @@ test('일곱 주제와 두 보조 항목의 표시만 바꾸고 주소·검색 �
  assert.deepEqual(['1','2','3','4','5','6','7','8','0'].map(stageMentRoomNumber),['01','02','03','04','05','06','07','#','#']);
  assert.equal(stageMentRoomTitle('8','난해질문상담'),'난해질문 상담');assert.equal(stageMentAudienceLabel('성경적 교훈'),'성경');
  assert.equal(stageMentAudienceLabel('무신앙'),'무신앙');assert.equal(new URL(stageMentHref({room:'8',audience:'성경적 교훈'}),'https://fixture.invalid').searchParams.get('audience'),'성경적 교훈');
+});
+
+test('한 글 전체를 단계 태그 아래 문단·대화별 줄바꿈으로 복사하고 원문을 보존한다',()=>{
+ const entry=structuredClone(book.chapters[0].sections[0].entries[0]);entry.kind='상황극';
+ entry.stages[0].paragraphs=[[{text:'교 ',bold:true},{text:'사 먼저 살펴볼까요?\r\n수강생: “좋아요.”',mark:true}]];
+ entry.stages[1].paragraphs=[[{text:'강조한 원문 <script>도 그대로입니다.',bold:true}],[{text:'둘째 문단',mark:true}]];
+ entry.references=['가상 성구 1:1','가상 성구 2:2'];const before=structuredClone(entry),text=stageMentCopyText(entry);
+ assert(text.startsWith(entry.id+' '+entry.title+'\n\n[열기]\n교사: “먼저 살펴볼까요?”\n\n수강생: “좋아요.”'));
+ assert(text.includes('\n\n[핵심]\n강조한 원문 <script>도 그대로입니다.\n\n둘째 문단'));
+ assert.deepEqual([...text.matchAll(/^\[(열기|핵심|근거|결단)\]$/gm)].map(m=>m[1]),STAGE_MENT_STEPS);
+ assert(text.endsWith('[말씀 근거]\n가상 성구 1:1\n가상 성구 2:2'));assert.deepEqual(entry,before);assert(!text.includes('““'));assert(!text.includes('\r'));
+});
+test('클립보드가 실제 성공한 경우만 완료하고 제한·미지원·화면 종료는 직접 선택으로 돌린다',async()=>{
+ const calls=[];
+ assert.equal(await copyLearningText('가상 글',{clipboard:{writeText:async text=>{calls.push(text);}}}),true);assert.deepEqual(calls,['가상 글']);
+ assert.equal(await copyLearningText('가상 글',{clipboard:{writeText:async()=>{throw Error('denied');}}}),false);
+ assert.equal(await copyLearningText('가상 글',{clipboard:{}}),false);
+ calls.length=0;assert.equal(await copyLearningText('다른 글',{clipboard:{writeText:async text=>{calls.push(text);}},isCurrent:()=>false}),false);assert.deepEqual(calls,[]);
 });

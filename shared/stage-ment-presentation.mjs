@@ -1,4 +1,4 @@
-// 화면 표시만 바꾼다. 원문·검색 분류 값·기존 주소의 번호는 보존한다.
+// 화면·복사 표시만 바꾼다. 원문·검색 분류 값·기존 주소의 번호는 보존한다.
 export const stageMentAudienceLabel=value=>value==='성경적 교훈'?'성경':value;
 export const stageMentRoomNumber=id=>Number(id)>=1&&Number(id)<=7?String(id).padStart(2,'0'):'#';
 export const stageMentRoomTitle=(id,title)=>id==='8'?'난해질문 상담':title;
@@ -37,4 +37,17 @@ export function stageMentDialogue(runs,kind){
   parts.push({speaker:match[1].replace(/[ \t]/g,''),runs:body,source:sliceRuns(runs,match.index,end),quoted});
  }
  return parts;
+}
+
+/** 권한 확인 후 읽은 한 글을 태그/문단/발화별 줄바꿈이 있는 일반 텍스트로 만든다. */
+export function stageMentCopyText(entry){
+ const sections=entry.stages.map(step=>{
+  const text=step.paragraphs.flatMap(runs=>stageMentDialogue(runs,entry.kind).map(part=>{
+   const body=part.runs.map(run=>run.text).join('').replace(/\r\n?/g,'\n').trim();
+   return part.speaker?`${part.speaker}: ${part.quoted?body:'“'+body+'”'}`:body;
+  })).filter(Boolean).join('\n\n');
+  return `[${step.key}]\n${text}`;
+ });
+ if(entry.references.length)sections.push('[말씀 근거]\n'+entry.references.join('\n'));
+ return [`${entry.id} ${entry.title}`,...sections].join('\n\n');
 }
