@@ -83,6 +83,14 @@
 .entryTags>span,.tags>span {padding:1px 6px;border:1px solid var(--line);border-radius:99px;background:#f7fafb;white-space:nowrap}
 .reading {background:white;padding:24px 25px 0;border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:11px}
 .readingTop {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.copyTools {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+.copyButton,.manualCopy button {min-height:44px;padding:8px 15px;border:1px solid var(--edge);border-radius:99px;background:var(--tint);color:var(--accent);font-size:14px;font-weight:750}
+.copyButton:disabled {opacity:.65;cursor:wait}
+.copyNotice {font-size:13px;color:var(--accent);line-height:1.5}
+.manualCopy {flex-basis:100%;min-width:0;padding:12px;border:1px solid var(--edge);border-radius:9px;background:var(--tint)}
+.manualCopy p {font-size:14px;line-height:1.6;margin-bottom:9px!important}
+.manualCopy textarea {display:block;width:100%;box-sizing:border-box;resize:vertical;padding:12px;border:1px solid var(--edge);border-radius:7px;background:white;color:var(--ink);font-size:16px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+.manualCopy>div {display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .source {margin-left:auto;white-space:nowrap;font-size:12px!important}
 .titleGroup {margin:22px 0 12px}
 .titleGroup h2 {font-size:32px;font-weight:800;line-height:1.5;letter-spacing:-.055em;word-break:keep-all;overflow-wrap:anywhere;margin-top:11px}
